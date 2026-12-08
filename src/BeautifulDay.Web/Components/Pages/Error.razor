@@ -1,10 +1,16 @@
 @page "/Error"
+@inject SiteContent Content
 
-<PageTitle>Error | Beautiful Day Realty</PageTitle>
+<PageHead Title="@($"{snap.Block("error.headline")} | {snap.Settings.DisplayName}")" NoIndex="true" />
 
-<main id="main">
-    <div class="container">
-        <h1>Something went wrong</h1>
-        <p>An error occurred while processing your request.</p>
-    </div>
-</main>
+<Hero Headline="@snap.Block("error.headline")" Body="@snap.Block("error.body")">
+    <Actions>
+        <a class="button" href="/">Return to the home page</a>
+    </Actions>
+</Hero>
+
+@code {
+    private SiteSnapshot snap = SiteSnapshot.Empty;
+
+    protected override async Task OnInitializedAsync() => snap = await Content.GetAsync();
+}

@@ -1,0 +1,47 @@
+@inject SiteContent Content
+@inject NavigationManager Navigation
+@inject IWebHostEnvironment Env
+@inject IConfiguration Config
+
+<PageTitle>@title</PageTitle>
+<HeadContent>
+    @if (!string.IsNullOrWhiteSpace(description))
+    {
+        <meta name="description" content="@description" />
+    }
+    @if (!NoIndex && canonical is not null)
+    {
+        <link rel="canonical" href="@canonical" />
+    }
+    @if (NoIndex && Env.IsProduction())
+    {
+        @* Outside Production App.razor already emits noindex for every page. *@
+        <meta name="robots" content="noindex" />
+    }
+</HeadContent>
+
+@code {
+    /// <summary>SitePage key supplying title, description and canonical path.</summary>
+    [Parameter] public string? PageKey { get; set; }
+    /// <summary>Used when there is no SitePage (404, error).</summary>
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public bool NoIndex { get; set; }
+
+    private string title = "";
+    private string? description;
+    private string? canonical;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var snap = await Content.GetAsync();
+        var page = PageKey is null ? null : snap.Page(PageKey);
+        title = page?.Title is { Length: > 0 } t ? t : Title ?? snap.Settings.DisplayName;
+        description = page?.MetaDescription;
+        var origin = (Config["Site:CanonicalOrigin"] ?? "").Trim().TrimEnd('/');
+        if (origin.Length > 0)
+        {
+            var path = Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0];
+            canonical = origin + "/" + path.TrimStart('/');
+        }
+    }
+}

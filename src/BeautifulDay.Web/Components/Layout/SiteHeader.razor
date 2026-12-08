@@ -1,0 +1,22 @@
+@inject ILiveRoutes Routes
+
+<header class="site-header surface-dark">
+    <div class="container site-header__inner">
+        <a class="brand" href="/" aria-label="Beautiful Day Realty, home">
+            <img class="brand-logo" src="/images/BeautifulDayRealty_logo.webp" width="2000" height="990" alt="Beautiful Day Realty, LLC" />
+        </a>
+        <SiteNav />
+        @if (contactLive)
+        {
+            <div class="site-header__actions">
+                <a class="button" href="/contact">Contact</a>
+            </div>
+        }
+    </div>
+</header>
+
+@code {
+    private bool contactLive;
+
+    protected override async Task OnInitializedAsync() => contactLive = await Routes.IsLiveAsync("contact");
+}

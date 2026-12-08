@@ -1,22 +1,14 @@
 @page "/"
+@inject SiteContent Content
 
-<PageTitle>Beautiful Day Realty | Houma &amp; South Louisiana Real Estate</PageTitle>
+<PageHead PageKey="home" />
 
-<header class="site-header surface-dark">
-    <div class="container">
-        <img class="brand-logo" src="/images/BeautifulDayRealty_logo.webp" width="2000" height="990" alt="Beautiful Day Realty, LLC" />
-    </div>
-</header>
+<Hero Headline="@snap.Block("home.1.headline")" Body="@snap.Block("home.1.body")" />
 
-<main id="main">
-    <div class="container">
-        <h1>Every beautiful day begins with home.</h1>
-        <p>Buying, selling or starting a new chapter in South Louisiana? Beautiful Day Realty brings local knowledge and personal guidance to every step of your move.</p>
-        <p>
-            <span style="font-weight: 400">DM Sans 400</span> ·
-            <span style="font-weight: 500">DM Sans 500</span> ·
-            <span style="font-weight: 600">DM Sans 600</span> ·
-            <span style="font-weight: 700">DM Sans 700</span>
-        </p>
-    </div>
-</main>
+<ClosingBand Headline="@snap.Block("home.9.headline")" Body="@snap.Block("home.9.body")" />
+
+@code {
+    private SiteSnapshot snap = SiteSnapshot.Empty;
+
+    protected override async Task OnInitializedAsync() => snap = await Content.GetAsync();
+}

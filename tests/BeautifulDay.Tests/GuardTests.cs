@@ -56,16 +56,76 @@ public partial class GuardTests
     }
 
     [Fact]
-    public void Site_css_only_differs_from_the_handoff_as_allowed()
+    public void Site_css_starts_with_the_handoff_apart_from_the_allowed_font_edits()
     {
-        var source = File.ReadAllText(R($"{Handoff}/beautiful-day.css"));
-        var copy = File.ReadAllText(R($"{Web}/wwwroot/css/site.css"));
+        var source = File.ReadAllText(R($"{Handoff}/beautiful-day.css")).ReplaceLineEndings().TrimEnd();
+        var copy = File.ReadAllText(R($"{Web}/wwwroot/css/site.css")).ReplaceLineEndings();
         var normalized = copy
-            .Replace("\nhtml { font-synthesis-weight: none; }", "")
+            .Replace(Environment.NewLine + "html { font-synthesis-weight: none; }", "")
             .Replace("font-weight: 300 700;", "font-weight: 400 700;")
             .Replace("font-weight: 100 1000;", "font-weight: 400 700;");
-        Assert.Equal(source.ReplaceLineEndings(), normalized.ReplaceLineEndings());
+        Assert.StartsWith(source, normalized);
         Assert.Contains("html { font-synthesis-weight: none; }", copy);
+    }
+
+    private static readonly string[] NamedColours = ["white", "black", "red", "blue", "green", "gray", "grey", "silver", "gold", "transparent"];
+
+    private static HashSet<string> ColourLiterals(string css)
+    {
+        css = RootBlock().Replace(css, "");
+        css = Regex.Replace(css, @"/\*.*?\*/", "", RegexOptions.Singleline);
+        var found = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (Match m in Regex.Matches(css, @"#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color-mix)\(")) found.Add(m.Value);
+        foreach (Match m in Regex.Matches(css, @"(?<![-\w(])(" + string.Join("|", NamedColours) + @")(?![-\w)])", RegexOptions.IgnoreCase)) found.Add(m.Value);
+        return found;
+    }
+
+    [Fact]
+    public void Site_css_has_no_colour_literal_outside_root_beyond_the_handoffs_own()
+    {
+        var allowed = ColourLiterals(File.ReadAllText(R($"{Handoff}/beautiful-day.css")));
+        Assert.NotEmpty(allowed);
+        var actual = ColourLiterals(File.ReadAllText(R($"{Web}/wwwroot/css/site.css")));
+        Assert.Empty(actual.Except(allowed, StringComparer.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void Site_css_declares_no_font_family_outside_root_and_font_faces()
+    {
+        var css = File.ReadAllText(R($"{Web}/wwwroot/css/site.css"));
+        var handoff = File.ReadAllText(R($"{Handoff}/beautiful-day.css"));
+        Assert.Equal(Regex.Matches(handoff, @"font-family\s*:").Count, Regex.Matches(css, @"font-family\s*:").Count);
+    }
+
+    private static IEnumerable<string> RazorFiles() =>
+        Directory.EnumerateFiles(R($"{Web}/Components"), "*.razor", SearchOption.AllDirectories);
+
+    [Fact]
+    public void Razor_files_contain_no_phone_shaped_literal()
+    {
+        var phone = new Regex(@"\(?\b\d{3}\)?[\s.\-]\d{3}[\s.\-]\d{4}\b");
+        foreach (var file in RazorFiles())
+        {
+            Assert.False(phone.IsMatch(File.ReadAllText(file)), $"Phone-shaped literal in {file}");
+        }
+    }
+
+    [Fact]
+    public void Street_address_appears_in_no_razor_file()
+    {
+        foreach (var file in RazorFiles())
+        {
+            Assert.DoesNotContain("210 Edith", File.ReadAllText(file), StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    [Fact]
+    public void Razor_files_have_no_inline_style_attribute()
+    {
+        foreach (var file in RazorFiles())
+        {
+            Assert.DoesNotContain("style=", File.ReadAllText(file), StringComparison.OrdinalIgnoreCase);
+        }
     }
 
     [Fact]

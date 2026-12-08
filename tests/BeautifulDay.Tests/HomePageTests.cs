@@ -1,21 +1,14 @@
 using System.Net;
-using AngleSharp.Html.Parser;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace BeautifulDay.Tests;
 
-public class HomePageTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
+public class HomePageTests(SiteFactory factory) : IClassFixture<SiteFactory>
 {
-    private HttpClient CreateClient() => factory.CreateClient(new WebApplicationFactoryClientOptions
-    {
-        BaseAddress = new Uri("https://localhost"),
-    });
-
     private async Task<AngleSharp.Html.Dom.IHtmlDocument> GetHomeAsync()
     {
-        var response = await CreateClient().GetAsync("/");
+        var response = await factory.CreateSiteClient().GetAsync("/");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        return await new HtmlParser().ParseDocumentAsync(await response.Content.ReadAsStringAsync());
+        return await factory.GetDocAsync("/");
     }
 
     [Fact]
@@ -30,11 +23,10 @@ public class HomePageTests(WebApplicationFactory<Program> factory) : IClassFixtu
     }
 
     [Fact]
-    public async Task Home_has_one_logo_image_with_alt_text()
+    public async Task Home_header_has_the_unchanged_logo_with_alt_text_and_dimensions()
     {
         var doc = await GetHomeAsync();
-        var imgs = doc.QuerySelectorAll("img");
-        var img = Assert.Single(imgs);
+        var img = Assert.Single(doc.QuerySelectorAll("header img"));
         Assert.EndsWith("/images/BeautifulDayRealty_logo.webp", img.GetAttribute("src"));
         Assert.Equal("Beautiful Day Realty, LLC", img.GetAttribute("alt"));
         Assert.Equal("2000", img.GetAttribute("width"));
@@ -54,13 +46,14 @@ public class HomePageTests(WebApplicationFactory<Program> factory) : IClassFixtu
     {
         var doc = await GetHomeAsync();
         var urls = doc.QuerySelectorAll("[src],[href]")
-            .Where(e => e.LocalName is "link" or "img" or "script" or "source" or "iframe")
+            .Where(e => e.LocalName is "link" or "img" or "script" or "source" or "iframe" && e.GetAttribute("rel") != "canonical")
             .Select(e => e.GetAttribute("src") ?? e.GetAttribute("href") ?? "");
         foreach (var url in urls)
         {
             Assert.False(url.StartsWith("//") || url.Contains("://"), "Cross-origin reference: " + url);
         }
         Assert.Empty(doc.QuerySelectorAll("script[src]"));
+        Assert.Empty(doc.QuerySelectorAll("script"));
     }
 
     [Fact]
@@ -74,7 +67,7 @@ public class HomePageTests(WebApplicationFactory<Program> factory) : IClassFixtu
     [Fact]
     public async Task Healthz_is_ok()
     {
-        var response = await CreateClient().GetAsync("/healthz");
+        var response = await factory.CreateSiteClient().GetAsync("/healthz");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 }

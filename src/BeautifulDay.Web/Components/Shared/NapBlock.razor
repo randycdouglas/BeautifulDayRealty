@@ -1,0 +1,50 @@
+@* The only place the firm's name and address are rendered (BD section 8). Blank facts render nothing. *@
+<address class="nap">
+    @if (!string.IsNullOrWhiteSpace(Settings.LegalName))
+    {
+        <strong class="nap__name">@Settings.LegalName</strong>
+    }
+    @if (!string.IsNullOrWhiteSpace(Settings.Street))
+    {
+        <span class="nap__line">@Settings.Street</span>
+    }
+    @if (CityLine is { Length: > 0 })
+    {
+        <span class="nap__line">@CityLine</span>
+    }
+    @if (Settings.PhoneVerified && !string.IsNullOrWhiteSpace(Settings.Phone))
+    {
+        <span class="nap__line"><a href="@TelHref">@Settings.Phone</a></span>
+    }
+    @if (!string.IsNullOrWhiteSpace(Settings.Email))
+    {
+        <span class="nap__line"><a href="mailto:@Settings.Email.Trim()">@Settings.Email.Trim()</a></span>
+    }
+    @if (!string.IsNullOrWhiteSpace(Settings.HoursText))
+    {
+        <span class="nap__line nap__hours">@Settings.HoursText.Trim()</span>
+    }
+</address>
+
+@code {
+    [Parameter, EditorRequired] public SiteSettings Settings { get; set; } = default!;
+
+    private string TelHref
+    {
+        get
+        {
+            var p = Settings.Phone.Trim();
+            var digits = new string(p.Where(char.IsAsciiDigit).ToArray());
+            return "tel:" + (p.StartsWith('+') ? "+" : "") + digits;
+        }
+    }
+
+    private string CityLine
+    {
+        get
+        {
+            var region = string.Join(" ", new[] { Settings.State, Settings.Postal }.Where(s => !string.IsNullOrWhiteSpace(s)));
+            return string.Join(", ", new[] { Settings.City, region }.Where(s => !string.IsNullOrWhiteSpace(s)));
+        }
+    }
+}

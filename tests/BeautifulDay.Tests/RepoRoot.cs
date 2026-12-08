@@ -11,14 +11,18 @@ public static class RepoRoot
 
     private static string Find()
     {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null)
+        // Walk up from the test binaries; fall back to BDR_REPO_ROOT (covers --artifacts-path builds).
+        foreach (var start in new[] { AppContext.BaseDirectory, Environment.GetEnvironmentVariable("BDR_REPO_ROOT") ?? "" }.Where(Directory.Exists))
         {
-            if (File.Exists(System.IO.Path.Combine(dir.FullName, "BeautifulDayRealty.slnx")))
+            var dir = new DirectoryInfo(start);
+            while (dir is not null)
             {
-                return dir.FullName;
+                if (File.Exists(System.IO.Path.Combine(dir.FullName, "BeautifulDayRealty.slnx")))
+                {
+                    return dir.FullName;
+                }
+                dir = dir.Parent;
             }
-            dir = dir.Parent;
         }
         throw new InvalidOperationException("BeautifulDayRealty.slnx not found above " + AppContext.BaseDirectory);
     }

@@ -1,0 +1,37 @@
+@inject ILiveRoutes Routes
+@inject NavigationManager Navigation
+
+@if (items.Count > 0)
+{
+    <details class="site-nav-menu">
+        <summary>Menu</summary>
+        <nav class="site-nav" aria-label="Primary">
+            <ul class="site-nav__list">
+                @foreach (var item in items)
+                {
+                    <li>
+                        <a class="site-nav__link" href="@item.Href" aria-current="@(IsCurrent(item) ? "page" : null)">@item.Label</a>
+                    </li>
+                }
+            </ul>
+        </nav>
+    </details>
+}
+
+@code {
+    private List<NavItem> items = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        foreach (var item in SiteNavItems.Primary)
+        {
+            if (await Routes.IsLiveAsync(item.Key)) items.Add(item);
+        }
+    }
+
+    private bool IsCurrent(NavItem item)
+    {
+        var path = "/" + Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].TrimEnd('/');
+        return string.Equals(path, item.Href, StringComparison.OrdinalIgnoreCase);
+    }
+}

@@ -1,0 +1,30 @@
+@if (Items.Count > 0)
+{
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <ol class="container">
+            <li><a href="/">Home</a></li>
+            @for (var i = 0; i < Items.Count; i++)
+            {
+                var item = Items[i];
+                var last = i == Items.Count - 1;
+                <li>
+                    @if (last || item.Href is null)
+                    {
+                        <span aria-current="@(last ? "page" : null)">@item.Label</span>
+                    }
+                    else
+                    {
+                        <a href="@item.Href">@item.Label</a>
+                    }
+                </li>
+            }
+        </ol>
+    </nav>
+}
+
+@code {
+    public sealed record Crumb(string Label, string? Href = null);
+
+    /// <summary>Crumbs after Home; the last one is the current page.</summary>
+    [Parameter] public IReadOnlyList<Crumb> Items { get; set; } = [];
+}

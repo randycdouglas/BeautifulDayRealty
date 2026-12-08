@@ -1,0 +1,27 @@
+@if (!string.IsNullOrWhiteSpace(Headline) || !string.IsNullOrWhiteSpace(Body))
+{
+    <section class="closing-band section surface-dark">
+        <div class="container">
+            <div class="reading">
+            @if (!string.IsNullOrWhiteSpace(Headline))
+            {
+                <h2>@Headline</h2>
+            }
+            @if (!string.IsNullOrWhiteSpace(Body))
+            {
+                <p>@Body</p>
+            }
+            @if (Actions is not null)
+            {
+                <div class="actions">@Actions</div>
+            }
+            </div>
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter] public string? Headline { get; set; }
+    [Parameter] public string? Body { get; set; }
+    [Parameter] public RenderFragment? Actions { get; set; }
+}

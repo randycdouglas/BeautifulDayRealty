@@ -1,0 +1,66 @@
+@inject SiteContent Content
+@inject ILiveRoutes Routes
+
+<footer class="site-footer surface-dark">
+    <div class="container site-footer__grid">
+        <div class="site-footer__brand">
+            <img class="brand-logo" src="/images/BeautifulDayRealty_logo.webp" width="2000" height="990" alt="" />
+            <NapBlock Settings="settings" />
+        </div>
+        @if (links.Count > 0)
+        {
+            <nav aria-label="Footer">
+                <p class="footer-title">Explore</p>
+                <ul class="footer-list">
+                    @foreach (var item in links)
+                    {
+                        <li><a href="@item.Href">@item.Label</a></li>
+                    }
+                </ul>
+            </nav>
+        }
+        @if (social.Count > 0)
+        {
+            <div>
+                <p class="footer-title">Follow</p>
+                <ul class="footer-list">
+                    @foreach (var (label, url) in social)
+                    {
+                        <li><ExternalLink Href="@url" Destination="@label">@label</ExternalLink></li>
+                    }
+                </ul>
+            </div>
+        }
+    </div>
+    @if (!string.IsNullOrWhiteSpace(settings.EqualHousingText) || !string.IsNullOrWhiteSpace(settings.LicenseText))
+    {
+        <div class="container site-footer__legal">
+            @if (!string.IsNullOrWhiteSpace(settings.EqualHousingText))
+            {
+                <p>@settings.EqualHousingText</p>
+            }
+            @if (!string.IsNullOrWhiteSpace(settings.LicenseText))
+            {
+                <p>@settings.LicenseText</p>
+            }
+        </div>
+    }
+</footer>
+
+@code {
+    private SiteSettings settings = new();
+    private readonly List<NavItem> links = [];
+    private readonly List<(string Label, string Url)> social = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        settings = (await Content.GetAsync()).Settings;
+        foreach (var item in SiteNavItems.Primary.Concat(SiteNavItems.Legal))
+        {
+            if (await Routes.IsLiveAsync(item.Key)) links.Add(item);
+        }
+        if (!string.IsNullOrWhiteSpace(settings.FacebookUrl)) social.Add(("Facebook", settings.FacebookUrl));
+        if (!string.IsNullOrWhiteSpace(settings.InstagramUrl)) social.Add(("Instagram", settings.InstagramUrl));
+        if (!string.IsNullOrWhiteSpace(settings.GoogleBusinessProfileUrl)) social.Add(("Google Business Profile", settings.GoogleBusinessProfileUrl));
+    }
+}

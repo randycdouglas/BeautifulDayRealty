@@ -1,0 +1,8 @@
+<a href="@Href" class="@Class" rel="noopener noreferrer">@ChildContent<span class="visually-hidden"> (@(string.IsNullOrWhiteSpace(Destination) ? "external site" : Destination + ", external site"))</span></a>
+
+@code {
+    [Parameter, EditorRequired] public string Href { get; set; } = "";
+    [Parameter] public string? Destination { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}
