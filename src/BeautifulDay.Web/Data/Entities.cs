@@ -76,3 +76,11 @@ public class Faq : Entity
     public int SortOrder { get; set; }
     public bool Published { get; set; } = true;
 }
+
+/// <summary>Records that a named list set (for example <c>faq-1</c>) has been offered to the seeder once (D1.1).</summary>
+public class SeedSet
+{
+    public int Id { get; set; }
+    [MaxLength(64)] public string Name { get; set; } = "";
+    public DateTime AppliedUtc { get; set; }
+}

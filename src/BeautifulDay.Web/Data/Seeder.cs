@@ -37,16 +37,37 @@ public static class Seeder
             ?? throw new InvalidOperationException("content.json is empty.");
     }
 
+    public const string FaqSetName = "faq-1";
+
+    /// <summary>Development only: applies migrations, then seeds. Any other environment gets its schema from the imported script (D1.1).</summary>
     public static async Task MigrateAndSeedAsync(IServiceProvider services, IConfiguration config)
     {
+        if (!services.GetRequiredService<IHostEnvironment>().IsDevelopment())
+        {
+            throw new InvalidOperationException("Migrate() is called in Development only.");
+        }
         await using var scope = services.CreateAsyncScope();
         var factory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<SiteDbContext>>();
         await using var db = await factory.CreateDbContextAsync();
         await db.Database.MigrateAsync();
-        await SeedAsync(db, config["Search:DefaultBaseUrl"] ?? "");
+        await SeedAsync(db, config["Search:DefaultBaseUrl"] ?? "", logger: scope.ServiceProvider.GetService<ILoggerFactory>()?.CreateLogger(typeof(Seeder)));
     }
 
-    public static async Task SeedAsync(SiteDbContext db, string searchDefaultBaseUrl)
+    /// <summary>Seeds an already-migrated database (every environment).</summary>
+    public static async Task SeedAsync(IServiceProvider services, IConfiguration config)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var factory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<SiteDbContext>>();
+        await using var db = await factory.CreateDbContextAsync();
+        await SeedAsync(db, config["Search:DefaultBaseUrl"] ?? "", logger: scope.ServiceProvider.GetService<ILoggerFactory>()?.CreateLogger(typeof(Seeder)));
+    }
+
+    /// <summary>
+    /// Insert-missing-only (D1.1). Keyed rows are inserted when their key is absent and never touched otherwise.
+    /// List sets are offered once: when no <see cref="SeedSet"/> row has the set's name, rows go in only if the table is empty,
+    /// and the SeedSet row is recorded in the same save. One save is one transaction.
+    /// </summary>
+    public static async Task SeedAsync(SiteDbContext db, string searchDefaultBaseUrl, SeedContent? content = null, ILogger? logger = null)
     {
         if (!await db.SiteSettings.AnyAsync())
         {
@@ -74,7 +95,7 @@ public static class Seeder
             }
         }
 
-        var seed = LoadContent();
+        var seed = content ?? LoadContent();
         var blockKeys = (await db.ContentBlocks.Select(c => c.Key).ToListAsync()).ToHashSet();
         foreach (var (key, text) in seed.Blocks)
         {
@@ -84,16 +105,28 @@ public static class Seeder
             }
         }
 
-        // FAQs are seeded only into an empty table, so a question an editor deleted is not brought back.
-        if (!await db.Faqs.AnyAsync())
+        if (!await db.SeedSets.AnyAsync(s => s.Name == FaqSetName))
         {
-            var order = 0;
-            foreach (var faq in seed.Faqs)
+            if (!await db.Faqs.AnyAsync())
             {
-                db.Faqs.Add(new Faq { PageKey = faq.PageKey, Question = faq.Question, Answer = faq.Answer, SortOrder = order++, Published = true });
+                var order = 0;
+                foreach (var faq in seed.Faqs)
+                {
+                    db.Faqs.Add(new Faq { PageKey = faq.PageKey, Question = faq.Question, Answer = faq.Answer, SortOrder = order++, Published = true });
+                }
             }
+            db.SeedSets.Add(new SeedSet { Name = FaqSetName, AppliedUtc = DateTime.UtcNow });
         }
 
-        await db.SaveChangesAsync();
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is Microsoft.Data.SqlClient.SqlException { Number: 2601 or 2627 })
+        {
+            // A second instance starting at the same moment won the race; its rows are the same rows.
+            logger?.LogWarning("Seed skipped: another instance inserted the same rows first.");
+            db.ChangeTracker.Clear();
+        }
     }
 }

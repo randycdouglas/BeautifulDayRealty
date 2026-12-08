@@ -9,12 +9,14 @@ public class SiteDbContext(DbContextOptions<SiteDbContext> options) : DbContext(
     public DbSet<ContentBlock> ContentBlocks => Set<ContentBlock>();
     public DbSet<Media> Media => Set<Media>();
     public DbSet<Faq> Faqs => Set<Faq>();
+    public DbSet<SeedSet> SeedSets => Set<SeedSet>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
         b.Entity<SitePage>().HasIndex(p => p.Key).IsUnique();
         b.Entity<SitePage>().HasOne(p => p.HeroMedia).WithMany().HasForeignKey(p => p.HeroMediaId).OnDelete(DeleteBehavior.SetNull);
         b.Entity<ContentBlock>().HasIndex(c => c.Key).IsUnique();
+        b.Entity<SeedSet>().HasIndex(s => s.Name).IsUnique();
         b.Entity<Faq>().HasIndex(f => new { f.PageKey, f.SortOrder });
     }
 

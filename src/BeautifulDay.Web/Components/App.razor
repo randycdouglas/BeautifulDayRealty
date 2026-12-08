@@ -5,7 +5,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <base href="/" />
-    @if (!Env.IsProduction())
+    @if (!Policy.IsIndexable(HttpContext))
     {
         <meta name="robots" content="noindex" />
     }
@@ -23,5 +23,6 @@
 </html>
 
 @code {
-    [Inject] private IWebHostEnvironment Env { get; set; } = default!;
+    [Inject] private IndexingPolicy Policy { get; set; } = default!;
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
 }

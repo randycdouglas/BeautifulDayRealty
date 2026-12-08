@@ -67,6 +67,7 @@ Engineering routes (not in the spec, not in navigation):
 | `/sitemap.xml`, `/robots.txt`, `/healthz` | Generated |
 | `/admin/*`, `/account/*` | Admin host only |
 | `/internal/run/{job}` | Token-protected job trigger |
+| `/internal/diag` | Token-protected hosting diagnostics (slice D1) |
 | not-found and error pages | Friendly 404 with links to home, contact and (when configured) search; generic 500 |
 
 Agent slugs, community slugs and guide slugs are the spec's and are seeded. A route that is not live returns 404.
@@ -171,7 +172,7 @@ Dashboard (new leads, setup checklist, drafts awaiting review), **Leads**, **Sit
 - JSON-LD, built only from filled fields: the brokerage `RealEstateAgent` node on `/` and `/contact` exactly as `brokerage.schema.template.json` (plus `telephone`, `email` and `sameAs` when those settings are filled, the phone only when verified); `Person` linked to the brokerage on approved agent profiles; `BreadcrumbList` on inner pages; `Article` on published guides. No rating, review or FAQ markup.
 - **NAP single source:** name and address are rendered only by `NapBlock` and the JSON-LD builder, both from `SiteSettings`.
 - `sitemap.xml` lists exactly the live routes of section 3.1 (not `/thanks`, not admin), with `lastmod`. `robots.txt` disallows `/thanks/`, `/admin`, `/account` and `/internal`.
-- While `ASPNETCORE_ENVIRONMENT` is not Production, every page carries `noindex`.
+- Indexing is closed until launch: unless the environment is Production, `Site:LaunchApproved` is true and the host is the canonical host, every response carries `X-Robots-Tag: noindex, nofollow`, every page carries `noindex`, and `robots.txt` is `Disallow: /` (slice D1).
 
 ## 9. Accessibility and performance
 
@@ -189,7 +190,7 @@ Launch gates (the admin checklist reports "not ready to launch" while any is ope
 - G4. Lead notification address set and production mail configured and tested.
 - G5. Karly's profile approved.
 - G6. DNS for `www`, apex redirect and `admin` in place; `Site:CanonicalOrigin` set.
-- G7. The owner's approval to deploy.
+- G7. The owner's approval to launch, recorded by setting `Site:LaunchApproved` to `true`. (An early, unindexed deploy does not need this gate; each deploy still needs the owner's instruction.)
 - G8. The address in `SearchBaseUrl` answers over https and shows the firm's search, or the setting is cleared so no search CTA renders.
 
 Open questions for Karly (spec section 12 is the full list):

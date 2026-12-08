@@ -1,7 +1,12 @@
 using BeautifulDay.Web.Common;
 using BeautifulDay.Web.Components;
 using BeautifulDay.Web.Data;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
+using Microsoft.AspNetCore.DataProtection.Repositories;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -9,33 +14,92 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
 
 builder.Services.AddRazorComponents();
-builder.Services.AddHealthChecks();
+builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 builder.Services.AddMemoryCache();
 builder.Services.AddDbContextFactory<SiteDbContext>(o =>
     o.UseSqlServer(builder.Configuration.GetConnectionString("Default")));
 builder.Services.AddSingleton<SiteContent>();
 builder.Services.AddSingleton<ILiveRoutes, LiveRoutes>();
 builder.Services.AddSingleton<DraftPreview>();
+builder.Services.AddSingleton<TrustedProxies>();
+builder.Services.AddSingleton<IndexingPolicy>();
+
+// Proxy trust (D1.3): nothing is trusted by default; only the configured networks and addresses.
+builder.Services.AddOptions<ForwardedHeadersOptions>().Configure<TrustedProxies>((o, trusted) =>
+{
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedProto;
+    o.ForwardLimit = 1;
+    o.KnownIPNetworks.Clear();
+    o.KnownProxies.Clear();
+    foreach (var network in trusted.Networks) o.KnownIPNetworks.Add(network);
+    foreach (var proxy in trusted.Proxies) o.KnownProxies.Add(proxy);
+});
+builder.Services.AddHttpsRedirection(o =>
+{
+    o.HttpsPort = 443;
+    o.RedirectStatusCode = StatusCodes.Status308PermanentRedirect;
+});
+builder.Services.AddHsts(o =>
+{
+    o.MaxAge = TimeSpan.FromDays(30);
+    o.IncludeSubDomains = false;
+    o.Preload = false;
+});
+
+// Data protection keys persist to a folder when one is configured (D1.4); no key encryption at rest.
+builder.Services.AddDataProtection().SetApplicationName("BeautifulDay.Web");
+builder.Services.AddOptions<KeyManagementOptions>().Configure<IConfiguration, IHostEnvironment, ILoggerFactory>((o, config, env, loggers) =>
+{
+    var folder = SitePaths.Resolve(config, SitePaths.KeyPathKey, env.ContentRootPath);
+    if (folder is not null)
+    {
+        Directory.CreateDirectory(folder);
+        o.XmlRepository = new FileSystemXmlRepository(new DirectoryInfo(folder), loggers);
+    }
+});
 
 var app = builder.Build();
+var config = app.Configuration;
+var development = app.Environment.IsDevelopment();
 
-if (app.Environment.IsDevelopment())
+if (development)
 {
-    // Production gets idempotent SQL scripts, never Migrate() at startup (ARCHITECTURE section 3).
-    await Seeder.MigrateAndSeedAsync(app.Services, app.Configuration);
+    // Only Development calls Migrate(); elsewhere the schema comes from the imported script (D1.1).
+    await Seeder.MigrateAndSeedAsync(app.Services, config);
 }
 else
 {
+    await StartupChecks.RunAsync(app.Services, config, app.Environment, app.Logger);
+    await Seeder.SeedAsync(app.Services, config);
+}
+
+// Order: forwarded headers, canonical redirect, HTTPS redirection, HSTS, indexing header, admin-only host gate,
+// exception handler and status pages, antiforgery, endpoints (D1.3). The indexing header sits before the redirects so
+// that the apex 301 and the HTTPS redirect carry it too (D1 acceptance, Indexing).
+if (!app.Services.GetRequiredService<TrustedProxies>().IsEmpty)
+{
+    app.UseForwardedHeaders();
+}
+app.UseIndexingHeader();
+app.UseCanonicalRedirect(config);
+if (!development)
+{
+    if (config.GetValue("Security:HttpsRedirect", true)) app.UseHttpsRedirection();
+    if (config.GetValue("Security:Hsts", true)) app.UseHsts();
+}
+app.UseAdminOnlyHostGate(config);
+if (!development)
+{
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
-    app.UseHsts();
 }
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
-app.UseHttpsRedirection();
 
 app.UseAntiforgery();
 
 app.MapStaticAssets();
 app.MapHealthChecks("/healthz");
+app.MapRobots();
+app.MapDiagnostics();
 app.MapRazorComponents<App>();
 
 app.Run();

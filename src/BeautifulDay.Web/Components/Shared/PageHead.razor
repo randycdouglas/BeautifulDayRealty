@@ -1,6 +1,6 @@
 @inject SiteContent Content
 @inject NavigationManager Navigation
-@inject IWebHostEnvironment Env
+@inject IndexingPolicy Policy
 @inject IConfiguration Config
 
 <PageTitle>@title</PageTitle>
@@ -13,9 +13,9 @@
     {
         <link rel="canonical" href="@canonical" />
     }
-    @if (NoIndex && Env.IsProduction())
+    @if (NoIndex && Policy.IsIndexable(HttpContext))
     {
-        @* Outside Production App.razor already emits noindex for every page. *@
+        @* When the response is not indexable App.razor already emits noindex for every page. *@
         <meta name="robots" content="noindex" />
     }
 </HeadContent>
@@ -26,6 +26,7 @@
     /// <summary>Used when there is no SitePage (404, error).</summary>
     [Parameter] public string? Title { get; set; }
     [Parameter] public bool NoIndex { get; set; }
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
 
     private string title = "";
     private string? description;

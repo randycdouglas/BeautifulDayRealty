@@ -140,6 +140,30 @@ namespace BeautifulDay.Web.Data.Migrations
                     b.ToTable("Media");
                 });
 
+            modelBuilder.Entity("BeautifulDay.Web.Data.SeedSet", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("AppliedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("SeedSets");
+                });
+
             modelBuilder.Entity("BeautifulDay.Web.Data.SitePage", b =>
                 {
                     b.Property<int>("Id")

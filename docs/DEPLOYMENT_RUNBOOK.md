@@ -2,16 +2,20 @@
 
 Target: `https://www.beautifuldayrealty.com` (canonical), `https://beautifuldayrealty.com` (301 to www), `https://admin.beautifuldayrealty.com/admin` (admin). Database: a monsterasp MSSQL database (assume reachable only from the hosted site, not from your PC). Search (`search.beautifuldayrealty.com`) is a separate service in the RealEstateMLS repo and is deployed separately; this site only links to it.
 
-Steps marked **(verify)** depend on monsterasp's panel and could not be checked from the repository; confirm them on the first test deploy. Nothing here is done automatically: no deploy happens without the owner's approval (launch gate G7).
+Steps marked **(verify)** depend on monsterasp's panel and could not be checked from the repository; confirm them on the first test deploy. Nothing here is done automatically: no deploy happens without the owner's instruction.
+
+**Deployed is not launched.** The owner decided (2026-12-08) to deploy early. Until `Site:LaunchApproved` is `true` the site answers visitors who know the address but tells every robot to stay away (`X-Robots-Tag: noindex, nofollow`, `noindex` meta, `robots.txt` `Disallow: /`). Launch (section 5, gate G7) is the separate act of setting that flag. **Do not deploy a build older than slice D1** (`BUILD_SLICES.md`): before D1 a production database renders empty pages, the apex is not redirected, and the site is indexable.
 
 Modelled on the Storefront.Design runbook, simplified: one site, one database, no payments, no WebSockets (static SSR, no Blazor circuit).
 
 ## 0. Decisions to settle before starting
 
 1. **Admin host = a second binding on the same site, not a separate monsterasp site.** The architecture serves `/admin` and `/account` from the same application and gates them with `Admin:Hosts` (other hosts get 404 for those paths). A separate monsterasp "subdomain site" would be an independent, empty site with its own folder, so it cannot work. `admin.beautifuldayrealty.com` must be attached to the **same** site as `www`. **(verify)** that your monsterasp plan allows several domain bindings on one site and that a *third-level* name on your own domain can be added as a binding (the limit that counts "subdomain slots" is the one to check). If it cannot, fallback: serve admin from `www` at `/admin` by setting `Admin:Hosts` to `www.beautifuldayrealty.com` (weaker separation; an architecture decision, ask before doing it).
-2. **Apex redirect.** `ARCHITECTURE.md` section 3 says production 301s the apex to `www` in the app, and also as a Cloudflare redirect rule. `Program.cs` does not yet contain the app-level redirect (check before launch; add it in the slice that owns it). Until then rely on the registrar's/Cloudflare redirect (section 3).
-3. **DNS provider** is not yet chosen; section 3 covers both paths.
-4. **Config keys the code does not read yet.** `DataProtection:KeyPath` and `Media:Path` are placeholders in `appsettings.Production.json`; the architecture defines `App_Data/media` for uploads but names no key, and no data-protection persistence is wired yet. Before the first production start with admin sign-in, the slice that adds Identity/uploads must read these keys (`PersistKeysToFileSystem`, media root) and refuse to start in Production when they are unset (as the Storefront project does). Until then the folders are prepared but unused.
+2. **Apex redirect: the application does it** (slice D1, `Site:RedirectHosts`): `beautifuldayrealty.com` gets a 301 to the same path and query on `www`. **Leave monsterasp's "redirect all domains to one" disabled, permanently**: it would also redirect `admin.beautifuldayrealty.com` and the `siteasp.net` test address. A Cloudflare redirect rule is optional; if you add one it must match the apex host only (section 1.3).
+3. **DNS provider: Cloudflare** (decided; see the appendix). Path A in section 1.3 is kept only for reference.
+4. **Key and media folders.** From D1 the app persists data-protection keys to `DataProtection:KeyPath` and checks `Media:Path` (used from S3). Defaults in `appsettings.Production.json`: `App_Data/keys` and `App_Data/media` under the site folder. Outside Development the app refuses to start when either is missing or not writable (section 1.6).
+5. **Content.** Production content comes from the application, not from SQL: at every start the seeder inserts rows that are missing and never changes or deletes an existing row. The imported script carries schema only. Nothing edited in admin is ever overwritten by a redeploy.
+6. **Proxy trust.** The app trusts `X-Forwarded-Proto` and `CF-Connecting-IP` only from the networks in `ForwardedHeaders:KnownNetworks` (Cloudflare's published ranges, shipped in `appsettings.Production.json`). Review the list against `https://www.cloudflare.com/ips/` about once a year; a stale list fails safe (a new Cloudflare range is simply not trusted, so visitors through it share one rate-limit bucket).
 
 ## 1. One-time setup
 
@@ -23,7 +27,18 @@ Modelled on the Storefront.Design runbook, simplified: one site, one database, n
 
 ### 1.2 Bindings (domains)
 
-Add all three names as bindings of the **one** site: `www.beautifuldayrealty.com`, `beautifuldayrealty.com`, `admin.beautifuldayrealty.com`. **(verify)** the panel's wording (Domains / Bindings) and whether each needs a DNS check first. `AllowedHosts` in `appsettings.Production.json` lists exactly these (plus `*.siteasp.net` so the host's own test URL works); remove that last entry after launch if you want to be strict.
+Add all three names as bindings of the **one** site: `www.beautifuldayrealty.com`, `beautifuldayrealty.com`, `admin.beautifuldayrealty.com`. **(verify)** the panel's wording (Domains / Bindings) and whether each needs a DNS check first. `AllowedHosts` in `appsettings.Production.json` lists exactly these (plus `*.siteasp.net` so the host's own test URL works); remove that last entry after launch if you want to be strict. Any other host name, including the bare IP address, gets 400.
+
+What each host serves (from D1):
+
+| Host | Behaviour |
+| --- | --- |
+| `www.beautifuldayrealty.com` | The public site. The only host that can ever be indexable |
+| `beautifuldayrealty.com` | 301 to `https://www.beautifuldayrealty.com` + same path and query |
+| `admin.beautifuldayrealty.com` | Before S3: plain 404 `Not found` for every page; only `/healthz`, `/robots.txt` and static files answer. From S3: `/admin` and `/account`. Never indexable |
+| `site115684.siteasp.net` | The public site, reached directly (not through Cloudflare), for checking a deploy. Never redirected, never indexable |
+
+Keep the panel's **"redirect all domains to one" disabled** (decision 2).
 
 ### 1.3 DNS
 
@@ -40,9 +55,21 @@ Needed records (the target value comes from the panel; **verify** whether it is 
 
 **Path B, move DNS to Cloudflare** (the architecture assumes Cloudflare in front: `CF-Connecting-IP` for rate limiting and a redirect rule). Add the domain to Cloudflare (Free), copy its two nameservers to the registrar, wait for "Active". Recreate the records above (proxied/orange cloud once the site works), copy any existing MX/mail records exactly. Rules, Redirect Rules: `http.host eq "beautifuldayrealty.com"` to dynamic `concat("https://www.beautifuldayrealty.com", http.request.uri.path)` (preserve query string), status 301. SSL/TLS mode **Full (strict)** only once the host presents a valid certificate for each name (section 1.4); otherwise Full. **(verify)** that monsterasp can issue a certificate while the name is proxied (it may need the record DNS-only until issued). If Cloudflare Web Analytics is turned on later, the CSP must be widened (architecture section 3); leave it off for launch.
 
+Cloudflare settings this deployment relies on:
+
+- `admin` record present and **proxied** like `@` and `www` (an unproxied admin host still works, but its requests then come from untrusted addresses).
+- SSL/TLS mode **Full (strict)**. Never Flexible.
+- **Always Use HTTPS: on** (the app also redirects; this saves a round trip to the origin).
+- **HSTS at Cloudflare: off.** The application sends the header (30 days, no subdomains, until S10 reviews it); two sources would disagree.
+- The redirect rule above is optional. If present, its expression must be exactly `http.host eq "beautifuldayrealty.com"`; it must never match `admin` or `www`.
+- No Page Rule, Transform Rule or Worker that rewrites `robots.txt` or strips `X-Robots-Tag`. Leave "Crawler Hints", "AI bots" managed `robots.txt` and similar features off until launch so the application's `robots.txt` is the one served.
+- Do not cache HTML at the edge (the default); "Cache Everything" would serve stale pages after an admin edit.
+
 ### 1.4 SSL
 
-In the panel enable the free certificate (or Let's Encrypt) for each of the three bindings. **(verify)** wording. Then confirm `https://` works on each name and that HTTP redirects to HTTPS. The app also does `UseHttpsRedirection` and HSTS in production; if the site loops on redirects behind the host/Cloudflare proxy, tell the architect (forwarded-headers for scheme are specified in the architecture but not yet in `Program.cs`).
+In the panel enable the free certificate (or Let's Encrypt) for each of the three bindings. **(verify)** wording. Then confirm `https://` works on each name and that HTTP redirects to HTTPS. The app also redirects to HTTPS and sends HSTS outside Development (D1). If the site loops on redirects: add `"Security": { "HttpsRedirect": false, "Hsts": false }` to the server's `appsettings.Local.json` (takes effect without a redeploy), read `/internal/diag` (section 3.1), and tell the architect what it shows.
+
+**Certificate renewal behind the proxy (verify).** Let's Encrypt certificates last 90 days. Note the expiry date of each of the three certificates now and check that it has moved forward about a month before that date. If renewal fails because validation cannot reach the site through Cloudflare, the options are: ask monsterasp how their renewal validates; switch the record to DNS-only for the renewal; or install a Cloudflare Origin CA certificate if the panel accepts a custom certificate. If monsterasp says the *application* must serve `/.well-known/acme-challenge/`, that is a code change: tell the architect.
 
 ### 1.5 Database
 
@@ -63,31 +90,41 @@ In the panel enable the free certificate (or Let's Encrypt) for each of the thre
     "Host": "REPLACE", "Port": 587, "User": "REPLACE", "Password": "REPLACE", "From": "REPLACE"
   },
   "Internal": {
-    "JobToken": "REPLACE_LONG_RANDOM_STRING"
+    "JobToken": "REPLACE_LONG_RANDOM_STRING_AT_LEAST_32_CHARACTERS"
   }
 }
 ```
 
+For the early deploy (before S3 and S6) only `ConnectionStrings` and `Internal` are read; leave `Admin` and `Email` out until those slices are deployed. **The connection string, with its password, belongs in this file and nowhere else**: never in `appsettings.json` or `appsettings.Production.json`, which are tracked by git and published (a test fails the build if one appears there). Do not put `Site:LaunchApproved` in this file; launch is a commit (section 5).
+
 The `Email:*` sub-key names above are a guess until the mail slice defines them; match whatever that slice documents. `appsettings.Local.json` is loaded after every other source. Alternative: environment variables with double underscores (`ConnectionStrings__Default`), if the panel offers them (**verify**). Remove `Admin:Password` after the first admin exists. The file is safe from Web Deploy because the profile uses `SkipExtraFilesOnServer`; because it lives in the site folder, also keep a copy in your password manager.
 
-### 1.6 Key folder and media folder (outside the site folder)
+### 1.6 Key folder and media folder
 
-Web Deploy may delete files in the site folder, so both folders sit **outside** it, in a location the app pool can write (**verify** the writable path in the panel; monsterasp sites usually have a sibling area next to the site's `wwwroot`, or a dedicated "data"/"private" folder).
+- `DataProtection:KeyPath` (default `App_Data/keys`): protects antiforgery tokens and, from S3, sign-in cookies. Losing it signs everyone out; back it up.
+- `Media:Path` (default `App_Data/media`): uploaded photographs from S3 (the database stores file names only). Back it up together with the database; restore both together.
 
-- `DataProtection:KeyPath`: for example `<account root>\bdr-keys`. Protects sign-in cookies and antiforgery tokens. Losing it signs everyone out; back it up.
-- `Media:Path`: for example `<account root>\bdr-media`. Uploaded photographs (the database stores file names only). Back it up together with the database; restore both together.
+The defaults are relative to the site folder; the app creates them at first start. They survive a redeploy **only because** the publish profile sets `SkipExtraFilesOnServer` and the publish output contains no `App_Data` folder. Never publish with "remove additional files at destination" ticked, and never use a profile without that setting (section 1.7). Nothing under `App_Data` is served over HTTP. The Storefront project runs the same way on this host.
 
-Create both folders and set the absolute paths in `appsettings.Production.json` (it is published with the app, so edit and redeploy) or override them in the server's `appsettings.Local.json`. **(verify)** the app pool identity can write there by a test upload after the admin exists.
+If the panel offers a writable folder outside the site folder (**verify**), prefer it: put the two absolute paths under `DataProtection:KeyPath` and `Media:Path` in the server's `appsettings.Local.json`.
+
+The app proves the folders are writable at every start (it writes and deletes a probe file) and refuses to start otherwise, naming the folder. `/internal/diag` shows the resolved paths.
 
 ### 1.7 Web Deploy
 
 1. In the panel enable Web Deploy and copy host, site name and user/password. **(verify)** wording.
-2. Edit `src/BeautifulDay.Web/Properties/PublishProfiles/BeautifulDayRealty-WebDeploy.pubxml`: replace the three `REPLACE_SITE_ID` values. The password is **not** saved in the file; Visual Studio asks for it, or pass `-p:Password=...` on the command line. Never commit a saved password (`*.pubxml.user` is git-ignored).
+2. Use the committed profile `src/BeautifulDay.Web/Properties/PublishProfiles/BeautifulDayRealty-WebDeploy.pubxml` (already filled for `site115684`). The password is **not** saved in the file; Visual Studio asks for it, or pass `-p:Password=...` on the command line. Never commit a saved password (`*.pubxml.user` is git-ignored). Do not use a profile imported from the panel or generated by Visual Studio (`site115684-WebDeploy.pubxml`): it saves the password, does not exclude `App_Data`, and opens the plain-HTTP apex address. Delete it, or leave it untracked.
 3. The profile publishes `Release`, keeps extra server files (`SkipExtraFilesOnServer`), and takes the app offline during the copy (`app_offline.htm`).
 
 ### 1.8 First admin and first start
 
-After the first deploy (section 2) the app creates the first admin from `Admin:Email`/`Admin:Password` when no admin exists. Production does not seed or migrate on its own; the schema comes from the script.
+Production never migrates on its own; the schema comes from the script (section 2, step 4). At each start outside Development the app:
+
+1. checks its configuration, the two folders and the database (reachable, no migration missing). On any failure it **refuses to start** and the visitor sees IIS's `500.30`; the reason is one message beginning `Startup checks failed:` with a line per problem (how to read it: section 4);
+2. inserts seed content that is missing (pages, copy blocks, the settings row, the first FAQs). Existing rows are never changed, so this is safe on every restart and redeploy;
+3. from S3: creates the first admin from `Admin:Email`/`Admin:Password` when no admin exists.
+
+First deploy order: create the server's `appsettings.Local.json` (1.5) → import the schema script → publish → smoke test (section 3.1).
 
 ## 2. Every release
 
@@ -103,10 +140,41 @@ After the first deploy (section 2) the app creates the first admin from `Admin:E
    ```powershell
    dotnet publish src\BeautifulDay.Web -c Release -p:PublishProfile=BeautifulDayRealty-WebDeploy -p:Password=<web deploy password>
    ```
-   Check that the publish output contains `appsettings.Production.json` (without secrets) and **not** `appsettings.Local.json`.
-6. **Smoke test** (section 3).
+   Check that the publish output contains `appsettings.Production.json` (without secrets) and **not** `appsettings.Local.json` and no `App_Data` folder.
+6. **Smoke test**: section 3.1 while unlaunched; section 3.1 and 3.2 once launched.
+
+If step 4 is skipped or incomplete, the app refuses to start and names the missing migrations; import the script and the next request starts it. No data script is ever imported: content arrives through the seeder (decision 5).
 
 ## 3. Smoke test after deploy
+
+### 3.1 Every deploy, including the early (unlaunched) one
+
+PowerShell, using `curl.exe` (`-I` shows headers only; nothing here follows redirects):
+
+```powershell
+curl.exe -sI https://www.beautifuldayrealty.com/                      # 200, X-Robots-Tag: noindex, nofollow, Strict-Transport-Security
+curl.exe -s  https://www.beautifuldayrealty.com/healthz               # Healthy
+curl.exe -s  https://www.beautifuldayrealty.com/robots.txt            # User-agent: * / Disallow: /
+curl.exe -sI "https://beautifuldayrealty.com/buy?x=1"                 # 301, Location: https://www.beautifuldayrealty.com/buy?x=1
+curl.exe -sI "http://beautifuldayrealty.com/buy?x=1"                  # a redirect; following it ends at the same www URL
+curl.exe -sI http://www.beautifuldayrealty.com/buy                    # redirect to https, same path
+curl.exe -sI https://admin.beautifuldayrealty.com/                    # 404 (before S3)
+curl.exe -s  https://admin.beautifuldayrealty.com/healthz             # Healthy
+curl.exe -sI https://site115684.siteasp.net/                          # 200, not redirected, X-Robots-Tag present
+curl.exe -s -H "X-Internal-Token: <Internal:JobToken>" https://www.beautifuldayrealty.com/internal/diag
+```
+
+- In a browser: home, `/buy`, `/sell`, `/contact` show their copy (a page with a heading and no text means seeding did not run: stop and report); the logo and fonts load; no console errors; no request to another origin; a made-up URL shows the branded 404; no redirect loop on any of the three names.
+- `view-source` of home: canonical is `https://www.beautifuldayrealty.com/`, and there **is** a `noindex` robots meta.
+- Read the `/internal/diag` output and record it in the appendix the first time:
+  - `scheme` must be `https`. If it is `http`, the host terminates TLS in front of IIS: tell the architect (its address goes in `ForwardedHeaders:KnownProxies`).
+  - `remote trusted` must be `yes` through `www` and `no` through `siteasp.net`. If it is `no` through `www`, the remote address shown is not a Cloudflare address (a host-side proxy, or a Cloudflare range missing from the list): tell the architect. Until fixed the site still works; only per-visitor rate limiting (S6) is affected.
+  - `client address` through `www` must be your own public IP address.
+  - `pending: 0`; both folders `writable`.
+- Redeploy the same build once and repeat: content unchanged, key folder still holds the same key file (nothing was wiped).
+- From S3: edit one headline in admin, redeploy, confirm the edit survived.
+
+### 3.2 Additional checks once launched (and as each slice arrives)
 
 - `https://www.beautifuldayrealty.com/` loads over HTTPS with the logo, no console errors, no request to any other origin.
 - `/healthz` answers `Healthy`.
@@ -125,7 +193,8 @@ After the first deploy (section 2) the app creates the first admin from `Admin:E
 
 - **App:** redeploy the previous build (keep the previous publish folder or tag). The profile's `EnableMSDeployBackup` also keeps a server-side backup; **(verify)** where.
 - **Database:** never run migrations down. If a release's migration changed data or shape, restore the pre-release backup (and the matching media backup), and note leads received since.
-- A failed start: temporarily set `stdoutLogEnabled="true"` in the server's `web.config` to see why, then turn it back off.
+- A failed start (`HTTP Error 500.30`): in the panel's File Manager edit the server's `web.config`, set `stdoutLogEnabled="true"` (and create the `logs` folder if `stdoutLogFile` names one), request the site once, and read the newest log file. Look for `Startup checks failed:`; each line under it names one thing to fix (a missing key, a folder that cannot be written, the database not answering, migrations to import). The message never contains the connection string. Turn the setting back off afterwards; the next publish also resets `web.config`. **(verify)** whether the panel has its own log viewer.
+- A redirect loop: see section 1.4 (`Security:HttpsRedirect`).
 
 ## 5. Going-live checklist (launch gates, `BROKERAGE_SITE_DESIGN.md` section 10)
 
@@ -137,7 +206,7 @@ Admin's setup checklist reports "not ready to launch" while any gate is open.
 - [ ] **G4** Lead notification address set; production mail configured (`Email:*` in `appsettings.Local.json`), tested, SPF/DKIM/DMARC for the sending domain in place.
 - [ ] **G5** Karly's profile approved (and each other agent only when confirmed).
 - [ ] **G6** DNS for `www`, apex redirect and `admin` live; SSL valid on all three; `Site:CanonicalOrigin` is `https://www.beautifuldayrealty.com`.
-- [ ] **G7** The owner's explicit approval to deploy/go live recorded.
+- [ ] **G7** The owner's explicit approval to go live, recorded by the launch commit: set `"LaunchApproved": true` under `Site` in `appsettings.Production.json`, commit with the approval noted in the message, redeploy. Then check on `www`: no `X-Robots-Tag` header, no `noindex` meta on home, `robots.txt` no longer `Disallow: /`; and on `admin` and `siteasp.net`: still blocked. To close the site to robots again, set it back to `false` and redeploy. Do this last, after every other gate.
 - [ ] **G8** `SearchBaseUrl` (`https://search.beautifuldayrealty.com`) answers over https and shows the firm's search, **or** clear the setting in admin so no search CTA renders. On the search side, the tenant return-host allowlist must list `beautifuldayrealty.com` (a step in the other repository).
 - [ ] Facts hidden until confirmed stay hidden (no placeholder phone, no fabricated testimonials, no statistics).
 - [ ] Manual accessibility pass (keyboard, 200% text, 400% zoom, 320 px, screen reader, reduced motion) and Lighthouse budgets (`ARCHITECTURE.md` section 7) on the live URL.
@@ -148,8 +217,12 @@ Admin's setup checklist reports "not ready to launch" while any gate is open.
 
 ## Appendix: this deployment's identifiers (no secrets)
 
-- Website: `site115684` on `site115684.siteasp.net` (USA, W204), .NET 10, HTTPS via Let's Encrypt for `beautifuldayrealty.com` and `www`, HTTPS redirect on.
-- DNS: Cloudflare, A `@` → `38.58.183.116`, CNAME `www` → apex, both proxied, SSL/TLS mode Full (strict).
+- Website: `site115684` on `site115684.siteasp.net` (USA, W204), .NET 10. Bindings: `beautifuldayrealty.com`, `www.beautifuldayrealty.com`, `admin.beautifuldayrealty.com`, all with HTTPS (Let's Encrypt); HTTPS redirect on. The panel's "redirect all domains to one" is **disabled and must stay disabled**.
+- DNS: Cloudflare, A `@` → `38.58.183.116`, CNAME `www` → apex, both proxied, SSL/TLS mode Full (strict). `admin` record: **(verify and record here: type, target, proxied)**.
+- Certificate expiry dates (record at first deploy; see 1.4): apex …, `www` …, `admin` ….
+- Cloudflare ranges in `ForwardedHeaders:KnownNetworks` copied on: 2026-12-08 from `https://www.cloudflare.com/ips-v4` (15 ranges) and `https://www.cloudflare.com/ips-v6` (7 ranges).
+- First `/internal/diag` reading (scheme, remote trusted, folders): … (fill in at first deploy).
+- Launch state: **not launched** (`Site:LaunchApproved` false).
 - Database: MSSQL `db86170` on `db86170.databaseasp.net` (USA, S202), login `db86170`, SQL Server 2025 compatibility, local access only (reachable from the hosted site, not from a PC).
 - Connection string shape (password lives only in the server's `appsettings.Local.json`, never in git):
   `Server=db86170.databaseasp.net; Database=db86170; User Id=db86170; Password=…; Encrypt=False; MultipleActiveResultSets=True;`

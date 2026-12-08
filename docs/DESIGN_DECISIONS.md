@@ -62,7 +62,21 @@ The handoff folder is a read-only record. Nobody edits it. Working copies of its
 | JavaScript | None is shipped in v1. The mobile menu is `<details>`; forms are plain POSTs. Adding any script needs an architect decision |
 | Dependencies | Runtime packages are limited to EF Core SQL Server, ASP.NET Core Identity, MailKit and SkiaSharp (photo derivatives). Test-only: xUnit, `Microsoft.AspNetCore.Mvc.Testing`, AngleSharp, and (separate accessibility project) Playwright with axe |
 | Canonical host | **`https://www.beautifuldayrealty.com`**. The apex `beautifuldayrealty.com` redirects to it with 301. Reasons: the site, `search.` and `admin.` sit as sibling subdomains; `www` attaches to the host by an ordinary CNAME; print can still say "beautifuldayrealty.com" |
-| Deployment | No slice deploys. Slice S10 prepares a publish folder and notes; putting it online is a separate step the owner approves |
+| Deployment | No slice deploys. Putting a build online is a runbook step the owner approves each time. Since 2026-12-08 the site may be deployed early, unlaunched (see "Early deploy" below); slice D1 makes that safe and S10 completes the hardening |
+
+## Early deploy (2026-12-08)
+
+The owner wants the site on the production host (monsterasp IIS behind Cloudflare, proxied, Full (strict)) before the remaining slices and before launch approval. Slice D1 implements these decisions.
+
+| Topic | Decision | Why |
+| --- | --- | --- |
+| Production content | The seeder runs at startup in every environment, insert-missing-only, with a `SeedSet` marker for rows an editor may delete. Schema still comes only from the imported script | Rejected: seed SQL appended to the schema script (a second copy of `content.json` that drifts, with the same guards rewritten in T-SQL); a one-time admin or command-line action (no admin exists before S3 and the host offers no shell). The seeder already had the right semantics and tests; its one flaw (FAQs returning after an editor deletes them all) is fixed by the marker |
+| Apex redirect | In the application, driven by `Site:RedirectHosts`; 301, path and query kept. The hosting panel's "redirect all domains to one" stays off | The panel option would also redirect `admin.` and the `siteasp.net` test address. One implementation, tested, independent of the DNS provider |
+| Proxy trust | Trust Cloudflare's published ranges (configuration, not code) for `X-Forwarded-Proto` and `CF-Connecting-IP` only | The origin address is reachable directly, so trusting every sender would let anyone forge a client address and defeat the lead-form rate limit. Under Full (strict) IIS already sees HTTPS; the forwarded scheme is what turns a visitor's plain-HTTP request into a redirect. Same shape as the Storefront project (explicit known proxies, nothing trusted by default), with networks added because Cloudflare is a set of ranges, not one address |
+| Data protection | Persisted to `DataProtection:KeyPath` now, default `App_Data/keys`; media default `App_Data/media` | Antiforgery already depends on it, and the first deploy is the cheapest moment to learn whether the folder is writable. Storefront runs with `App_Data/keys` on the same host |
+| Startup checks | Fail fast outside Development, all failures in one message, no secrets in it | A half-configured production site that renders empty pages or silently loses keys is worse than one that refuses to start |
+| Admin host before S3 | Plain 404 for everything but health, robots and static assets | Serving the public site there would be duplicate content on a second host; a placeholder page would be copy nobody approved |
+| Indexing | Closed until `Site:LaunchApproved` is true: `noindex` header and meta everywhere plus `robots.txt` `Disallow: /` | The launch gates are open (no verified phone, draft privacy text). The flag is configuration, changed by a recorded commit and redeploy, which is the record gate G7 asks for |
 
 ## Corrections to the handoff (not creative; recorded so nobody is surprised)
 

@@ -191,3 +191,59 @@ public partial class GuardTests
     [GeneratedRegex(@"(--[\w-]+)\s*:\s*([^;]+);")]
     private static partial Regex Declaration();
 }
+
+public class HygieneGuardTests
+{
+    private static string Web(string rel) => RepoRoot.Combine("src", "BeautifulDay.Web", rel);
+
+    private static IEnumerable<string> SettingsFiles() =>
+        Directory.EnumerateFiles(RepoRoot.Combine("src"), "appsettings*.json", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}") && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"));
+
+    [Fact]
+    public void No_tracked_settings_file_holds_a_credential_or_the_host_name()
+    {
+        var files = SettingsFiles().ToList();
+        Assert.True(files.Count >= 3);
+        foreach (var file in files)
+        {
+            var text = File.ReadAllText(file);
+            Assert.DoesNotContain("Password=", text, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("User Id=", text, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("databaseasp.net", text, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    [Fact]
+    public void Development_settings_name_localdb_and_production_settings_have_no_placeholder()
+    {
+        Assert.Contains("(localdb)", File.ReadAllText(Web("appsettings.json")), StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("REPLACE", File.ReadAllText(Web("appsettings.Production.json")));
+    }
+
+    [Fact]
+    public void Only_the_seeder_calls_migrate_and_it_refuses_outside_development()
+    {
+        var offenders = Directory.EnumerateFiles(RepoRoot.Combine("src"), "*.*", SearchOption.AllDirectories)
+            .Where(f => f.EndsWith(".cs") || f.EndsWith(".razor"))
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}Migrations{Path.DirectorySeparatorChar}")
+                     && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
+                     && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
+            .Where(f => Regex.IsMatch(File.ReadAllText(f), @"\.Migrate(Async)?\("))
+            .Select(Path.GetFileName)
+            .ToList();
+        Assert.Equal(["Seeder.cs"], offenders);
+        var seeder = File.ReadAllText(Web("Data/Seeder.cs"));
+        Assert.Matches(@"IsDevelopment\(\)\)\s*\{\s*throw[^;]*;\s*\}\s*await using var scope[\s\S]*MigrateAsync", seeder);
+        var program = File.ReadAllText(Web("Program.cs"));
+        Assert.Matches(@"if \(development\)\s*\{[^}]*MigrateAndSeedAsync", program);
+    }
+
+    [Fact]
+    public void Projects_never_publish_app_data_or_the_local_settings_file()
+    {
+        var project = File.ReadAllText(Web("BeautifulDay.Web.csproj"));
+        Assert.Contains("appsettings.Local.json\" CopyToPublishDirectory=\"Never\"", project);
+        Assert.Contains("Content Remove=\"App_Data", project);
+    }
+}

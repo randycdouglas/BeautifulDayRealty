@@ -1,0 +1,140 @@
+using System.Net;
+using System.Security.Cryptography;
+using System.Text;
+using BeautifulDay.Web.Data;
+using Microsoft.EntityFrameworkCore;
+
+namespace BeautifulDay.Web.Common;
+
+/// <summary>Host rules (D1.2), indexing header and the plain endpoints: <c>/robots.txt</c> and <c>/internal/diag</c> (D1.4, D1.5).</summary>
+public static class SiteEndpoints
+{
+    public const string InternalTokenHeader = "X-Internal-Token";
+
+    private static readonly string[] AdminHostExact = ["/healthz", "/robots.txt", "/favicon.ico", "/apple-touch-icon.png"];
+    private static readonly string[] AdminHostPrefixes = ["/admin", "/account", "/css/", "/fonts/", "/images/"];
+
+    /// <summary>301 (GET, HEAD) or 308 from a host in <c>Site:RedirectHosts</c> to the canonical origin, path and query kept (D1.2).</summary>
+    public static IApplicationBuilder UseCanonicalRedirect(this IApplicationBuilder app, IConfiguration config) =>
+        app.Use(async (context, next) =>
+        {
+            var host = context.Request.Host.Host;
+            var origin = (config["Site:CanonicalOrigin"] ?? "").Trim().TrimEnd('/');
+            if (origin.Length > 0 && Hosts(config, "Site:RedirectHosts").Contains(host, StringComparer.OrdinalIgnoreCase))
+            {
+                var request = context.Request;
+                var safe = HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method);
+                context.Response.StatusCode = safe ? StatusCodes.Status301MovedPermanently : StatusCodes.Status308PermanentRedirect;
+                context.Response.Headers.Location = origin + request.PathBase.ToUriComponent() + request.Path.ToUriComponent() + request.QueryString.ToUriComponent();
+                return;
+            }
+            await next(context);
+        });
+
+    /// <summary><c>X-Robots-Tag: noindex, nofollow</c> on every response that is not indexable (D1.5).</summary>
+    public static IApplicationBuilder UseIndexingHeader(this IApplicationBuilder app) =>
+        app.Use(async (context, next) =>
+        {
+            var policy = context.RequestServices.GetRequiredService<IndexingPolicy>();
+            if (!policy.IsIndexable(context))
+            {
+                context.Response.OnStarting(() =>
+                {
+                    context.Response.Headers["X-Robots-Tag"] = "noindex, nofollow";
+                    return Task.CompletedTask;
+                });
+            }
+            await next(context);
+        });
+
+    /// <summary>On an admin-only host, a plain unbranded 404 for everything except health, robots, admin routes and static assets (D1.2).</summary>
+    public static IApplicationBuilder UseAdminOnlyHostGate(this IApplicationBuilder app, IConfiguration config) =>
+        app.Use(async (context, next) =>
+        {
+            if (IsAdminOnlyHost(config, context.Request.Host.Host))
+            {
+                var path = context.Request.Path.Value ?? "/";
+                var allowed = AdminHostExact.Contains(path, StringComparer.OrdinalIgnoreCase)
+                    || AdminHostPrefixes.Any(p => path.StartsWith(p, StringComparison.OrdinalIgnoreCase));
+                if (!allowed)
+                {
+                    context.Response.StatusCode = StatusCodes.Status404NotFound;
+                    context.Response.ContentType = "text/plain; charset=utf-8";
+                    await context.Response.WriteAsync("Not found");
+                    return;
+                }
+            }
+            await next(context);
+        });
+
+    public static bool IsAdminOnlyHost(IConfiguration config, string host) =>
+        Hosts(config, "Admin:Hosts").Contains(host, StringComparer.OrdinalIgnoreCase)
+        && !string.Equals(host, IndexingPolicy.CanonicalHost(config), StringComparison.OrdinalIgnoreCase);
+
+    private static List<string> Hosts(IConfiguration config, string key) =>
+        config.GetSection(key).GetChildren().Select(c => (c.Value ?? "").Trim()).Where(v => v.Length > 0).ToList();
+
+    public static void MapRobots(this IEndpointRouteBuilder endpoints) =>
+        endpoints.MapGet("/robots.txt", (HttpContext context, IndexingPolicy policy) =>
+        {
+            var body = policy.IsIndexable(context)
+                ? "User-agent: *\nDisallow: /thanks/\nDisallow: /admin\nDisallow: /account\nDisallow: /internal\n"
+                : "User-agent: *\nDisallow: /\n";
+            return Results.Text(body, "text/plain", Encoding.UTF8);
+        });
+
+    public static void MapDiagnostics(this IEndpointRouteBuilder endpoints) =>
+        endpoints.MapGet("/internal/diag", async (HttpContext context, IConfiguration config, IHostEnvironment env, TrustedProxies trusted, IndexingPolicy policy, IDbContextFactory<SiteDbContext> factory) =>
+        {
+            var token = config["Internal:JobToken"] ?? "";
+            var supplied = context.Request.Headers[InternalTokenHeader].ToString();
+            if (token.Length < 32 || !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(supplied), Encoding.UTF8.GetBytes(token)))
+            {
+                return Results.NotFound();
+            }
+
+            var request = context.Request;
+            var remote = context.Connection.RemoteIpAddress;
+            string Header(string name) => request.Headers.TryGetValue(name, out var v) && v.Count > 0 ? v.ToString() : "(absent)";
+            var forwardedProto = request.Headers.ContainsKey("X-Forwarded-Proto") ? Header("X-Forwarded-Proto") : Header("X-Original-Proto");
+
+            string Folder(string key)
+            {
+                var folder = SitePaths.Resolve(config, key, env.ContentRootPath);
+                return folder is null ? "(not set)" : $"{folder} ({(SitePaths.IsWritable(folder) ? "writable" : "not writable")})";
+            }
+
+            int applied = -1, pending = -1;
+            try
+            {
+                await using var db = await factory.CreateDbContextAsync();
+                applied = (await db.Database.GetAppliedMigrationsAsync()).Count();
+                pending = (await db.Database.GetPendingMigrationsAsync()).Count();
+            }
+            catch (Exception)
+            {
+                // reported as -1 below
+            }
+
+            var launch = config.GetValue<bool>("Site:LaunchApproved");
+            var text = string.Join('\n',
+                $"environment: {env.EnvironmentName}",
+                $"scheme: {request.Scheme}",
+                $"host: {request.Host}",
+                $"remote address: {remote?.ToString() ?? "(none)"}",
+                $"remote trusted: {(trusted.IsTrusted(remote) ? "yes" : "no")}",
+                $"X-Forwarded-Proto: {forwardedProto}",
+                $"X-Forwarded-For: {Header("X-Forwarded-For")}",
+                $"CF-Connecting-IP: {Header("CF-Connecting-IP")}",
+                $"client address: {ClientAddress.Resolve(context, trusted)?.ToString() ?? "(none)"}",
+                $"launch approved: {(launch ? "yes" : "no")}",
+                $"indexable: {(policy.IsIndexable(context) ? "yes" : "no")}",
+                $"key folder: {Folder(SitePaths.KeyPathKey)}",
+                $"media folder: {Folder(SitePaths.MediaPathKey)}",
+                $"applied migrations: {applied}",
+                $"pending: {pending}") + "\n";
+
+            context.Response.Headers.CacheControl = "no-store";
+            return Results.Text(text, "text/plain", Encoding.UTF8);
+        });
+}
