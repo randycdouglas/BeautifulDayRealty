@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/" />
+    @if (!Env.IsProduction())
+    {
+        <meta name="robots" content="noindex" />
+    }
+    <link rel="preload" href="@Assets["fonts/dm-sans.woff2"]" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="@Assets["css/site.css"]" />
+    <HeadOutlet />
+</head>
+
+<body>
+    <Routes />
+</body>
+
+</html>
+
+@code {
+    [Inject] private IWebHostEnvironment Env { get; set; } = default!;
+}

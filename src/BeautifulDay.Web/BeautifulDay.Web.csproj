@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+    <UserSecretsId>beautifulday-web-7d1c4e2a-5b8f-4a63-9c0e-2f6a1b9d3e47</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Data\Seed\agents.json" />
+  </ItemGroup>
+
+</Project>

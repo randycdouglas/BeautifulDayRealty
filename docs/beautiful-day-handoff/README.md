@@ -1,0 +1,3 @@
+# Claude implementation handoff
+
+Copy this folder into `docs/beautiful-day-handoff/` in RealEstateMLS. Read DESIGN_SPEC.md first; inspect existing architecture before implementation. The specification follows the 12 requested headings. CSS, JSON and logo are starter assets, not a standalone app. Integrate into existing static SSR project, use existing conventions and test before deployment. Do not overwrite unrelated code. No sales statistics. Keep unconfirmed fields hidden and review gates in place. Font binaries, actual photos, external search URL, approved legal copy and delivery configuration are not included. Article bodies are launch briefs requiring expansion and source verification. Run build/tests and accessibility checks; report changes and blockers to Randy.

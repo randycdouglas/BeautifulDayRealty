@@ -1,0 +1,51 @@
+[
+  {
+    "slug": "karly-rodrigue",
+    "name": "Karly Rodrigue",
+    "role": "Broker & Owner",
+    "phoneCandidate": "9858700790",
+    "bio": "Karly Rodrigue is the broker and owner of Beautiful Day Realty. With experience in Houma and surrounding communities, she helps buyers and sellers navigate their next move with local knowledge and personal guidance.",
+    "areas": [
+      "Houma",
+      "Bayou Cane",
+      "Thibodaux",
+      "West End"
+    ],
+    "photo": null,
+    "email": null,
+    "approved": false,
+    "phoneVerified": false
+  },
+  {
+    "slug": "angela-fanguy",
+    "name": "Angela Fanguy",
+    "role": "Real Estate Agent",
+    "phoneCandidate": "9852288471",
+    "bio": "Angela Fanguy is a real estate agent with Beautiful Day Realty. Connect with Angela to discuss your real estate goals and the next steps in your move.",
+    "areas": [],
+    "photo": null,
+    "email": null,
+    "approved": false,
+    "phoneVerified": false
+  },
+  {
+    "slug": "sarah-smith",
+    "name": "Sarah Smith",
+    "role": "Real Estate Agent",
+    "phoneCandidate": null,
+    "bio": "Sarah Smith is a real estate agent with Beautiful Day Realty, serving Houma and surrounding South Louisiana communities. With experience representing buyers and sellers, Sarah brings a local perspective to your next move.",
+    "areas": [
+      "Houma",
+      "Thibodaux",
+      "Bayou Blue",
+      "Gray",
+      "Larose",
+      "Cocodrie",
+      "Summerfield Place"
+    ],
+    "photo": null,
+    "email": null,
+    "approved": false,
+    "phoneVerified": false
+  }
+]

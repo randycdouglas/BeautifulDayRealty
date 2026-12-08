@@ -1,0 +1,26 @@
+{
+  "@context": "https://schema.org",
+  "@type": "RealEstateAgent",
+  "@id": "{{canonicalOrigin}}/#brokerage",
+  "name": "Beautiful Day Realty, LLC",
+  "url": "{{canonicalOrigin}}/",
+  "logo": "{{canonicalOrigin}}/images/BeautifulDayRealty_logo.webp",
+  "address": {
+    "@type": "PostalAddress",
+    "streetAddress": "210 Edith St",
+    "addressLocality": "Houma",
+    "addressRegion": "LA",
+    "postalCode": "70360",
+    "addressCountry": "US"
+  },
+  "areaServed": [
+    {
+      "@type": "AdministrativeArea",
+      "name": "Terrebonne Parish"
+    },
+    {
+      "@type": "AdministrativeArea",
+      "name": "Lafourche Parish"
+    }
+  ]
+}
