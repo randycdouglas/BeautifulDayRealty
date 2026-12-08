@@ -171,7 +171,7 @@ h1 em, h2 em, h3 em { font-style: italic; font-weight: 600; }
  .hero--split .hero__photo { aspect-ratio: auto; }
  .hero--split .actions { width: auto; flex-direction: row; align-items: center; }
 }
-@media (min-width: 64rem) { .hero--split .hero__text { padding: 72px clamp(32px, 6vw, 96px); } }
+@media (min-width: 64rem) { .hero--split .hero__text { padding: 72px clamp(32px, 6vw, 96px); padding-left: max(clamp(32px, 6vw, 96px), calc((100vw - var(--container)) / 2)); } }
 
 /* Trust strip: one centred line directly under the hero */
 .trust-strip { padding: 20px var(--gutter); font-size: .9375rem; text-align: center; }
