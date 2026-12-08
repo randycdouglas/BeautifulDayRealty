@@ -14,7 +14,7 @@ public class AdminAccessibilityTests(Site<SiteFactory> site) : IClassFixture<Sit
     private static readonly string[] Routes =
     [
         "/admin", "/admin/settings", "/admin/pages", "/admin/pages/buy", "/admin/content", "/admin/content/home",
-        "/admin/faqs", "/admin/faqs/new", "/admin/media", "/account/password",
+        "/admin/faqs", "/admin/faqs/new", "/admin/media", "/admin/team", "/account/password",
     ];
 
     private async Task<IPage> SignedInAsync(int width, bool javaScript)
@@ -69,7 +69,7 @@ public class AdminAccessibilityTests(Site<SiteFactory> site) : IClassFixture<Sit
             await AssertCleanAsync(page, $"{route} @{width}");
             if (route is "/admin" or "/admin/settings" or "/admin/media") await page.ScreenshotAsync(new() { Path = DefaultSiteTests.Shot($"admin{route.Replace('/', '-')}-{width}.png"), FullPage = true });
         }
-        foreach (var route in new[] { "/admin/faqs/1", "/admin/faqs/1/delete", "/admin/media/1", "/admin/media/1/delete" })
+        foreach (var route in new[] { "/admin/faqs/1", "/admin/faqs/1/delete", "/admin/media/1", "/admin/media/1/delete", "/admin/team/1", "/admin/team/1/approve", "/admin/team/1/hide" })
         {
             var response = await page.GotoAsync(site.BaseUrl + route);
             Assert.Equal(200, response!.Status);

@@ -12,7 +12,7 @@ Decided 2026-12-08 (`DESIGN_DECISIONS.md`, V-5, V-6, V-7, V-11). This file is th
 6. **Never a blank.** If no suitable photograph is found, the slot stays empty in data, its card is not rendered, and the gap is reported to the owner as a blocker. No coloured block, icon or illustration stands in.
 7. **Record provenance twice**: on the `Media` row (`Source`, `Credit`, `SourceUrl`, `License`, `AcquiredOn`, `RightsNote`; for seeded stock these come from `Data/Seed/photos.json`) and in the ledger below. `SourceUrl` is the photograph's own page on Unsplash or Pexels, not an image-server address. A test fails the build when a seeded photo lacks either record.
 8. **Files**: download the original, resize to at most 2400 px on the long edge, JPEG quality about 85, metadata stripped, saved as `src/BeautifulDay.Web/Data/Seed/photos/{slot}-{short-name}.jpg`. Cropping and resizing are the only edits; note them in the ledger. The site generates its own WebP sizes.
-9. Owner-supplied photographs are uploaded in admin with `Source` set to `OwnerSupplied` or `Commissioned`, the photographer in `Credit`, and in `RightsNote` who gave permission (and, for a private home or a recognisable person, that they agreed).
+9. Owner-supplied photographs are uploaded in admin with `Source` set to `OwnerSupplied` or `Commissioned`, the photographer in `Credit` when one is to be credited (the owner has confirmed no credit is required for the supplied team portraits), and in `RightsNote` who gave permission (and, for a private home or a recognisable person, that they agreed).
 
 ## Slots
 
@@ -58,6 +58,6 @@ These are not in the repository; they are uploaded in admin. This table tracks w
 
 | Slot | Asked | Received | Photographer and permission note | Uploaded |
 | --- | --- | --- | --- | --- |
-| P1 / K1 Karly Rodrigue | 2026-12-08 | 2026-12-08 (`karly-rodrigue-headshot.jpg`, 960 x 960, below the slot minimum; two candid fishing photographs also received, not used unless the owner asks) | Photographer not recorded. Supplied by the owner; digitally retouched image, used on the owner's decision (`S4_TEAM_DESIGN.md` T-11) | |
-| P2 Angela Fanguy | 2026-12-08 | 2026-12-08 (`angela-fanguy-headshot.jpg`, 2273 x 2576) | Photographer not recorded; permission to confirm (`S4_TEAM_DESIGN.md` section 10) | |
-| P3 Sarah Smith | 2026-12-08 | 2026-12-08 (`sarah-smith-1.jpg` card, `sarah-smith-2.jpg` profile; 1717 x 2576 each) | Photographer not recorded; permission to confirm | |
+| P1 / K1 Karly Rodrigue | 2026-12-08 | 2026-12-08 (`karly-rodrigue-headshot.jpg`, 960 x 960, below the slot minimum; two candid fishing photographs also received; one is to be Karly's profile portrait and so the home feature) | Permission to use on the website confirmed by the owner (2026-12-08); no photographer credit required. Digitally retouched image, used on the owner's decision (`S4_TEAM_DESIGN.md` T-11) | |
+| P2 Angela Fanguy | 2026-12-08 | 2026-12-08 (`angela-fanguy-headshot.jpg`, 2273 x 2576) | Permission to use on the website confirmed by the owner (2026-12-08); no photographer credit required | |
+| P3 Sarah Smith | 2026-12-08 | 2026-12-08 (`sarah-smith-1.jpg` card, `sarah-smith-2.jpg` profile; 1717 x 2576 each) | Permission to use on the website confirmed by the owner (2026-12-08); no photographer credit required | |

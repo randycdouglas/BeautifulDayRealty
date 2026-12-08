@@ -203,7 +203,7 @@ public static class LaunchChecklist
                 s.LeadNotifyEmails.Length == 0 ? "Enter the address that should receive new inquiries." : mailConfigured ? "Mail settings are present. Confirm a test message arrives." : "Mail settings (Email:*) are not in the server configuration, and a test message has not been confirmed.",
                 "/admin/settings#LeadNotifyEmails"),
             new("G5", "Karly's profile approved", agentApproved,
-                "The team editor arrives with slice S4; no profile can be approved yet.", "/admin"),
+                "Add Karly's portrait and approve her profile under Team.", "/admin/team"),
             new("G6", "Domains and canonical address", canonicalOk && hasRedirect && hasAdminHost,
                 canonicalOk && hasRedirect && hasAdminHost ? "Configuration is in place. DNS and certificates are confirmed by hand (deployment runbook, sections 1.2 to 1.4)." : "Site:CanonicalOrigin, Site:RedirectHosts and Admin:Hosts are not all set for the live domains.", "/admin"),
             new("G7", "Owner's approval to launch recorded", config.GetValue<bool>("Site:LaunchApproved"),

@@ -26,6 +26,8 @@
     /// <summary>Used when there is no SitePage (404, error).</summary>
     [Parameter] public string? Title { get; set; }
     [Parameter] public bool NoIndex { get; set; }
+    /// <summary>Overrides the page row's description (data-driven pages).</summary>
+    [Parameter] public string? Description { get; set; }
     [CascadingParameter] private HttpContext? HttpContext { get; set; }
 
     private string title = "";
@@ -37,7 +39,7 @@
         var snap = await Content.GetAsync();
         var page = PageKey is null ? null : snap.Page(PageKey);
         title = page?.Title is { Length: > 0 } t ? t : Title ?? snap.Settings.DisplayName;
-        description = page?.MetaDescription;
+        description = Description ?? page?.MetaDescription;
         var origin = (Config["Site:CanonicalOrigin"] ?? "").Trim().TrimEnd('/');
         if (origin.Length > 0)
         {

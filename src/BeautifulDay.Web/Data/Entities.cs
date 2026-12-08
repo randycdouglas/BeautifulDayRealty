@@ -81,6 +81,13 @@ public class Media : Entity
     [MaxLength(100)] public string License { get; set; } = "";
     public DateOnly? AcquiredOn { get; set; }
     [MaxLength(500)] public string RightsNote { get; set; } = "";
+
+    /// <summary>Which part stays in view when the photograph is cropped to fit (S4): 0, 25, 50, 75 or 100 percent, left to right.</summary>
+    public int FocusX { get; set; } = 50;
+    /// <summary>Top to bottom; see <see cref="FocusX"/>.</summary>
+    public int FocusY { get; set; } = 50;
+
+    public static readonly IReadOnlyList<int> FocusSteps = [0, 25, 50, 75, 100];
 }
 
 public enum MediaSource
@@ -89,6 +96,49 @@ public enum MediaSource
     OwnerSupplied = 1,
     Commissioned = 2,
     Stock = 3,
+}
+
+/// <summary>
+/// A person on the team page (S4). Nothing about an agent is public until she is approved in admin; <see cref="IsPublic"/> is the one rule every reader uses.
+/// There is deliberately no field for statistics, ratings, sales, awards or years of experience.
+/// </summary>
+public class Agent : Entity
+{
+    [MaxLength(200)] public string Name { get; set; } = "";
+    [MaxLength(100)] public string Slug { get; set; } = "";
+    [MaxLength(100)] public string Role { get; set; } = "";
+    public string Bio { get; set; } = "";
+    /// <summary>One area per line.</summary>
+    public string AreasText { get; set; } = "";
+    [MaxLength(50)] public string Phone { get; set; } = "";
+    public bool PhoneVerified { get; set; }
+    /// <summary>Routing only (S6); never rendered.</summary>
+    [MaxLength(200)] public string Email { get; set; } = "";
+    [MaxLength(300)] public string LicenseText { get; set; } = "";
+    public int? PhotoMediaId { get; set; }
+    public Media? PhotoMedia { get; set; }
+    public int? ProfilePhotoMediaId { get; set; }
+    public Media? ProfilePhotoMedia { get; set; }
+    public bool IsBroker { get; set; }
+    public int SortOrder { get; set; }
+    public bool Approved { get; set; }
+    [MaxLength(500)] public string MetaDescription { get; set; } = "";
+
+    /// <summary>A photograph that may be shown as a person's portrait: informative, described, and from the person or a photographer, never stock or unknown.</summary>
+    public static bool PortraitOk(Media? m) =>
+        m is not null && !m.IsDecorative && !string.IsNullOrWhiteSpace(m.Alt) && (m.Source == MediaSource.OwnerSupplied || m.Source == MediaSource.Commissioned);
+
+    /// <summary>The single rule that decides whether an agent is public.</summary>
+    public bool IsPublic() => Approved && !string.IsNullOrWhiteSpace(Name) && !string.IsNullOrWhiteSpace(Role) && PortraitOk(PhotoMedia);
+
+    /// <summary>The larger portrait: the profile portrait when it is acceptable, otherwise the card portrait.</summary>
+    public Media? FeaturePortrait() => PortraitOk(ProfilePhotoMedia) ? ProfilePhotoMedia : PhotoMedia;
+
+    /// <summary>The first whitespace-separated word of the name.</summary>
+    public string GetFirstName() => Name.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault() ?? Name;
+
+    /// <summary>The non-blank lines of <see cref="AreasText"/>.</summary>
+    public IReadOnlyList<string> GetAreas() => AreasText.Replace("\r", "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 }
 
 /// <summary>A question and answer shown on one page (BD section 4). Only published rows render.</summary>

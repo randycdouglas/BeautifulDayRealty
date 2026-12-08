@@ -79,12 +79,12 @@ public sealed class LiveRoutes(SiteContent content) : ILiveRoutes
 {
     /// <summary>
     /// Page keys that have a page in this build. Each slice adds the keys it implements
-    /// (S2: the home page, four service pages, contact, the three request pages, privacy and accessibility).
+    /// (S2: the home page, four service pages, contact, the three request pages, privacy and accessibility; S4: the team page).
     /// </summary>
     public static readonly IReadOnlySet<string> Implemented = new HashSet<string>
     {
         "home", "buy", "sell", "relocate", "rentals", "contact",
-        "home-valuation", "showing", "relocation-guide", "privacy", "accessibility",
+        "home-valuation", "showing", "relocation-guide", "privacy", "accessibility", "our-team",
     };
 
     /// <summary>The pages that have a card on the home page (V1.5); only these take a card photograph.</summary>
@@ -98,8 +98,17 @@ public sealed class LiveRoutes(SiteContent content) : ILiveRoutes
     }
     public async Task<bool> IsLiveAsync(string pageKey)
     {
+        const string profilePrefix = "our-team/";
+        if (pageKey.StartsWith(profilePrefix, StringComparison.Ordinal))
+        {
+            // An agent's profile (S4): live while she is public.
+            return (await content.GetAsync()).PublicAgent(pageKey[profilePrefix.Length..]) is not null;
+        }
         if (!Implemented.Contains(pageKey)) return false;
-        var page = (await content.GetAsync()).Page(pageKey);
-        return page is { Published: true };
+        var snap = await content.GetAsync();
+        var page = snap.Page(pageKey);
+        if (page is not { Published: true }) return false;
+        // The team page exists once somebody is public (BD 3.2 rule 2).
+        return pageKey != "our-team" || snap.PublicAgents.Count > 0;
     }
 }

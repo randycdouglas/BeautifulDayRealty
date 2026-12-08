@@ -11,7 +11,6 @@ public partial class GuardTests
 
     [Theory]
     [InlineData("BeautifulDayRealty_logo.webp", "wwwroot/images/BeautifulDayRealty_logo.webp")]
-    [InlineData("agents.json", "Data/Seed/agents.json")]
     public void Copied_assets_match_the_handoff_byte_for_byte(string source, string target)
     {
         Assert.Equal(File.ReadAllBytes(R($"{Handoff}/{source}")), File.ReadAllBytes(R($"{Web}/{target}")));

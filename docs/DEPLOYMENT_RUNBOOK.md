@@ -165,6 +165,16 @@ What is new on the server in this release, and nothing else:
 6. **Smoke test** (section 3.1, including the three admin lines), then in admin: edit a headline under Content, redeploy, confirm it survived; upload a test photograph under Photos, confirm it shows at `/media/...` and that the files are in `Media:Path` and not beside the binaries; set it as a page's hero photograph and check the page; sign in, redeploy once, and confirm you are still signed in (the key ring is persisted).
 7. **Open items this release does not close:** the dashboard will say "Not ready to launch" until the gates in section 5 are met. Nothing here changes `Site:LaunchApproved`, the apex redirect, DNS or Cloudflare.
 
+### 2.2 The S4 release (team)
+
+1. **Back up** the database and the `Media:Path` folder.
+2. **Schema.** One new migration, `AddAgents`: table `Agents` (unique `Slug`, two foreign keys to `Media`) and the columns `Media.FocusX` and `Media.FocusY` (default 50). Run `pwsh scripts\make-schema.ps1`, import `.local\schema.sql` (idempotent) **before** publishing, and confirm `__EFMigrationsHistory` lists `AddAgents`. The new build refuses to start while the migration is missing.
+3. **Publish** as usual. The first start seeds the three agents once (`agents-1`), all **unapproved**, with the owner-confirmed phone numbers marked verified and the common service areas; it also adds the new content blocks and applies `content-3` (the home headline on two lines).
+4. **Smoke test** (section 3.1). `/our-team` and the three profile URLs must answer 404, and "Our Team" must be in no navigation or footer, until someone is approved.
+5. **In admin** (`https://admin.beautifuldayrealty.com/`): under **Photos** upload the four portraits (Karly's headshot, Angela's headshot, Sarah's two photographs, and the fishing photograph chosen for Karly's profile portrait) with source **Our own photo**, an alt text such as "Portrait of Karly Rodrigue", the permission note "Permission to use on the website confirmed by the owner, 2026-12-08; no photographer credit required", and a focus position (suggested: Karly 50/50, Angela 25/0, Sarah 50/25; adjust by eye). Under **Team**, open each agent, choose her card portrait (Karly: her headshot, and the fishing photograph as profile portrait; Sarah: `sarah-smith-2` as profile portrait), add a biography only if the agent supplies one, then **Review and approve**. Check the confirmation screen (role, areas, phone, portraits) before approving.
+6. **Check** `/our-team`, each profile, and the home page ("Meet Karly" feature, and the agent cards once two are public). Redeploy once and confirm the portraits are still there (`App_Data/media` is left alone).
+7. Update the owner-supplied table in `PHOTO_CREDITS.md` (Uploaded column).
+
 ## 3. Smoke test after deploy
 
 ### 3.1 Every deploy, including the early (unlaunched) one

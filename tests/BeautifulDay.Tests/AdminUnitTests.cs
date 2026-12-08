@@ -241,7 +241,7 @@ public class LaunchChecklistTests
             ["Email:Host"] = "smtp.example.test", ["Site:LaunchApproved"] = "true",
         });
         var open = LaunchChecklist.Gates(settings, config, photographyReady: true).Where(g => !g.Met).Select(g => g.Id).ToList();
-        Assert.Equal(["G5"], open); // no team editor until S4
+        Assert.Equal(["G5"], open); // until Karly is approved
     }
 
     [Fact]
@@ -269,5 +269,19 @@ public class SchemaScriptTests
         {
             Assert.DoesNotContain($"INSERT INTO [{table}]", sql);
         }
+    }
+}
+
+public class LaunchChecklistTeamTests
+{
+    [Fact]
+    public void G5_is_met_once_the_broker_is_public()
+    {
+        var settings = new SiteSettings { LegalName = "A", DisplayName = "A" };
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>()).Build();
+        Assert.False(LaunchChecklist.Gates(settings, config).Single(g => g.Id == "G5").Met);
+        var g5 = LaunchChecklist.Gates(settings, config, agentApproved: true).Single(g => g.Id == "G5");
+        Assert.True(g5.Met);
+        Assert.Equal("/admin/team", g5.Href);
     }
 }

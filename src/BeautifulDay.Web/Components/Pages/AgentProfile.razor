@@ -1,0 +1,94 @@
+@page "/our-team/{Slug}"
+@inject SiteContent Content
+@inject NavigationManager Navigation
+@inject IConfiguration Config
+@using BeautifulDay.Web.Seo
+
+@if (agent is not null)
+{
+    <PageHead Title="@($"{agent.Name} | {Snap.Settings.DisplayName}")" Description="@agent.MetaDescription" />
+
+    <Breadcrumbs Items="Crumbs" />
+    @if (jsonLd is not null)
+    {
+        @* Structured data: one script element (BD section 7); the JSON encoder escapes angle brackets, so no value can close it. *@
+        @((MarkupString)("<script type=\"application/ld+json\">" + jsonLd + "</script>"))
+    }
+
+    <section class="section section--v1">
+        <div class="container">
+            <div class="split-feature">
+                @if (portrait is not null)
+                {
+                    <img class="split-feature__media@(string.IsNullOrEmpty(portrait.FocusClass) ? null : " " + portrait.FocusClass)" src="@portrait.Src" srcset="@portrait.SrcSet" sizes="(min-width: 48rem) 45vw, 100vw" width="@portrait.Width" height="@portrait.Height" alt="@portrait.Alt" loading="eager" fetchpriority="high" />
+                }
+                <div>
+                    <h1>@agent.Name</h1>
+                    <p class="tile__role agent-profile__role">@agent.Role</p>
+                    @if (!string.IsNullOrWhiteSpace(agent.LicenseText))
+                    {
+                        <p class="agent-profile__licence">@agent.LicenseText</p>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(agent.Bio))
+                    {
+                        <RichText Text="@agent.Bio" />
+                    }
+                    @if (agent.PhoneVerified && !string.IsNullOrWhiteSpace(agent.Phone))
+                    {
+                        <p><a href="@Phone.TelHref(agent.Phone)">@agent.Phone.Trim()</a></p>
+                    }
+                    <div class="actions">
+                        <a class="button" href="@("/contact?agent=" + agent.Slug)">Connect With @agent.GetFirstName()</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    @if (agent.GetAreas().Count > 0)
+    {
+        <section class="section section--v1 surface-taupe">
+            <div class="container">
+                @if (Snap.Block("agent.2.headline") is { } areasHeading)
+                {
+                    <h2>@areasHeading</h2>
+                }
+                else
+                {
+                    <h2 class="visually-hidden">Service areas</h2>
+                }
+                <ul class="agent-profile__areas">
+                    @foreach (var area in agent.GetAreas())
+                    {
+                        <li>@area</li>
+                    }
+                </ul>
+                <div class="actions"><Cta Href="/communities">Explore Communities</Cta></div>
+            </div>
+        </section>
+    }
+}
+
+@code {
+    [Parameter] public string Slug { get; set; } = "";
+
+    private Agent? agent;
+    private MediaImage? portrait;
+    private string? jsonLd;
+    private SiteSnapshot Snap = SiteSnapshot.Empty;
+    private IReadOnlyList<Breadcrumbs.Crumb> Crumbs = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        Snap = await Content.GetAsync();
+        agent = Snap.PublicAgent(Slug);
+        if (agent is null)
+        {
+            Navigation.NotFound();
+            return;
+        }
+        portrait = agent.FeaturePortrait() is { } media ? MediaImage.From(media) : null;
+        Crumbs = [new("Our Team", "/our-team"), new(agent.Name)];
+        jsonLd = JsonLdBuilder.AgentProfile(Config["Site:CanonicalOrigin"], Snap.Settings, agent);
+    }
+}

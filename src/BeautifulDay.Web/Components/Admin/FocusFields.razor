@@ -1,0 +1,46 @@
+@* The two focal-point selects of a photograph (S4): which part stays in view when it is cropped to fit. Field names are FocusX and FocusY. *@
+<div class="field">
+    <label for="FocusX">Focus, left to right</label>
+    <p class="field__hint" id="FocusX-hint">Which part stays in view when the photograph is cropped to fit.</p>
+    @if (Err("FocusX") is { } xError) { <p class="validation-message" id="FocusX-error"><span class="visually-hidden">Error: </span>@xError</p> }
+    <select id="FocusX" name="FocusX" aria-invalid="@(Err("FocusX") is null ? null : "true")" aria-describedby="@(Err("FocusX") is null ? "FocusX-hint" : "FocusX-hint FocusX-error")">
+        @for (var i = 0; i < Media.FocusSteps.Count; i++)
+        {
+            <option value="@Media.FocusSteps[i]" selected="@(X == Media.FocusSteps[i])">@HorizontalLabels[i]</option>
+        }
+    </select>
+</div>
+<div class="field">
+    <label for="FocusY">Focus, top to bottom</label>
+    <p class="field__hint" id="FocusY-hint">Which part stays in view when the photograph is cropped to fit.</p>
+    @if (Err("FocusY") is { } yError) { <p class="validation-message" id="FocusY-error"><span class="visually-hidden">Error: </span>@yError</p> }
+    <select id="FocusY" name="FocusY" aria-invalid="@(Err("FocusY") is null ? null : "true")" aria-describedby="@(Err("FocusY") is null ? "FocusY-hint" : "FocusY-hint FocusY-error")">
+        @for (var i = 0; i < Media.FocusSteps.Count; i++)
+        {
+            <option value="@Media.FocusSteps[i]" selected="@(Y == Media.FocusSteps[i])">@VerticalLabels[i]</option>
+        }
+    </select>
+</div>
+
+@code {
+    [Parameter] public int X { get; set; } = 50;
+    [Parameter] public int Y { get; set; } = 50;
+    [Parameter, EditorRequired] public IReadOnlyDictionary<string, string> Errors { get; set; } = new Dictionary<string, string>();
+
+    private static readonly string[] HorizontalLabels = ["Left", "Left of centre", "Centre", "Right of centre", "Right"];
+    private static readonly string[] VerticalLabels = ["Top", "Upper", "Middle", "Lower", "Bottom"];
+
+    private string? Err(string field) => Errors.GetValueOrDefault(field);
+
+    /// <summary>Reads the two posted values; a value outside the five steps is an error against its field.</summary>
+    public static (int X, int Y) Read(Func<string, string> field, IDictionary<string, string> errors)
+    {
+        int Parse(string name, string label)
+        {
+            if (int.TryParse(field(name), out var v) && Media.FocusSteps.Contains(v)) return v;
+            errors[name] = $"Choose one of the {label} focus positions.";
+            return 50;
+        }
+        return (Parse("FocusX", "left to right"), Parse("FocusY", "top to bottom"));
+    }
+}

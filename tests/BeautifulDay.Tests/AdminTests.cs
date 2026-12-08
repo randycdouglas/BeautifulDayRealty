@@ -13,7 +13,7 @@ internal static class AdminRoutes
     public static readonly string[] Static =
     [
         "/admin", "/admin/settings", "/admin/pages", "/admin/pages/buy", "/admin/content", "/admin/content/home",
-        "/admin/faqs", "/admin/faqs/new", "/admin/media", "/account/password",
+        "/admin/faqs", "/admin/faqs/new", "/admin/media", "/admin/team", "/account/password",
     ];
 }
 
@@ -30,7 +30,7 @@ public class AdminAccessTests(SiteFactory factory) : IClassFixture<SiteFactory>
         Assert.Equal(path, Uri.UnescapeDataString(location["/account/login?returnUrl=".Length..]));
     }
 
-    public static TheoryData<string> Routes() => new(AdminRoutes.Static.Concat(["/admin/faqs/1", "/admin/faqs/1/delete", "/admin/media/1", "/admin/media/1/delete"]));
+    public static TheoryData<string> Routes() => new(AdminRoutes.Static.Concat(["/admin/faqs/1", "/admin/faqs/1/delete", "/admin/media/1", "/admin/media/1/delete", "/admin/team/1", "/admin/team/1/approve", "/admin/team/1/hide"]));
 
     [Fact]
     public async Task The_sign_in_page_is_open_and_has_one_h1_and_an_antiforgery_token()
@@ -114,6 +114,8 @@ public class AdminAccessTests(SiteFactory factory) : IClassFixture<SiteFactory>
     [InlineData("/admin/content/buy", "content")]
     [InlineData("/admin/faqs/new", "faq")]
     [InlineData("/admin/media", "media-upload")]
+    [InlineData("/admin/team/1", "team-edit")]
+    [InlineData("/admin/team/1/hide", "team-hide")]
     [InlineData("/account/password", "change-password")]
     public async Task A_post_without_the_antiforgery_token_is_rejected_and_changes_nothing(string path, string handler)
     {

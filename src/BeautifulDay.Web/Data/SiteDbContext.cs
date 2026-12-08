@@ -12,6 +12,7 @@ public class SiteDbContext(DbContextOptions<SiteDbContext> options) : IdentityDb
     public DbSet<ContentBlock> ContentBlocks => Set<ContentBlock>();
     public DbSet<Media> Media => Set<Media>();
     public DbSet<Faq> Faqs => Set<Faq>();
+    public DbSet<Agent> Agents => Set<Agent>();
     public DbSet<SeedSet> SeedSets => Set<SeedSet>();
 
     protected override void OnModelCreating(ModelBuilder b)
@@ -24,6 +25,12 @@ public class SiteDbContext(DbContextOptions<SiteDbContext> options) : IdentityDb
         b.Entity<ContentBlock>().HasIndex(c => c.Key).IsUnique();
         b.Entity<SeedSet>().HasIndex(s => s.Name).IsUnique();
         b.Entity<Faq>().HasIndex(f => new { f.PageKey, f.SortOrder });
+        b.Entity<Agent>().HasIndex(a => a.Slug).IsUnique();
+        // Two set-null paths to one table are refused by SQL Server; MediaDelete clears these in code.
+        b.Entity<Agent>().HasOne(a => a.PhotoMedia).WithMany().HasForeignKey(a => a.PhotoMediaId).OnDelete(DeleteBehavior.NoAction);
+        b.Entity<Agent>().HasOne(a => a.ProfilePhotoMedia).WithMany().HasForeignKey(a => a.ProfilePhotoMediaId).OnDelete(DeleteBehavior.NoAction);
+        b.Entity<Media>().Property(m => m.FocusX).HasDefaultValue(50).HasSentinel(-1); // 0 is a real value (left edge)
+        b.Entity<Media>().Property(m => m.FocusY).HasDefaultValue(50).HasSentinel(-1);
     }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)

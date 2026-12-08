@@ -14,7 +14,7 @@
     }
     @if (Settings.PhoneVerified && !string.IsNullOrWhiteSpace(Settings.Phone))
     {
-        <span class="nap__line"><a href="@TelHref">@Settings.Phone</a></span>
+        <span class="nap__line"><a href="@Phone.TelHref(Settings.Phone)">@Settings.Phone</a></span>
     }
     @if (!string.IsNullOrWhiteSpace(Settings.Email))
     {
@@ -29,15 +29,6 @@
 @code {
     [Parameter, EditorRequired] public SiteSettings Settings { get; set; } = default!;
 
-    private string TelHref
-    {
-        get
-        {
-            var p = Settings.Phone.Trim();
-            var digits = new string(p.Where(char.IsAsciiDigit).ToArray());
-            return "tel:" + (p.StartsWith('+') ? "+" : "") + digits;
-        }
-    }
 
     private string CityLine
     {

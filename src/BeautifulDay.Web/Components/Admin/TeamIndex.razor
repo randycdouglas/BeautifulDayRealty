@@ -1,0 +1,53 @@
+@page "/admin/team"
+@layout AdminLayout
+@attribute [Authorize(Roles = AdminDefaults.Role)]
+@inherits AdminPageBase
+
+<PageTitle>Team | Admin</PageTitle>
+
+<h1>Team</h1>
+<p class="lede">Nothing about an agent is public until she is approved. The three profiles are fixed; an agent who leaves is hidden.</p>
+<SavedNotice Show="JustSaved" Message="Saved." />
+
+<div class="table-wrap">
+    <table class="admin-table">
+        <caption class="visually-hidden">Agents</caption>
+        <thead>
+            <tr><th scope="col">Portrait</th><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Phone</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var agent in agents)
+            {
+                <tr>
+                    <td>
+                        @if (agent.PhotoMedia is { } photo)
+                        {
+                            <img class="team-thumb" src="@MediaImage.Url(photo.FileName, MediaWidths.For(photo.Width)[0])" width="@ThumbWidth(photo)" height="@ThumbHeight(photo)" alt="@(photo.IsDecorative ? "" : photo.Alt)" loading="lazy" />
+                        }
+                        else
+                        {
+                            <span>No portrait</span>
+                        }
+                    </td>
+                    <th scope="row"><a href="/admin/team/@agent.Id">@agent.Name</a></th>
+                    <td>@agent.Role</td>
+                    <td>@TeamAdmin.Status(agent)</td>
+                    <td>@TeamAdmin.PhoneStatus(agent)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    private List<Agent> agents = [];
+
+    private static int ThumbWidth(Media m) => MediaWidths.For(m.Width)[0];
+    private static int ThumbHeight(Media m) => MediaWidths.HeightFor(ThumbWidth(m), m.Width, m.Height);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await Factory.CreateDbContextAsync();
+        agents = await db.Agents.AsNoTracking().Include(a => a.PhotoMedia).OrderBy(a => a.SortOrder).ThenBy(a => a.Id).ToListAsync();
+    }
+}

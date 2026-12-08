@@ -1,0 +1,135 @@
+@page "/admin/team/{Id:int}"
+@layout AdminLayout
+@attribute [Authorize(Roles = AdminDefaults.Role)]
+@inherits AdminPageBase
+
+<PageTitle>@(agent?.Name ?? "Agent") | Team | Admin</PageTitle>
+
+@if (agent is not null)
+{
+    <nav aria-label="Breadcrumb" class="admin-crumbs"><a href="/admin/team">Team</a> / @agent.Name</nav>
+    <h1>@agent.Name</h1>
+    <SavedNotice Show="JustSaved" />
+    <ErrorSummary Errors="Errors" />
+
+    <form method="post" @onsubmit="SaveAsync" @formname="team-edit" class="admin-form">
+        <AntiforgeryToken />
+        <Field Id="Name" Label="Name" Value="@name" Error="@Err("Name")" Required="true" MaxLength="200" />
+        <p><strong>Web address:</strong> /our-team/@agent.Slug</p>
+        <Field Id="Role" Label="Role" Value="@role" Error="@Err("Role")" Required="true" MaxLength="100" />
+        <Field Id="Bio" Label="Biography" Value="@bio" Error="@Err("Bio")" Rows="8" MaxLength="20000"
+               Hint="Written or approved by the agent. No sales figures, rankings, awards or years of experience unless she has confirmed them. Leave blank to show none." />
+        <Field Id="AreasText" Label="Service areas" Value="@areas" Error="@Err("AreasText")" Rows="6" MaxLength="2000"
+               Hint="One area per line. Leave blank to hide the section." />
+        <Field Id="Phone" Label="Phone" Value="@phone" Error="@Err("Phone")" MaxLength="50" InputMode="tel" Hint="Shown exactly as typed." />
+        <CheckField Id="PhoneVerified" Label="Phone verified" Value="phoneVerified" Error="@Err("PhoneVerified")"
+                    Hint="Tick only after the agent has confirmed this is her direct number. Unticked, the number is never shown." />
+        <Field Id="Email" Label="Email for inquiries" Value="@email" Error="@Err("Email")" MaxLength="200" Type="email" Hint="Never shown on the site." />
+        <Field Id="LicenseText" Label="Licence line" Value="@licence" Error="@Err("LicenseText")" MaxLength="300" />
+        <Field Id="MetaDescription" Label="Search description" Value="@description" Error="@Err("MetaDescription")" Rows="3" MaxLength="500" />
+        <Field Id="SortOrder" Label="Order" Type="number" Value="@sortOrder" Error="@Err("SortOrder")" InputMode="numeric" Hint="Lower numbers come first." />
+
+        <div class="field">
+            <label for="PhotoMediaId">Card portrait</label>
+            <p class="field__hint" id="PhotoMediaId-hint">Required before she can be approved. Upload under <a href="/admin/media">Photos</a> first and answer "Our own photo" or "Hired photographer".</p>
+            @if (Err("PhotoMediaId") is { } cardError) { <p class="validation-message" id="PhotoMediaId-error"><span class="visually-hidden">Error: </span>@cardError</p> }
+            <select id="PhotoMediaId" name="PhotoMediaId" aria-invalid="@(Err("PhotoMediaId") is null ? null : "true")" aria-describedby="@(Err("PhotoMediaId") is null ? "PhotoMediaId-hint" : "PhotoMediaId-hint PhotoMediaId-error")">
+                <option value="" selected="@(photoId is null)">None</option>
+                @foreach (var item in portraits)
+                {
+                    <option value="@item.Id" selected="@(photoId == item.Id)">@Describe(item)</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="ProfilePhotoMediaId">Profile portrait</label>
+            <p class="field__hint" id="ProfilePhotoMediaId-hint">Optional. The larger portrait on her profile page@(agent.IsBroker ? " and in the home page feature" : ""). With none, the card portrait is used.</p>
+            @if (Err("ProfilePhotoMediaId") is { } profileError) { <p class="validation-message" id="ProfilePhotoMediaId-error"><span class="visually-hidden">Error: </span>@profileError</p> }
+            <select id="ProfilePhotoMediaId" name="ProfilePhotoMediaId" aria-invalid="@(Err("ProfilePhotoMediaId") is null ? null : "true")" aria-describedby="@(Err("ProfilePhotoMediaId") is null ? "ProfilePhotoMediaId-hint" : "ProfilePhotoMediaId-hint ProfilePhotoMediaId-error")">
+                <option value="" selected="@(profileId is null)">None (use the card portrait)</option>
+                @foreach (var item in portraits)
+                {
+                    <option value="@item.Id" selected="@(profileId == item.Id)">@Describe(item)</option>
+                }
+            </select>
+        </div>
+
+        <button class="button" type="submit">Save agent</button>
+    </form>
+
+    <h2>Status</h2>
+    <p>@TeamAdmin.Status(agent)</p>
+    <p>
+        @if (agent.Approved)
+        {
+            <a class="button button--secondary" href="/admin/team/@Id/hide">Hide this profile</a>
+        }
+        else
+        {
+            <a class="button" href="/admin/team/@Id/approve">Review and approve</a>
+        }
+    </p>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private Agent? agent;
+    private List<Media> portraits = [];
+    private string name = "", role = "", bio = "", areas = "", phone = "", email = "", licence = "", description = "", sortOrder = "";
+    private bool phoneVerified;
+    private int? photoId, profileId;
+
+    private static string Describe(Media m) => m.Alt + $" ({m.Width} x {m.Height})";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await Factory.CreateDbContextAsync();
+        agent = await db.Agents.AsNoTracking().Include(a => a.PhotoMedia).Include(a => a.ProfilePhotoMedia).FirstOrDefaultAsync(a => a.Id == Id);
+        if (agent is null) { Nav.NotFound(); return; }
+        portraits = (await db.Media.AsNoTracking().OrderByDescending(m => m.Id).ToListAsync()).Where(Agent.PortraitOk).ToList();
+        (name, role, bio, areas, phone, phoneVerified, email, licence, description) =
+            (agent.Name, agent.Role, agent.Bio, agent.AreasText, agent.Phone, agent.PhoneVerified, agent.Email, agent.LicenseText, agent.MetaDescription);
+        (sortOrder, photoId, profileId) = (agent.SortOrder.ToString(), agent.PhotoMediaId, agent.ProfilePhotoMediaId);
+    }
+
+    private async Task SaveAsync()
+    {
+        name = F("Name"); role = F("Role"); bio = FText("Bio"); areas = FText("AreasText"); phone = F("Phone"); email = F("Email");
+        licence = F("LicenseText"); description = FText("MetaDescription"); sortOrder = F("SortOrder");
+        phoneVerified = Checked("PhoneVerified") && phone.Length > 0;
+        photoId = int.TryParse(F("PhotoMediaId"), out var pid) ? pid : null;
+        profileId = int.TryParse(F("ProfilePhotoMediaId"), out var qid) ? qid : null;
+
+        if (name.Length == 0) Errors["Name"] = "Enter the name.";
+        else if (name.Length > 200) Errors["Name"] = "The name must be 200 characters or fewer.";
+        if (role.Length == 0) Errors["Role"] = "Enter the role.";
+        else if (role.Length > 100) Errors["Role"] = "The role must be 100 characters or fewer.";
+        if (bio.Length > 20000) Errors["Bio"] = "The biography must be 20000 characters or fewer.";
+        if (areas.Length > 2000) Errors["AreasText"] = "The service areas must be 2000 characters or fewer.";
+        if (phone.Length > 50) Errors["Phone"] = "The phone number must be 50 characters or fewer.";
+        if (Checked("PhoneVerified") && phone.Length == 0) Errors["PhoneVerified"] = "Enter the phone number before marking it verified.";
+        if (email.Length > 200) Errors["Email"] = "The email address must be 200 characters or fewer.";
+        else if (email.Length > 0 && !SettingsValidator.IsEmail(email)) Errors["Email"] = "Enter an email address such as name@example.com.";
+        if (licence.Length > 300) Errors["LicenseText"] = "The licence line must be 300 characters or fewer.";
+        if (description.Length > 500) Errors["MetaDescription"] = "The search description must be 500 characters or fewer.";
+        int order = 0;
+        if (!int.TryParse(sortOrder, out order) || order is < 0 or > 100000) Errors["SortOrder"] = "Enter a whole number from 0 to 100000.";
+        if (photoId is not null && !portraits.Any(m => m.Id == photoId)) Errors["PhotoMediaId"] = "Choose one of the listed photographs, or none.";
+        if (profileId is not null && !portraits.Any(m => m.Id == profileId)) Errors["ProfilePhotoMediaId"] = "Choose one of the listed photographs, or none.";
+        if (agent!.Approved && photoId is null && !Errors.ContainsKey("PhotoMediaId"))
+            Errors["PhotoMediaId"] = "She is approved, so she needs a card portrait. Hide the profile first, or choose another portrait.";
+        if (agent.Approved && name.Length == 0) Errors["Name"] = "She is approved, so the name cannot be blank. Hide the profile first.";
+        if (agent.Approved && role.Length == 0) Errors["Role"] = "She is approved, so the role cannot be blank. Hide the profile first.";
+        if (Errors.Count > 0) return;
+
+        await using var db = await Factory.CreateDbContextAsync();
+        var row = await db.Agents.FirstAsync(a => a.Id == Id);
+        row.Name = name; row.Role = role; row.Bio = bio; row.AreasText = areas; row.Phone = phone; row.PhoneVerified = phoneVerified;
+        row.Email = email; row.LicenseText = licence; row.MetaDescription = description; row.SortOrder = order;
+        row.PhotoMediaId = photoId; row.ProfilePhotoMediaId = profileId;
+        await db.SaveChangesAsync();
+        Content.Invalidate();
+        RedirectSaved("/admin/team/" + Id);
+    }
+}

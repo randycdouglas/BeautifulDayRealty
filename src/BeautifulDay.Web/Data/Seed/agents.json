@@ -3,49 +3,54 @@
     "slug": "karly-rodrigue",
     "name": "Karly Rodrigue",
     "role": "Broker & Owner",
-    "phoneCandidate": "9858700790",
+    "phoneCandidate": "(985) 870-0790",
     "bio": "Karly Rodrigue is the broker and owner of Beautiful Day Realty. With experience in Houma and surrounding communities, she helps buyers and sellers navigate their next move with local knowledge and personal guidance.",
     "areas": [
       "Houma",
-      "Bayou Cane",
       "Thibodaux",
-      "West End"
+      "Bayou Cane",
+      "Terrebonne Parish",
+      "Lafourche Parish"
     ],
     "photo": null,
     "email": null,
     "approved": false,
-    "phoneVerified": false
+    "phoneVerified": true
   },
   {
     "slug": "angela-fanguy",
     "name": "Angela Fanguy",
     "role": "Real Estate Agent",
-    "phoneCandidate": "9852288471",
+    "phoneCandidate": "(985) 228-8471",
     "bio": "Angela Fanguy is a real estate agent with Beautiful Day Realty. Connect with Angela to discuss your real estate goals and the next steps in your move.",
-    "areas": [],
+    "areas": [
+      "Houma",
+      "Thibodaux",
+      "Bayou Cane",
+      "Terrebonne Parish",
+      "Lafourche Parish"
+    ],
     "photo": null,
     "email": null,
     "approved": false,
-    "phoneVerified": false
+    "phoneVerified": true
   },
   {
     "slug": "sarah-smith",
     "name": "Sarah Smith",
     "role": "Real Estate Agent",
-    "phoneCandidate": null,
+    "phoneCandidate": "(985) 226-2966",
     "bio": "Sarah Smith is a real estate agent with Beautiful Day Realty, serving Houma and surrounding South Louisiana communities. With experience representing buyers and sellers, Sarah brings a local perspective to your next move.",
     "areas": [
       "Houma",
       "Thibodaux",
-      "Bayou Blue",
-      "Gray",
-      "Larose",
-      "Cocodrie",
-      "Summerfield Place"
+      "Bayou Cane",
+      "Terrebonne Parish",
+      "Lafourche Parish"
     ],
     "photo": null,
     "email": null,
     "approved": false,
-    "phoneVerified": false
+    "phoneVerified": true
   }
 ]

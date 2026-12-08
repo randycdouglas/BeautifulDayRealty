@@ -1,0 +1,112 @@
+@page "/admin/team/{Id:int}/approve"
+@layout AdminLayout
+@attribute [Authorize(Roles = AdminDefaults.Role)]
+@inherits AdminPageBase
+
+<PageTitle>Approve @(agent?.Name) | Team | Admin</PageTitle>
+
+@if (agent is not null)
+{
+    <nav aria-label="Breadcrumb" class="admin-crumbs"><a href="/admin/team">Team</a> / <a href="/admin/team/@Id">@agent.Name</a> / Approve</nav>
+    <h1>Approve @agent.Name</h1>
+    <ErrorSummary Errors="Errors" />
+
+    @if (agent.Approved)
+    {
+        <p class="notice">@agent.Name is already approved. @TeamAdmin.Status(agent)</p>
+    }
+    <h2>What will become public</h2>
+    <dl class="admin-facts">
+        <dt>Name</dt><dd>@agent.Name</dd>
+        <dt>Role</dt><dd>@agent.Role</dd>
+        <dt>Card portrait</dt>
+        <dd>
+            @if (agent.PhotoMedia is { } card)
+            {
+                var image = MediaImage.From(card);
+                <img class="admin-preview" src="@image.Src" width="@image.Width" height="@image.Height" alt="@image.Alt" />
+                <span>Description: @card.Alt</span>
+            }
+            else { <span>None chosen</span> }
+        </dd>
+        @if (agent.ProfilePhotoMedia is { } profile)
+        {
+            var image = MediaImage.From(profile);
+            <dt>Profile portrait</dt>
+            <dd>
+                <img class="admin-preview" src="@image.Src" width="@image.Width" height="@image.Height" alt="@image.Alt" />
+                <span>Description: @profile.Alt</span>
+            </dd>
+        }
+        <dt>Biography</dt><dd>@(string.IsNullOrWhiteSpace(agent.Bio) ? "No biography: the profile will show none." : agent.Bio)</dd>
+        <dt>Service areas</dt>
+        <dd>
+            @if (agent.GetAreas().Count == 0) { <span>No service areas: that section will not appear.</span> }
+            else { <ul>@foreach (var area in agent.GetAreas()) { <li>@area</li> }</ul> }
+        </dd>
+        <dt>Phone</dt>
+        <dd>@(agent.PhoneVerified && !string.IsNullOrWhiteSpace(agent.Phone) ? agent.Phone : "Phone: not shown, not verified.")</dd>
+        <dt>Licence line</dt><dd>@(string.IsNullOrWhiteSpace(agent.LicenseText) ? "None" : agent.LicenseText)</dd>
+        <dt>Email</dt><dd>Email: never shown.</dd>
+    </dl>
+
+    <h2>Where she will appear</h2>
+    <ul>
+        <li>The team page, /our-team</li>
+        <li>Her profile, /our-team/@agent.Slug</li>
+        <li>The navigation and the footer, as "Our Team"</li>
+        @if (agent.IsBroker) { <li>The "Meet Karly" feature on the home page</li> }
+        <li>The agent cards on the home page, once two agents are public</li>
+    </ul>
+
+    @if (problems.Count > 0)
+    {
+        <div class="error-summary" role="alert">
+            <h2>She cannot be approved yet</h2>
+            <ul>@foreach (var problem in problems) { <li>@problem</li> }</ul>
+        </div>
+        <p><a class="button" href="/admin/team/@Id">Back to the editor</a></p>
+    }
+    else if (!agent.Approved)
+    {
+        <form method="post" @onsubmit="ApproveAsync" @formname="team-approve" class="admin-form">
+            <AntiforgeryToken />
+            <div class="actions">
+                <button class="button" type="submit">Approve and make public</button>
+                <a class="button button--secondary" href="/admin/team/@Id">Cancel</a>
+            </div>
+        </form>
+    }
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private Agent? agent;
+    private List<string> problems = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await Factory.CreateDbContextAsync();
+        agent = await db.Agents.AsNoTracking().Include(a => a.PhotoMedia).Include(a => a.ProfilePhotoMedia).FirstOrDefaultAsync(a => a.Id == Id);
+        if (agent is null) { Nav.NotFound(); return; }
+        problems = TeamAdmin.Problems(agent);
+    }
+
+    private async Task ApproveAsync()
+    {
+        await using var db = await Factory.CreateDbContextAsync();
+        var row = await db.Agents.Include(a => a.PhotoMedia).Include(a => a.ProfilePhotoMedia).FirstAsync(a => a.Id == Id);
+        problems = TeamAdmin.Problems(row);
+        if (problems.Count > 0)
+        {
+            agent = row;
+            Errors["Approve"] = "She cannot be approved yet: " + string.Join(" ", problems);
+            return;
+        }
+        row.Approved = true;
+        await db.SaveChangesAsync();
+        Content.Invalidate();
+        RedirectSaved("/admin/team/" + Id);
+    }
+}

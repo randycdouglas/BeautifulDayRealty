@@ -17,6 +17,10 @@
         }
     </p>
     <blockquote class="admin-quote">@(item.IsDecorative ? "Decorative photograph" : item.Alt)</blockquote>
+    @foreach (var agent in portraitOf.Where(a => a.PhotoMediaId == Id && a.Approved))
+    {
+        <p class="notice">This is the card portrait of @agent.Name. Deleting it also hides her profile (it is set back to not approved) until another portrait is chosen and she is approved again.</p>
+    }
     <form method="post" @onsubmit="DeleteAsync" @formname="media-delete" class="admin-form">
         <AntiforgeryToken />
         <div class="actions">
@@ -31,6 +35,7 @@
 
     private Media? item;
     private List<string> usedBy = [];
+    private List<Agent> portraitOf = [];
 
     protected override async Task OnInitializedAsync()
     {
@@ -38,6 +43,8 @@
         item = await db.Media.AsNoTracking().FirstOrDefaultAsync(m => m.Id == Id);
         if (item is null) { Nav.NotFound(); return; }
         usedBy = await db.SitePages.AsNoTracking().Where(p => p.HeroMediaId == Id || p.CardMediaId == Id).OrderBy(p => p.Key).Select(p => p.Key).ToListAsync();
+        portraitOf = await db.Agents.AsNoTracking().Where(a => a.PhotoMediaId == Id || a.ProfilePhotoMediaId == Id).OrderBy(a => a.SortOrder).ToListAsync();
+        usedBy.AddRange(portraitOf.Select(a => "the portrait of " + a.Name));
     }
 
     private async Task DeleteAsync()
@@ -49,6 +56,12 @@
             var name = row.FileName;
             // The card-photo link has no cascade (two set-null paths to one table are refused by SQL Server), so clear it here.
             foreach (var page in await db.SitePages.Where(p => p.CardMediaId == Id).ToListAsync()) page.CardMediaId = null;
+            // Likewise the agents' portraits; an agent who loses her card portrait is hidden in the same save.
+            foreach (var agent in await db.Agents.Where(a => a.PhotoMediaId == Id || a.ProfilePhotoMediaId == Id).ToListAsync())
+            {
+                if (agent.PhotoMediaId == Id) { agent.PhotoMediaId = null; agent.Approved = false; }
+                if (agent.ProfilePhotoMediaId == Id) agent.ProfilePhotoMediaId = null;
+            }
             db.Media.Remove(row);
             await db.SaveChangesAsync();
             Store.Delete(name);

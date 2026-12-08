@@ -30,14 +30,50 @@
         </section>
     }
 
-    @* Sections 4 to 8 need an approved agent, a published community or guide, or a published review (BD 3.2 rule 2).
-       None of those exist yet, so they appear only as marked drafts when Content:ShowDrafts is on in Development. *@
-    @if (Drafts.Enabled)
+    @* Section 4 (Meet the broker) and 5 (agent cards) need public agents (BD 3.2 rule 2); sections 6 to 8 need a published community or guide
+       or review, none of which exist yet. A section that is not live appears only as a marked text draft when Content:ShowDrafts is on in Development. *@
+    @if (Snap.Broker is { } broker && brokerPortrait is not null)
     {
-        <ContentSection Draft="true" Intro="true" Surface="taupe" Headline="@B("home.4.headline")" Body="@B("home.4.body")">
+        <section class="section section--v1 surface-taupe">
+            <div class="container">
+                <div class="split-feature">
+                    <img class="split-feature__media@(string.IsNullOrEmpty(brokerPortrait.FocusClass) ? null : " " + brokerPortrait.FocusClass)" src="@brokerPortrait.Src" srcset="@brokerPortrait.SrcSet" sizes="(min-width: 48rem) 45vw, 100vw" width="@brokerPortrait.Width" height="@brokerPortrait.Height" alt="@brokerPortrait.Alt" loading="lazy" />
+                    <div>
+                        @if (B("home.4.eyebrow") is { } eyebrow4) { <p class="eyebrow">@eyebrow4</p> }
+                        @if (B("home.4.headline") is { } headline4) { <h2>@headline4</h2> }
+                        @if (B("home.4.body") is { } body4) { <RichText Text="@body4" /> }
+                        <div class="actions"><Cta Href="/our-team">Meet Our Team</Cta></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    }
+    else if (Drafts.Enabled)
+    {
+        <ContentSection Draft="true" Intro="true" Surface="taupe" Eyebrow="@B("home.4.eyebrow")" Headline="@B("home.4.headline")" Body="@B("home.4.body")">
             <Actions><Cta Href="/our-team">Meet Our Team</Cta></Actions>
         </ContentSection>
-        <ContentSection Draft="true" Intro="true" Headline="@B("home.5.headline")" Body="@B("home.5.body")" />
+    }
+    @if (Snap.PublicAgents.Count >= 2)
+    {
+        <section class="section section--v1">
+            <div class="container">
+                <SectionIntro Eyebrow="@B("home.5.eyebrow")" Headline="@B("home.5.headline")" EmphasiseLastLine="true" Body="@B("home.5.body")" />
+                <TileGrid>
+                    @foreach (var agent in Snap.PublicAgents)
+                    {
+                        <AgentCard Agent="agent" />
+                    }
+                </TileGrid>
+            </div>
+        </section>
+    }
+    else if (Drafts.Enabled)
+    {
+        <ContentSection Draft="true" Intro="true" Eyebrow="@B("home.5.eyebrow")" Headline="@B("home.5.headline")" EmphasiseLastLine="true" Body="@B("home.5.body")" />
+    }
+    @if (Drafts.Enabled)
+    {
         <ContentSection Draft="true" Intro="true" Surface="taupe" Headline="@B("home.6.headline")" Body="@B("home.6.body")">
             <Actions><Cta Href="/communities">Explore Communities</Cta></Actions>
         </ContentSection>
@@ -58,10 +94,12 @@
     private sealed record Tile(string Title, string? Text, string Link, string Href, MediaImage Image);
 
     private readonly List<Tile> tiles = [];
+    private MediaImage? brokerPortrait;
 
     /// <summary>Buy, Sell, Relocate in that order; a card shows only when its page is live and has a photograph (V-6).</summary>
     protected override async Task OnLoadedAsync()
     {
+        brokerPortrait = Snap.Broker?.FeaturePortrait() is { } feature ? MediaImage.From(feature) : null;
         foreach (var (key, href) in new[] { ("buy", "/buy"), ("sell", "/sell"), ("relocate", "/relocate") })
         {
             if (!await Routes.IsLiveAsync(key)) continue;

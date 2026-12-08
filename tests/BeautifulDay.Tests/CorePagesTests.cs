@@ -48,6 +48,8 @@ internal static class Spec
         "home.1.eyebrow", "home.1.headline", "home.1.body", "home.2.line",
         "home.3.buy.title", "home.3.buy.text", "home.3.buy.link", "home.3.sell.title", "home.3.sell.text", "home.3.sell.link",
         "home.3.relocate.title", "home.3.relocate.text", "home.3.relocate.link",
+        // S4 (S4_TEAM_DESIGN.md 3.4): eyebrows from the visual reference, and the home.5 and our-team headings set on two lines.
+        "home.4.eyebrow", "home.5.eyebrow", "our-team.1.eyebrow",
     };
 
     public static string MainText(IHtmlDocument doc) => Norm(doc.QuerySelector("main")!.TextContent);

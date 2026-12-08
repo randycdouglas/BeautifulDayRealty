@@ -9,6 +9,12 @@
         { "key": "home.2.body", "from": "Serving Houma and communities across Terrebonne and Lafourche parishes.", "delete": true },
         { "key": "home.3.body", "from": "Find a home that feels right, prepare to sell, explore a new community or plan a short-term stay.", "delete": true }
       ]
+    },
+    {
+      "id": "content-3",
+      "changes": [
+        { "key": "home.5.headline", "from": "Real people. Real connections.", "to": "Real people.\nReal connections." }
+      ]
     }
   ]
 }

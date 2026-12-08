@@ -3,7 +3,7 @@ using Microsoft.Extensions.Caching.Memory;
 
 namespace BeautifulDay.Web.Data;
 
-public sealed class SiteSnapshot(SiteSettings settings, IReadOnlyDictionary<string, SitePage> pages, IReadOnlyDictionary<string, string> blocks, IReadOnlyList<Faq> faqs)
+public sealed class SiteSnapshot(SiteSettings settings, IReadOnlyDictionary<string, SitePage> pages, IReadOnlyDictionary<string, string> blocks, IReadOnlyList<Faq> faqs, IReadOnlyList<Agent> agents)
 {
     public SiteSettings Settings { get; } = settings;
     public IReadOnlyDictionary<string, SitePage> Pages { get; } = pages;
@@ -17,8 +17,19 @@ public sealed class SiteSnapshot(SiteSettings settings, IReadOnlyDictionary<stri
 
     public SitePage? Page(string key) => Pages.GetValueOrDefault(key);
 
+    /// <summary>Every agent, public or not, in sort order. Public pages use <see cref="PublicAgents"/>; admin reads the table directly.</summary>
+    public IReadOnlyList<Agent> Agents { get; } = agents;
+
+    /// <summary>The agents who pass <see cref="Agent.IsPublic"/>, in sort order.</summary>
+    public IReadOnlyList<Agent> PublicAgents { get; } = agents.Where(a => a.IsPublic()).ToList();
+
+    public Agent? PublicAgent(string slug) => PublicAgents.FirstOrDefault(a => string.Equals(a.Slug, slug, StringComparison.Ordinal));
+
+    /// <summary>The public agent who is the broker, or null.</summary>
+    public Agent? Broker => PublicAgents.FirstOrDefault(a => a.IsBroker);
+
     /// <summary>Placeholder for the first render pass of a component that is still awaiting the real snapshot.</summary>
-    public static SiteSnapshot Empty { get; } = new(new SiteSettings(), new Dictionary<string, SitePage>(), new Dictionary<string, string>(), []);
+    public static SiteSnapshot Empty { get; } = new(new SiteSettings(), new Dictionary<string, SitePage>(), new Dictionary<string, string>(), [], []);
 }
 
 /// <summary>Cached (60 s) reader for settings, pages and content blocks. Call <see cref="Invalidate"/> on save.</summary>
@@ -36,7 +47,8 @@ public sealed class SiteContent(IDbContextFactory<SiteDbContext> factory, IMemor
         var pages = await db.SitePages.AsNoTracking().Include(p => p.HeroMedia).Include(p => p.CardMedia).ToDictionaryAsync(p => p.Key, ct);
         var blocks = await db.ContentBlocks.AsNoTracking().ToDictionaryAsync(c => c.Key, c => c.Text, ct);
         var faqs = await db.Faqs.AsNoTracking().Where(f => f.Published).OrderBy(f => f.SortOrder).ThenBy(f => f.Id).ToListAsync(ct);
-        var snap = new SiteSnapshot(settings, pages, blocks, faqs);
+        var agents = await db.Agents.AsNoTracking().Include(a => a.PhotoMedia).Include(a => a.ProfilePhotoMedia).OrderBy(a => a.SortOrder).ThenBy(a => a.Id).ToListAsync(ct);
+        var snap = new SiteSnapshot(settings, pages, blocks, faqs, agents);
         cache.Set(CacheKey, snap, Lifetime);
         return snap;
     }

@@ -6,7 +6,7 @@
             @HeroText
         </div>
         <div class="hero__photo">
-            <img class="hero-image" src="@src" srcset="@srcSet" sizes="@sizes" width="@width" height="@height" alt="@alt" loading="eager" fetchpriority="high" />
+            <img class="hero-image@(string.IsNullOrEmpty(focusClass) ? null : " " + focusClass)" src="@src" srcset="@srcSet" sizes="@sizes" width="@width" height="@height" alt="@alt" loading="eager" fetchpriority="high" />
         </div>
     </section>
 }
@@ -60,12 +60,13 @@ else
 
     private string? src, srcSet, sizes;
     private int? width, height;
-    private string alt = "";
+    private string alt = "", focusClass = "";
 
     private bool HasImage => !string.IsNullOrWhiteSpace(src);
 
     protected override void OnParametersSet()
     {
+        focusClass = Image?.FocusClass ?? "";
         src = ImageSrc; srcSet = ImageSrcSet; sizes = ImageSizes; width = ImageWidth; height = ImageHeight; alt = ImageAlt ?? "";
         if (Image is not null && string.IsNullOrWhiteSpace(src))
         {

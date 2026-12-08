@@ -39,6 +39,19 @@ public static class Seeder
 
     public const string FaqSetName = "faq-1";
 
+    public const string AgentSetName = "agents-1";
+
+    /// <summary>One entry of the handoff's <c>agents.json</c>. <c>bio</c> and <c>photo</c> are present in the file but never imported (S4 T-2).</summary>
+    public sealed record SeedAgent(string Slug, string Name, string Role, string? PhoneCandidate, List<string>? Areas, string? Email, bool Approved, bool PhoneVerified);
+
+    public static List<SeedAgent> LoadAgents()
+    {
+        using var stream = typeof(Seeder).Assembly.GetManifestResourceStream("BeautifulDay.Web.Data.Seed.agents.json")
+            ?? throw new InvalidOperationException("agents.json is not embedded.");
+        return System.Text.Json.JsonSerializer.Deserialize<List<SeedAgent>>(stream, new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true })
+            ?? throw new InvalidOperationException("agents.json is empty.");
+    }
+
     public sealed record ContentChange(string Key, string From, string? To = null, bool Delete = false);
     public sealed record ContentUpdateSet(string Id, List<ContentChange> Changes);
     public sealed record ContentUpdates(List<ContentUpdateSet> Sets);
@@ -131,6 +144,31 @@ public static class Seeder
                 }
             }
             db.SeedSets.Add(new SeedSet { Name = FaqSetName, AppliedUtc = DateTime.UtcNow });
+        }
+
+        // agents-1 (S4): the three team rows, once, only into an empty table. Never approved by the seeder (T-5); bios and photos are not imported (T-2).
+        if (!await db.SeedSets.AnyAsync(s => s.Name == AgentSetName))
+        {
+            if (!await db.Agents.AnyAsync())
+            {
+                var order = 10;
+                foreach (var agent in LoadAgents())
+                {
+                    db.Agents.Add(new Agent
+                    {
+                        Slug = agent.Slug, Name = agent.Name, Role = agent.Role,
+                        AreasText = string.Join('\n', agent.Areas ?? []),
+                        Phone = agent.PhoneCandidate ?? "", PhoneVerified = agent.PhoneVerified && !string.IsNullOrWhiteSpace(agent.PhoneCandidate),
+                        Email = agent.Email ?? "",
+                        IsBroker = agent.Slug == "karly-rodrigue",
+                        SortOrder = order,
+                        Approved = false,
+                        MetaDescription = $"Meet {agent.Name} at Beautiful Day Realty in Houma, Louisiana, and discuss your next real estate move.",
+                    });
+                    order += 10;
+                }
+            }
+            db.SeedSets.Add(new SeedSet { Name = AgentSetName, AppliedUtc = DateTime.UtcNow });
         }
 
         await ApplyContentUpdatesAsync(db, updates ?? LoadUpdates());

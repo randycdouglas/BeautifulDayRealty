@@ -20,6 +20,7 @@
         <Field Id="Alt" Label="Description of the photograph (alt text)" Value="@alt" Error="@Err("Alt")" MaxLength="500"
                Hint="Describe what is shown, for someone who cannot see it. Describe the place or the home, not the people." />
         <CheckField Id="IsDecorative" Label="Decorative: this photograph adds no information" Value="decorative" />
+        <FocusFields X="focusX" Y="focusY" Errors="Errors" />
         <ProvenanceFields Value="provenance" Errors="Errors" />
         <div class="actions">
             <button class="button" type="submit">Save description</button>
@@ -36,6 +37,8 @@
     private bool decorative;
     private MediaProvenance provenance = new(MediaSource.Unknown);
     private List<string> usedBy = [];
+    private int focusX = 50, focusY = 50;
+    private List<Agent> portraitOf = [];
 
     protected override async Task OnInitializedAsync()
     {
@@ -43,8 +46,11 @@
         item = await db.Media.AsNoTracking().FirstOrDefaultAsync(m => m.Id == Id);
         if (item is null) { Nav.NotFound(); return; }
         (alt, decorative) = (item.Alt, item.IsDecorative);
+        (focusX, focusY) = (item.FocusX, item.FocusY);
         provenance = new MediaProvenance(item.Source, item.Credit, item.SourceUrl, item.License, item.AcquiredOn, item.RightsNote);
         usedBy = await db.SitePages.AsNoTracking().Where(p => p.HeroMediaId == Id || p.CardMediaId == Id).OrderBy(p => p.Key).Select(p => p.Key).ToListAsync();
+        portraitOf = await db.Agents.AsNoTracking().Where(a => a.PhotoMediaId == Id || a.ProfilePhotoMediaId == Id).OrderBy(a => a.SortOrder).ToListAsync();
+        usedBy.AddRange(portraitOf.Select(a => "the portrait of " + a.Name));
     }
 
     private async Task SaveAsync()
@@ -56,6 +62,14 @@
         else if (alt.Length > 500) Errors["Alt"] = "The description must be 500 characters or fewer.";
         provenance = MediaProvenance.FromForm(F);
         foreach (var (field, message) in provenance.Validate()) Errors[field] = message;
+        (focusX, focusY) = FocusFields.Read(F, Errors);
+        // A portrait of an approved agent must stay a described photograph from the agent or a photographer (S4 5.4).
+        foreach (var agent in portraitOf.Where(a => a.Approved))
+        {
+            if (provenance.Source is MediaSource.Stock or MediaSource.Unknown) Errors.TryAdd("Source", $"This is {agent.Name}'s portrait and she is approved. Hide her profile first, or use a photograph from her or a photographer.");
+            if (decorative) Errors.TryAdd("IsDecorative", $"This is {agent.Name}'s portrait and she is approved, so it cannot be decorative. Hide her profile first.");
+            else if (alt.Length == 0) Errors.TryAdd("Alt", $"This is {agent.Name}'s portrait and she is approved, so it needs a description. Hide her profile first.");
+        }
         if (Errors.Count > 0) return;
 
         await using var db = await Factory.CreateDbContextAsync();
@@ -63,6 +77,7 @@
         row.Alt = alt; row.IsDecorative = decorative;
         row.Source = provenance.Source; row.Credit = provenance.Credit; row.SourceUrl = provenance.SourceUrl;
         row.License = provenance.License; row.AcquiredOn = provenance.AcquiredOn; row.RightsNote = provenance.RightsNote;
+        row.FocusX = focusX; row.FocusY = focusY;
         await db.SaveChangesAsync();
         Content.Invalidate();
         RedirectSaved("/admin/media/" + Id);

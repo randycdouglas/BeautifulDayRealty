@@ -82,6 +82,49 @@ public class SiteFactory : WebApplicationFactory<Program>
         Services.GetRequiredService<SiteContent>().Invalidate();
     }
 
+
+    /// <summary>Uploads a synthetic portrait (never a real one) through the media library and returns its row.</summary>
+    public async Task<Media> AddPortraitAsync(MediaSource source = MediaSource.OwnerSupplied, string alt = "Portrait of a team member", int focusX = 50, int focusY = 50)
+    {
+        var library = Services.GetRequiredService<MediaLibrary>();
+        var (media, error) = await library.AddAsync(TestImages.Make(900, 1200), alt, false, new MediaProvenance(source, Credit: source == MediaSource.Stock ? "Someone" : ""), focusX: focusX, focusY: focusY);
+        return media ?? throw new InvalidOperationException(error);
+    }
+
+    public async Task UpdateAgentAsync(string slug, Action<Agent> change)
+    {
+        var db = await Services.GetRequiredService<IDbContextFactory<SiteDbContext>>().CreateDbContextAsync();
+        await using (db)
+        {
+            change(await db.Agents.SingleAsync(a => a.Slug == slug));
+            await db.SaveChangesAsync();
+        }
+        Services.GetRequiredService<SiteContent>().Invalidate();
+    }
+
+    /// <summary>Gives the agent a synthetic card portrait and approves her, then invalidates the cache.</summary>
+    public async Task<Media> MakeAgentPublicAsync(string slug)
+    {
+        var portrait = await AddPortraitAsync(alt: "Portrait of " + slug);
+        await UpdateAgentAsync(slug, a => { a.PhotoMediaId = portrait.Id; a.Approved = true; });
+        return portrait;
+    }
+
+    /// <summary>Back to the seeded state: nobody approved, no portraits chosen, no hand edits to the fields the tests touch.</summary>
+    public async Task ResetAgentsAsync()
+    {
+        var db = await Services.GetRequiredService<IDbContextFactory<SiteDbContext>>().CreateDbContextAsync();
+        await using (db)
+        {
+            foreach (var a in await db.Agents.ToListAsync())
+            {
+                a.Approved = false; a.PhotoMediaId = null; a.ProfilePhotoMediaId = null; a.Bio = ""; a.Email = ""; a.Name = Seeder.LoadAgents().Single(s => s.Slug == a.Slug).Name;
+                a.Role = Seeder.LoadAgents().Single(s => s.Slug == a.Slug).Role;
+            }
+            await db.SaveChangesAsync();
+        }
+        Services.GetRequiredService<SiteContent>().Invalidate();
+    }
     protected override void Dispose(bool disposing)
     {
         if (disposing)

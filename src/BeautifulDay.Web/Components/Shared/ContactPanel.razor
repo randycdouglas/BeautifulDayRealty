@@ -9,7 +9,7 @@
             <NapBlock Settings="Settings" />
             @if (Settings.PhoneVerified && !string.IsNullOrWhiteSpace(Settings.Phone))
             {
-                <p class="contact-panel__call"><a class="button" href="@TelHref">Call the brokerage</a></p>
+                <p class="contact-panel__call"><a class="button" href="@Phone.TelHref(Settings.Phone)">Call the brokerage</a></p>
             }
         </div>
     </div>
@@ -19,12 +19,4 @@
     [Parameter, EditorRequired] public SiteSettings Settings { get; set; } = default!;
     [Parameter] public string? Headline { get; set; }
 
-    private string TelHref
-    {
-        get
-        {
-            var p = Settings.Phone.Trim();
-            return "tel:" + (p.StartsWith('+') ? "+" : "") + new string(p.Where(char.IsAsciiDigit).ToArray());
-        }
-    }
 }

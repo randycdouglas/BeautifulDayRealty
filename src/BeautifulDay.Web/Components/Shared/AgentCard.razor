@@ -1,0 +1,10 @@
+@* One agent's card (S4): card portrait, name, role and a single "Meet {first name}" button. Only a public agent has a card portrait that passes Agent.PortraitOk. *@
+@if (Agent.PhotoMedia is not null)
+{
+    <ImageTile Title="@Agent.Name" Role="@Agent.Role" Ratio="3/4" Centered="true" AsButton="true"
+               LinkLabel="@("Meet " + Agent.GetFirstName())" Href="@("/our-team/" + Agent.Slug)" Media="@MediaImage.From(Agent.PhotoMedia)" />
+}
+
+@code {
+    [Parameter, EditorRequired] public Agent Agent { get; set; } = default!;
+}

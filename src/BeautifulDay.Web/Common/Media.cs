@@ -31,11 +31,15 @@ public static class MediaWidths
 }
 
 /// <summary>What a page needs to render a photograph: <c>src</c>, <c>srcset</c> and dimensions that match the files.</summary>
-public sealed record MediaImage(string Src, string SrcSet, int Width, int Height, string Alt)
+public sealed record MediaImage(string Src, string SrcSet, int Width, int Height, string Alt, string FocusClass = "")
 {
     public const string HeroSizes = "(min-width: 48rem) 54vw, 100vw";
 
     public static string Url(string fileName, int width) => $"/media/{fileName}-{width}.webp";
+
+    /// <summary>The CSS classes that keep the chosen part of a photograph in view when it is cropped (S4); blank when both focus values are centred.</summary>
+    public static string FocusClassFor(int focusX, int focusY) =>
+        !Media.FocusSteps.Contains(focusX) || !Media.FocusSteps.Contains(focusY) || (focusX == 50 && focusY == 50) ? "" : $"focal fx-{focusX} fy-{focusY}";
 
     public static MediaImage From(Media media)
     {
@@ -46,7 +50,8 @@ public sealed record MediaImage(string Src, string SrcSet, int Width, int Height
             string.Join(", ", widths.Select(w => $"{Url(media.FileName, w)} {w}w")),
             srcWidth,
             MediaWidths.HeightFor(srcWidth, media.Width, media.Height),
-            media.IsDecorative ? "" : media.Alt);
+            media.IsDecorative ? "" : media.Alt,
+            FocusClassFor(media.FocusX, media.FocusY));
     }
 }
 
@@ -231,7 +236,7 @@ public static class MediaEndpoints
 /// </summary>
 public sealed class MediaLibrary(IDbContextFactory<SiteDbContext> factory, MediaStore store, SiteContent content, ILogger<MediaLibrary> logger)
 {
-    public async Task<(Media? Media, string? Error)> AddAsync(byte[] data, string alt, bool decorative, MediaProvenance provenance, CancellationToken ct = default)
+    public async Task<(Media? Media, string? Error)> AddAsync(byte[] data, string alt, bool decorative, MediaProvenance provenance, CancellationToken ct = default, int focusX = 50, int focusY = 50)
     {
         var (image, error) = await Task.Run(() => MediaProcessor.Process(data), ct);
         if (image is null) return (null, error ?? "The photograph could not be processed.");
@@ -256,6 +261,7 @@ public sealed class MediaLibrary(IDbContextFactory<SiteDbContext> factory, Media
                 Alt = decorative ? "" : alt, IsDecorative = decorative,
                 Source = provenance.Source, Credit = provenance.Credit, SourceUrl = provenance.SourceUrl, License = provenance.License,
                 AcquiredOn = provenance.AcquiredOn, RightsNote = provenance.RightsNote,
+                FocusX = focusX, FocusY = focusY,
             };
             db.Media.Add(media);
             await db.SaveChangesAsync(ct);

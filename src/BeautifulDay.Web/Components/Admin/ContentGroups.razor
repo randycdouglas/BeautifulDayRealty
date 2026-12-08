@@ -59,7 +59,7 @@
         var keys = await db.ContentBlocks.AsNoTracking().Select(b => b.Key).ToListAsync();
         var titles = await db.SitePages.AsNoTracking().ToDictionaryAsync(p => p.Key, p => p.Title);
         groups = keys.GroupBy(GroupOf).OrderBy(g => g.Key)
-            .Select(g => new Group(g.Key, titles.ContainsKey(g.Key) ? $"{g.Key}: {titles[g.Key]}" : g.Key, g.Count()))
+            .Select(g => new Group(g.Key, titles.ContainsKey(g.Key) ? $"{g.Key}: {titles[g.Key]}" : g.Key == "agent" ? "agent: Agent profile pages" : g.Key, g.Count()))
             .ToList();
     }
 }

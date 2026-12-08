@@ -1,0 +1,46 @@
+@page "/admin/team/{Id:int}/hide"
+@layout AdminLayout
+@attribute [Authorize(Roles = AdminDefaults.Role)]
+@inherits AdminPageBase
+
+<PageTitle>Hide @(agent?.Name) | Team | Admin</PageTitle>
+
+@if (agent is not null)
+{
+    <nav aria-label="Breadcrumb" class="admin-crumbs"><a href="/admin/team">Team</a> / <a href="/admin/team/@Id">@agent.Name</a> / Hide</nav>
+    <h1>Hide @agent.Name?</h1>
+    <p>Her profile returns to not found and her card is removed from the team page and the home page. Nothing is deleted; she can be approved again later.</p>
+    <form method="post" @onsubmit="HideAsync" @formname="team-hide" class="admin-form">
+        <AntiforgeryToken />
+        <div class="actions">
+            <button class="button" type="submit">Hide this profile</button>
+            <a class="button button--secondary" href="/admin/team/@Id">Keep it public</a>
+        </div>
+    </form>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private Agent? agent;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await Factory.CreateDbContextAsync();
+        agent = await db.Agents.AsNoTracking().FirstOrDefaultAsync(a => a.Id == Id);
+        if (agent is null) Nav.NotFound();
+    }
+
+    private async Task HideAsync()
+    {
+        await using var db = await Factory.CreateDbContextAsync();
+        var row = await db.Agents.FirstOrDefaultAsync(a => a.Id == Id);
+        if (row is not null)
+        {
+            row.Approved = false;
+            await db.SaveChangesAsync();
+            Content.Invalidate();
+        }
+        RedirectSaved("/admin/team/" + Id);
+    }
+}
