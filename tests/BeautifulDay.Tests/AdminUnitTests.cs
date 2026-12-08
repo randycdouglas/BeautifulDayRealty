@@ -238,7 +238,7 @@ public class LaunchChecklistTests
         var config = Config(new()
         {
             ["Site:CanonicalOrigin"] = "https://www.beautifuldayrealty.com", ["Site:RedirectHosts:0"] = "beautifuldayrealty.com", ["Admin:Hosts:0"] = "admin.beautifuldayrealty.com",
-            ["Email:Host"] = "smtp.example.test", ["Site:LaunchApproved"] = "true",
+            ["Email:Host"] = "smtp.example.test", ["Email:Port"] = "587", ["Email:User"] = "mailer", ["Email:Password"] = "secret-value", ["Email:From"] = "leads@example.test", ["Site:LaunchApproved"] = "true",
         });
         var open = LaunchChecklist.Gates(settings, config, photographyReady: true).Where(g => !g.Met).Select(g => g.Id).ToList();
         Assert.Equal(["G5"], open); // until Karly is approved

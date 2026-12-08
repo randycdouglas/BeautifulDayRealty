@@ -158,3 +158,56 @@ public class SeedSet
     [MaxLength(64)] public string Name { get; set; } = "";
     public DateTime AppliedUtc { get; set; }
 }
+
+public enum LeadKind { Contact, Valuation, Showing, RelocationGuide }
+public enum LeadStatus { New, Contacted, Closed, Spam }
+public enum LeadInterest { None, Buy, Sell, Relocate, Rentals, Other }
+public enum PreferredContact { None, Email, Call, Text }
+public enum OutboxPurpose { Notify, Agent, Ack }
+
+/// <summary>An inquiry sent through one of the four public forms (S6). No IP address, score or marketing-consent column exists by design (L-4).</summary>
+public class Lead : Entity
+{
+    /// <summary>From the form token; a repeated post of the same rendered form never creates a second row.</summary>
+    public Guid SubmissionId { get; set; }
+    public LeadKind Kind { get; set; }
+    public LeadStatus Status { get; set; } = LeadStatus.New;
+    /// <summary>Blank, <c>honeypot</c>, <c>fast</c> or <c>token</c>.</summary>
+    [MaxLength(20)] public string SpamReason { get; set; } = "";
+    public int? AgentId { get; set; }
+    public Agent? Agent { get; set; }
+    public LeadInterest Interest { get; set; }
+    [MaxLength(200)] public string Name { get; set; } = "";
+    [MaxLength(200)] public string Email { get; set; } = "";
+    [MaxLength(50)] public string Phone { get; set; } = "";
+    public PreferredContact PreferredContact { get; set; }
+    public string Message { get; set; } = "";
+    /// <summary>JSON object of the kind-specific fields, keyed by field id; never holds a blank field.</summary>
+    public string Extra { get; set; } = "";
+    [MaxLength(200)] public string SourcePath { get; set; } = "";
+    [MaxLength(200)] public string ReferrerHost { get; set; } = "";
+    [MaxLength(100)] public string UtmSource { get; set; } = "";
+    [MaxLength(100)] public string UtmMedium { get; set; } = "";
+    [MaxLength(100)] public string UtmCampaign { get; set; } = "";
+    [MaxLength(1000)] public string ConsentText { get; set; } = "";
+    [MaxLength(50)] public string PrivacyVersion { get; set; } = "";
+    /// <summary>Admin only.</summary>
+    public string Notes { get; set; } = "";
+    public List<OutboxEmail> Outbox { get; set; } = [];
+}
+
+/// <summary>A mail waiting to go out for a lead (S6). Holds no subject or body: the text is composed from the lead at send time (L-5).</summary>
+public class OutboxEmail : Entity
+{
+    public int LeadId { get; set; }
+    public Lead? Lead { get; set; }
+    public OutboxPurpose Purpose { get; set; }
+    /// <summary>Comma-separated addresses, resolved when the row is created.</summary>
+    [MaxLength(1000)] public string To { get; set; } = "";
+    public int Attempts { get; set; }
+    /// <summary>When the next attempt is due; also the lease while a send is in progress.</summary>
+    public DateTime NextAttemptUtc { get; set; }
+    public DateTime? SentUtc { get; set; }
+    public DateTime? FailedUtc { get; set; }
+    [MaxLength(500)] public string LastError { get; set; } = "";
+}

@@ -89,7 +89,7 @@ public static class SiteEndpoints
         });
 
     public static void MapDiagnostics(this IEndpointRouteBuilder endpoints) =>
-        endpoints.MapGet("/internal/diag", async (HttpContext context, IConfiguration config, IHostEnvironment env, TrustedProxies trusted, IndexingPolicy policy, IDbContextFactory<SiteDbContext> factory) =>
+        endpoints.MapGet("/internal/diag", async (HttpContext context, IConfiguration config, IHostEnvironment env, TrustedProxies trusted, IndexingPolicy policy, IDbContextFactory<SiteDbContext> factory, LeadSchema leadSchema) =>
         {
             var token = config["Internal:JobToken"] ?? "";
             var supplied = context.Request.Headers[InternalTokenHeader].ToString();
@@ -137,7 +137,8 @@ public static class SiteEndpoints
                 $"key folder: {Folder(SitePaths.KeyPathKey)}",
                 $"media folder: {Folder(SitePaths.MediaPathKey)}",
                 $"applied migrations: {applied}",
-                $"pending: {pending}") + "\n";
+                $"pending: {pending}",
+                $"lead capture: {(await leadSchema.IsReadyAsync() ? "on" : "off (AddLeads pending)")}") + "\n";
 
             context.Response.Headers.CacheControl = "no-store";
             return Results.Text(text, "text/plain", Encoding.UTF8);

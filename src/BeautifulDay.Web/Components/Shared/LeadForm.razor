@@ -1,0 +1,296 @@
+@* The one inquiry form for all four kinds (S6 section 4.3). Static SSR: values are read from the posted form, the server is the validator,
+   and nothing here needs a script. Renders nothing until the AddLeads migration is in place (L-1). *@
+@using BeautifulDay.Web.Common.Email
+@inject LeadSchema Schema
+@inject SiteContent Content
+@inject LeadFormToken Tokens
+@inject TimeProvider Time
+@inject IDbContextFactory<SiteDbContext> Factory
+@inject NavigationManager Nav
+@inject MailSettings Mail
+@inject OutboxDrainer Drainer
+@inject IConfiguration Config
+@inject ILogger<LeadForm> Logger
+
+@if (ready)
+{
+    @if (failedPost)
+    {
+        <PageTitle>Error: @pageTitle</PageTitle>
+    }
+    <section class="section lead-form" id="lead-form" aria-labelledby="@(headline is null ? null : "lead-form-heading")">
+        <div class="container">
+            <div class="reading">
+                @if (headline is not null)
+                {
+                    <h2 id="lead-form-heading">@headline</h2>
+                }
+                @if (errors.Count > 0)
+                {
+                    <div class="error-summary" role="alert" tabindex="-1">
+                        <h3>There is a problem</h3>
+                        <ul>
+                            @foreach (var (id, message) in errors)
+                            {
+                                <li><a href="@($"{spec.Path}#{id}")">@message</a></li>
+                            }
+                        </ul>
+                    </div>
+                }
+                else if (pageMessage is not null)
+                {
+                    <div class="error-summary" role="alert" tabindex="-1"><p>@pageMessage</p></div>
+                }
+                @if (requiredNote is not null)
+                {
+                    <p class="form-note">@requiredNote</p>
+                }
+                <form method="post" action="@($"{spec.Path}#lead-form")" @formname="@spec.FormName" @onsubmit="SubmitAsync" novalidate>
+                    <AntiforgeryToken />
+                    <input type="hidden" name="t" value="@token" />
+                    <input type="hidden" name="utm_source" value="@utmSource" />
+                    <input type="hidden" name="utm_medium" value="@utmMedium" />
+                    <input type="hidden" name="utm_campaign" value="@utmCampaign" />
+                    <input type="hidden" name="ref" value="@refHost" />
+                    <div class="hp" aria-hidden="true">
+                        <label for="reference_code">Leave this field empty</label>
+                        <input id="reference_code" name="reference_code" type="text" tabindex="-1" autocomplete="off" value="@honeypot" />
+                    </div>
+                    @foreach (var field in fields)
+                    {
+                        var id = field.Id;
+                        var value = values.GetValueOrDefault(id, "");
+                        var error = errors.GetValueOrDefault(id);
+                        var invalid = error is null ? null : "true";
+                        var describedby = DescribedBy(field, error);
+                        var options = OptionsFor(field);
+                        if (field.Type == LeadFieldType.Radio)
+                        {
+                            <fieldset class="field" aria-describedby="@(error is null ? null : id + "-error")">
+                                <legend>@field.Label</legend>
+                                @if (error is not null)
+                                {
+                                    <p class="validation-message" id="@(id)-error"><span class="visually-hidden">Error: </span>@error</p>
+                                }
+                                @for (var i = 0; i < options!.Count; i++)
+                                {
+                                    var option = options[i];
+                                    <label class="choice"><input type="radio" id="@(i == 0 ? id : null)" name="@id" value="@option.Value" checked="@(value == option.Value)" aria-invalid="@invalid" /> @option.Label</label>
+                                }
+                            </fieldset>
+                        }
+                        else
+                        {
+                            <div class="field">
+                                <label for="@id">@field.Label@if (field.Required) { <span class="field__required"> (required)</span> }</label>
+                                @if (!string.IsNullOrEmpty(field.Hint))
+                                {
+                                    <p class="field__hint" id="@(id)-hint">@field.Hint</p>
+                                }
+                                @if (error is not null)
+                                {
+                                    <p class="validation-message" id="@(id)-error"><span class="visually-hidden">Error: </span>@error</p>
+                                }
+                                @switch (field.Type)
+                                {
+                                    case LeadFieldType.TextArea:
+                                        <textarea id="@id" name="@id" rows="@field.Rows" maxlength="@field.MaxLength" aria-invalid="@invalid" aria-describedby="@describedby">@value</textarea>
+                                        break;
+                                    case LeadFieldType.Select:
+                                        <select id="@id" name="@id" aria-invalid="@invalid" aria-describedby="@describedby">
+                                            @foreach (var option in options!)
+                                            {
+                                                <option value="@option.Value" selected="@(value == option.Value)">@option.Label</option>
+                                            }
+                                        </select>
+                                        break;
+                                    default:
+                                        <input id="@id" name="@id" type="@InputType(field)" value="@value" maxlength="@field.MaxLength" autocomplete="@field.Autocomplete" inputmode="@field.InputMode"
+                                               spellcheck="@(field.Type == LeadFieldType.Email ? "false" : null)" aria-invalid="@invalid" aria-describedby="@describedby" />
+                                        break;
+                                }
+                            </div>
+                        }
+                    }
+                    <button class="button" type="submit">@spec.SubmitLabel</button>
+                    @if (consent is not null)
+                    {
+                        <div class="form-consent"><RichText Text="@consent" /></div>
+                    }
+                </form>
+            </div>
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired] public LeadKind Kind { get; set; }
+    /// <summary>The <c>interest</c> query value of the page; only buy, sell, relocate and rentals preselect.</summary>
+    [Parameter] public string? InterestQuery { get; set; }
+    [Parameter] public string? AgentQuery { get; set; }
+    [Parameter] public string? UtmSourceQuery { get; set; }
+    [Parameter] public string? UtmMediumQuery { get; set; }
+    [Parameter] public string? UtmCampaignQuery { get; set; }
+    [CascadingParameter] private HttpContext? Http { get; set; }
+
+    private LeadFormSpec spec = default!;
+    private SiteSnapshot snap = SiteSnapshot.Empty;
+    private bool ready;
+    private bool failedPost;
+    private string? pageMessage, pageTitle, headline, requiredNote, consent;
+    private string token = "", utmSource = "", utmMedium = "", utmCampaign = "", refHost = "", honeypot = "";
+    private List<LeadField> fields = [];
+    private readonly Dictionary<string, string> values = new();
+    private Dictionary<string, string> errors = new();
+
+    private DateTime Now => Time.GetUtcNow().UtcDateTime;
+
+    private bool IsPost => Http is not null && HttpMethods.IsPost(Http.Request.Method) && Http.Request.HasFormContentType;
+
+    protected override async Task OnInitializedAsync()
+    {
+        spec = LeadForms.For(Kind);
+        if (!await Schema.IsReadyAsync()) return;
+        snap = await Content.GetAsync();
+        ready = true;
+
+        var pageKey = spec.Path.TrimStart('/');
+        pageTitle = snap.Page(pageKey)?.Title is { Length: > 0 } t ? t : snap.Settings.DisplayName;
+        headline = snap.Block(spec.HeadlineKey);
+        requiredNote = snap.Block("form.required.note");
+        consent = snap.Block("form.consent");
+        fields = spec.Fields.Where(f => f.Id != LeadForms.AgentFieldId || snap.PublicAgents.Count > 0).ToList();
+
+        if (IsPost)
+        {
+            var form = Http!.Request.Form;
+            foreach (var field in spec.Fields) values[field.Id] = LeadValidator.NormalizeValue(field, form[field.Id].ToString());
+            token = form["t"].ToString();
+            utmSource = LeadFactory.CleanUtm(form["utm_source"].ToString());
+            utmMedium = LeadFactory.CleanUtm(form["utm_medium"].ToString());
+            utmCampaign = LeadFactory.CleanUtm(form["utm_campaign"].ToString());
+            refHost = LeadFactory.CleanHost(form["ref"].ToString());
+            honeypot = form["reference_code"].ToString().Trim();
+            return;
+        }
+
+        foreach (var field in spec.Fields) values[field.Id] = "";
+        if (values.ContainsKey("Interest") && InterestQuery is { Length: > 0 } interest)
+        {
+            var match = new[] { "Buy", "Sell", "Relocate", "Rentals" }.FirstOrDefault(v => v.Equals(interest.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (match is not null) values["Interest"] = match;
+        }
+        if (values.ContainsKey(LeadForms.AgentFieldId) && !string.IsNullOrWhiteSpace(AgentQuery) && snap.PublicAgent(AgentQuery.Trim()) is { } agent)
+        {
+            values[LeadForms.AgentFieldId] = agent.Slug;
+        }
+        utmSource = LeadFactory.CleanUtm(UtmSourceQuery);
+        utmMedium = LeadFactory.CleanUtm(UtmMediumQuery);
+        utmCampaign = LeadFactory.CleanUtm(UtmCampaignQuery);
+        refHost = LeadFactory.ReferrerHostFrom(Http?.Request.Headers.Referer.ToString(), Http?.Request.Host.Host ?? "", IndexingPolicy.CanonicalHost(Config));
+        token = Tokens.Create(spec.Slug, Now);
+    }
+
+    private async Task SubmitAsync()
+    {
+        errors = new();
+        pageMessage = null;
+        failedPost = false;
+        var now = Now;
+        var tokenValid = Tokens.TryRead(token, out var tokenSlug, out var renderedUtc, out var submissionId);
+        var (verdict, reason) = LeadGuard.Check(tokenValid, tokenSlug, spec.Slug, renderedUtc, now, honeypot);
+        var agent = values.TryGetValue(LeadForms.AgentFieldId, out var slug) && slug.Length > 0 ? snap.PublicAgent(slug) : null;
+        var meta = new LeadMeta(tokenValid ? submissionId : Guid.NewGuid(), refHost, utmSource, utmMedium, utmCampaign,
+            LeadFactory.ConsentPlainText(consent), snap.Settings.PrivacyVersion);
+
+        if (verdict == GuardVerdict.Spam)
+        {
+            // Never discarded and never visibly different from success (L-7).
+            try
+            {
+                await using var db = await Factory.CreateDbContextAsync();
+                db.Leads.Add(LeadFactory.Build(spec, values, agent, meta, LeadStatus.Spam, reason));
+                await db.SaveChangesAsync();
+            }
+            catch (Exception ex)
+            {
+                Logger.LogWarning("A suspected spam inquiry ({Kind}) could not be stored: {Type}.", spec.Kind, ex.GetType().Name);
+            }
+            ThankYou(agent);
+            return;
+        }
+
+        if (verdict == GuardVerdict.Expired)
+        {
+            token = Tokens.Create(spec.Slug, now);
+            Fail(BlockOr("form.error.expired"));
+            return;
+        }
+
+        errors = LeadValidator.Validate(spec, values, snap);
+        if (errors.Count > 0)
+        {
+            failedPost = true;
+            return;
+        }
+
+        try
+        {
+            await using var db = await Factory.CreateDbContextAsync();
+            // A second post of the same rendered form (double click, back and resubmit) stores nothing more.
+            if (!await db.Leads.AnyAsync(l => l.SubmissionId == meta.SubmissionId))
+            {
+                var lead = LeadFactory.Build(spec, values, agent, meta, LeadStatus.New, "");
+                foreach (var row in LeadMail.Plan(lead, agent, snap, Mail.IsConfigured, now, includeAck: true)) lead.Outbox.Add(row);
+                db.Leads.Add(lead);
+                await db.SaveChangesAsync();
+                Logger.LogInformation("Inquiry {Id} stored: {Kind}, {Status}.", lead.Id, lead.Kind, lead.Status);
+            }
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is Microsoft.Data.SqlClient.SqlException { Number: 2601 or 2627 })
+        {
+            // The same submission id arrived twice at once; the first one is stored.
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError("An inquiry ({Kind}) could not be stored: {Type}.", spec.Kind, ex.GetType().Name);
+            Fail(BlockOr("form.error.save"));
+            return;
+        }
+
+        Drainer.Signal();
+        ThankYou(agent);
+    }
+
+    private string BlockOr(string key) => snap.Block(key) ?? "We could not send your request. Please try again.";
+
+    private void Fail(string message)
+    {
+        pageMessage = message;
+        failedPost = true;
+    }
+
+    private void ThankYou(Agent? agent) =>
+        Nav.NavigateTo($"/thanks/{spec.Slug}" + (agent is null ? "" : "?agent=" + Uri.EscapeDataString(agent.Slug)));
+
+    private IReadOnlyList<(string Value, string Label)>? OptionsFor(LeadField field)
+    {
+        if (field.Id == LeadForms.AgentFieldId) return [("", "No preference"), .. snap.PublicAgents.Select(a => (a.Slug, a.Name))];
+        return field.Options;
+    }
+
+    private static string InputType(LeadField field) => field.Type switch
+    {
+        LeadFieldType.Email => "email",
+        LeadFieldType.Tel => "tel",
+        _ => "text",
+    };
+
+    private static string? DescribedBy(LeadField field, string? error)
+    {
+        var ids = new List<string>();
+        if (!string.IsNullOrEmpty(field.Hint)) ids.Add(field.Id + "-hint");
+        if (error is not null) ids.Add(field.Id + "-error");
+        return ids.Count == 0 ? null : string.Join(' ', ids);
+    }
+}

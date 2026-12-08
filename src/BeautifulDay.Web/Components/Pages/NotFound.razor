@@ -2,25 +2,42 @@
 @inject SiteContent Content
 @inject ILiveRoutes Routes
 
-<PageHead Title="@($"{snap.Block("notfound.headline")} | {snap.Settings.DisplayName}")" NoIndex="true" />
-
-<Hero Headline="@snap.Block("notfound.headline")" Body="@snap.Block("notfound.body")">
-    <Actions>
-        <a class="button" href="/">Return to the home page</a>
-        @if (contactLive)
-        {
-            <a class="button button--secondary" href="/contact">Contact us</a>
-        }
-    </Actions>
-</Hero>
+@if (formError)
+{
+    @* A failed antiforgery check answers 400; the status page re-executes here (S6 L-12). *@
+    <PageHead Title="@($"{formHeadline} | {snap.Settings.DisplayName}")" NoIndex="true" />
+    <Hero Headline="@formHeadline" Body="@snap.Block("formerror.body")">
+        <Actions>
+            <a class="button" href="/">Go back to the home page</a>
+        </Actions>
+    </Hero>
+}
+else
+{
+    <PageHead Title="@($"{snap.Block("notfound.headline")} | {snap.Settings.DisplayName}")" NoIndex="true" />
+    <Hero Headline="@snap.Block("notfound.headline")" Body="@snap.Block("notfound.body")">
+        <Actions>
+            <a class="button" href="/">Return to the home page</a>
+            @if (contactLive)
+            {
+                <a class="button button--secondary" href="/contact">Contact us</a>
+            }
+        </Actions>
+    </Hero>
+}
 
 @code {
+    [CascadingParameter] private HttpContext? Http { get; set; }
+
     private SiteSnapshot snap = SiteSnapshot.Empty;
-    private bool contactLive;
+    private bool contactLive, formError;
+    private string formHeadline = "";
 
     protected override async Task OnInitializedAsync()
     {
         snap = await Content.GetAsync();
         contactLive = await Routes.IsLiveAsync("contact");
+        formHeadline = snap.Block("formerror.headline") ?? "We could not process that form";
+        formError = Http?.Response.StatusCode == StatusCodes.Status400BadRequest;
     }
 }

@@ -26,26 +26,47 @@
     public static string Describe(string key, string? sectionHeadline = null)
     {
         var parts = key.Split('.');
+        if (parts.Length == 2 && parts[0] is "ack" or "formerror" or "thanks" && FieldLabel(parts[1]) is { } twoPartField) return twoPartField;
         if (parts.Length != 3 || parts[1].Length == 0 || parts[2].Length == 0) return key;
         var section = parts[1] switch
         {
             var n when int.TryParse(n, out var i) => i == 1 ? "Section 1 (top of page)" : $"Section {i}",
             "panel" => "Side panel",
+            "form" => "Form",
+            "required" => "Required-fields note",
+            "consent" => "Consent line",
+            "error" => "Error message",
+            "agent" => "Agent line",
             var other => char.ToUpperInvariant(other[0]) + other[1..],
         };
-        var field = parts[2] switch
-        {
-            "headline" => "Heading",
-            "body" => "Paragraph text",
-            "eyebrow" => "Small line above the heading",
-            "line" => "One-line statement",
-            "subject" => "Email subject",
-            var other => char.ToUpperInvariant(other[0]) + other[1..],
-        };
+        var field = FieldLabel(parts[2])!;
         var context = parts[2] != "headline" && !string.IsNullOrWhiteSpace(sectionHeadline)
             ? $" (under \"{Shorten(sectionHeadline)}\")" : "";
         return $"{section} – {field}{context}";
     }
+
+    private static string ExtraGroupLabel(string key) => key switch
+    {
+        "form" => "form: Forms, shared text",
+        "thanks" => "thanks: Thank-you pages",
+        "ack" => "ack: Confirmation email to visitors",
+        "formerror" => "formerror: Form error page",
+        _ => key,
+    };
+
+    private static string? FieldLabel(string part) => part switch
+    {
+        "headline" => "Heading",
+        "body" => "Paragraph text",
+        "eyebrow" => "Small line above the heading",
+        "line" => "One-line statement",
+        "subject" => "Email subject",
+        "note" => "Note text",
+        "save" => "Message when saving fails",
+        "expired" => "Message when the form was open too long",
+        "" => null,
+        var other => char.ToUpperInvariant(other[0]) + other[1..],
+    };
 
     private static string Shorten(string s)
     {
@@ -59,7 +80,7 @@
         var keys = await db.ContentBlocks.AsNoTracking().Select(b => b.Key).ToListAsync();
         var titles = await db.SitePages.AsNoTracking().ToDictionaryAsync(p => p.Key, p => p.Title);
         groups = keys.GroupBy(GroupOf).OrderBy(g => g.Key)
-            .Select(g => new Group(g.Key, titles.ContainsKey(g.Key) ? $"{g.Key}: {titles[g.Key]}" : g.Key == "agent" ? "agent: Agent profile pages" : g.Key, g.Count()))
+            .Select(g => new Group(g.Key, titles.ContainsKey(g.Key) ? $"{g.Key}: {titles[g.Key]}" : g.Key == "agent" ? "agent: Agent profile pages" : ExtraGroupLabel(g.Key), g.Count()))
             .ToList();
     }
 }

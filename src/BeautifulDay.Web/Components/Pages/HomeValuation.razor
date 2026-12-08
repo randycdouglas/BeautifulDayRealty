@@ -1,13 +1,13 @@
 @page "/home-valuation"
-@inherits LivePageBase
+@inherits LeadPageBase
 
 <PageHead PageKey="home-valuation" />
 
 @if (Found)
 {
     <Breadcrumbs Items="Crumbs" />
-    @* Intro only: the form column arrives with S6 and shows nothing until then. *@
     <Hero Image="HeroImage" Headline="@B("home-valuation.1.headline")" Body="@B("home-valuation.1.body")" />
+    <LeadForm Kind="LeadKind.Valuation" InterestQuery="@InterestQuery" AgentQuery="@AgentQuery" UtmSourceQuery="@UtmSourceQuery" UtmMediumQuery="@UtmMediumQuery" UtmCampaignQuery="@UtmCampaignQuery" />
     <ContactPanel Settings="Snap.Settings" Headline="@B("form.panel.headline")" />
 }
 

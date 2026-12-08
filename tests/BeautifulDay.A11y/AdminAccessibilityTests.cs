@@ -14,8 +14,25 @@ public class AdminAccessibilityTests(Site<SiteFactory> site) : IClassFixture<Sit
     private static readonly string[] Routes =
     [
         "/admin", "/admin/settings", "/admin/pages", "/admin/pages/buy", "/admin/content", "/admin/content/home",
-        "/admin/faqs", "/admin/faqs/new", "/admin/media", "/admin/team", "/account/password",
+        "/admin/faqs", "/admin/faqs/new", "/admin/media", "/admin/team", "/account/password", "/admin/leads", "/admin/leads/mail",
     ];
+
+    /// <summary>One inquiry for the detail and delete pages (a throwaway value in a throwaway database).</summary>
+    private async Task<int> EnsureLeadAsync()
+    {
+        var factory = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Microsoft.EntityFrameworkCore.IDbContextFactory<BeautifulDay.Web.Data.SiteDbContext>>(site.Factory.Services);
+        await using var db = await factory.CreateDbContextAsync();
+        var existing = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.FirstOrDefaultAsync(db.Leads);
+        if (existing is not null) return existing.Id;
+        var lead = new BeautifulDay.Web.Data.Lead
+        {
+            SubmissionId = Guid.NewGuid(), Kind = BeautifulDay.Web.Data.LeadKind.Showing, Name = "Pat Example", Email = "pat@example.test", Phone = "985 555 0100",
+            Message = "Test inquiry.", Extra = "{\"PropertyAddress\":\"1 Example Way\",\"PreferredTime\":\"Saturday morning\"}", SourcePath = "/showing",
+        };
+        db.Leads.Add(lead);
+        await db.SaveChangesAsync();
+        return lead.Id;
+    }
 
     private async Task<IPage> SignedInAsync(int width, bool javaScript)
     {
@@ -62,6 +79,7 @@ public class AdminAccessibilityTests(Site<SiteFactory> site) : IClassFixture<Sit
     {
         var page = await SignedInAsync(width, javaScript: true);
         await UploadAsync(page, $"A bright front porch in the afternoon, test at {width}.");
+        var leadId = await EnsureLeadAsync();
 
         foreach (var route in Routes)
         {
@@ -69,7 +87,7 @@ public class AdminAccessibilityTests(Site<SiteFactory> site) : IClassFixture<Sit
             await AssertCleanAsync(page, $"{route} @{width}");
             if (route is "/admin" or "/admin/settings" or "/admin/media") await page.ScreenshotAsync(new() { Path = DefaultSiteTests.Shot($"admin{route.Replace('/', '-')}-{width}.png"), FullPage = true });
         }
-        foreach (var route in new[] { "/admin/faqs/1", "/admin/faqs/1/delete", "/admin/media/1", "/admin/media/1/delete", "/admin/team/1", "/admin/team/1/approve", "/admin/team/1/hide" })
+        foreach (var route in new[] { "/admin/faqs/1", "/admin/faqs/1/delete", "/admin/media/1", "/admin/media/1/delete", "/admin/team/1", "/admin/team/1/approve", "/admin/team/1/hide", $"/admin/leads/{leadId}", $"/admin/leads/{leadId}/delete" })
         {
             var response = await page.GotoAsync(site.BaseUrl + route);
             Assert.Equal(200, response!.Status);

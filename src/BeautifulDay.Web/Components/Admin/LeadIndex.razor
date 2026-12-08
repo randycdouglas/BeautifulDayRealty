@@ -1,0 +1,129 @@
+@page "/admin/leads"
+@layout AdminLayout
+@attribute [Authorize(Roles = AdminDefaults.Role)]
+@inherits AdminPageBase
+@inject LeadSchema Schema
+@using BeautifulDay.Web.Common.Email
+@inject MailSettings Mail
+
+<PageTitle>Inquiries | Admin</PageTitle>
+
+<h1>Inquiries</h1>
+<SavedNotice Show="JustSaved" Message="Saved." />
+
+@if (!ready)
+{
+    <LeadsOffNotice />
+}
+else
+{
+    <p>
+        @if (Mail.IsConfigured)
+        {
+            <span>Email notifications are set up.</span>
+        }
+        else
+        {
+            <span>Email is not set up on the server, so no notification is sent.</span>
+        }
+        <a href="/admin/leads/mail">Email status</a>
+    </p>
+
+    <form method="get" class="admin-form admin-filter">
+        <div class="field">
+            <label for="status">Show</label>
+            <select id="status" name="status">
+                @foreach (var (value, label) in LeadAdmin.StatusFilters)
+                {
+                    <option value="@value" selected="@(value == statusFilter)">@label</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="kind">Type</label>
+            <select id="kind" name="kind">
+                <option value="" selected="@(kindFilter is null)">All types</option>
+                @foreach (var spec in LeadForms.Specs)
+                {
+                    <option value="@spec.Kind" selected="@(kindFilter == spec.Kind.ToString())">@LeadForms.KindLabel(spec.Kind)</option>
+                }
+            </select>
+        </div>
+        <button class="button" type="submit">Filter</button>
+    </form>
+
+    <p><a href="@("/admin/leads/export.csv" + LeadAdmin.Query(statusFilter, kindFilter))">Download these inquiries (CSV)</a></p>
+
+    @if (rows.Count == 0)
+    {
+        <p>No inquiries match this filter.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="admin-table">
+                <caption>@LeadAdmin.StatusLabel(statusFilter)@(kindFilter is null ? "" : ", " + LeadForms.KindLabel(Enum.Parse<LeadKind>(kindFilter))): @total @(total == 1 ? "inquiry" : "inquiries")</caption>
+                <thead>
+                    <tr><th scope="col">Received</th><th scope="col">Type</th><th scope="col">Name</th><th scope="col">Contact</th><th scope="col">Team member</th><th scope="col">Status</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in rows)
+                    {
+                        <tr>
+                            <td>@SiteTime.Short(row.CreatedUtc)</td>
+                            <td>@LeadForms.KindLabel(row.Kind)</td>
+                            <th scope="row"><a href="/admin/leads/@row.Id">@(string.IsNullOrWhiteSpace(row.Name) ? "(no name)" : row.Name)</a></th>
+                            <td>@row.Email@(row.Email.Length > 0 && row.Phone.Length > 0 ? " / " : "")@row.Phone</td>
+                            <td>@row.AgentName</td>
+                            <td>@row.Status</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <p class="pager">
+            @if (pageNumber > 1)
+            {
+                <a href="@PageLink(pageNumber - 1)">Previous</a>
+            }
+            <span>Page @pageNumber of @pages</span>
+            @if (pageNumber < pages)
+            {
+                <a href="@PageLink(pageNumber + 1)">Next</a>
+            }
+        </p>
+    }
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "status")] public string? StatusQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "kind")] public string? KindQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "page")] public int? PageQuery { get; set; }
+
+    private sealed record Row(int Id, DateTime CreatedUtc, LeadKind Kind, string Name, string Email, string Phone, string AgentName, LeadStatus Status);
+
+    private bool ready;
+    private string statusFilter = "open";
+    private string? kindFilter;
+    private int pageNumber = 1, pages = 1, total;
+    private List<Row> rows = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        ready = await Schema.IsReadyAsync();
+        if (!ready) return;
+        statusFilter = LeadAdmin.NormalizeStatus(StatusQuery);
+        kindFilter = Enum.TryParse<LeadKind>(KindQuery, out var kind) && Enum.IsDefined(kind) ? kind.ToString() : null;
+
+        await using var db = await Factory.CreateDbContextAsync();
+        var query = LeadAdmin.Filter(db.Leads.AsNoTracking(), statusFilter, kindFilter);
+        total = await query.CountAsync();
+        pages = Math.Max(1, (total + LeadAdmin.PageSize - 1) / LeadAdmin.PageSize);
+        pageNumber = Math.Clamp(PageQuery ?? 1, 1, pages);
+        rows = await query.OrderByDescending(l => l.CreatedUtc).ThenByDescending(l => l.Id)
+            .Skip((pageNumber - 1) * LeadAdmin.PageSize).Take(LeadAdmin.PageSize)
+            .Select(l => new Row(l.Id, l.CreatedUtc, l.Kind, l.Name, l.Email, l.Phone, l.Agent == null ? "" : l.Agent.Name, l.Status)).ToListAsync();
+    }
+
+    private string PageLink(int number) => "/admin/leads" + LeadAdmin.Query(statusFilter, kindFilter) + "&page=" + number;
+}

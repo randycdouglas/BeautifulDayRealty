@@ -1,0 +1,211 @@
+@page "/admin/leads/{Id:int}"
+@layout AdminLayout
+@attribute [Authorize(Roles = AdminDefaults.Role)]
+@inherits AdminPageBase
+@inject LeadSchema Schema
+@using BeautifulDay.Web.Common.Email
+@inject MailSettings Mail
+@inject TimeProvider Time
+
+<PageTitle>Inquiry | Inquiries | Admin</PageTitle>
+
+@if (!ready)
+{
+    <h1>Inquiries</h1>
+    <LeadsOffNotice />
+}
+else if (lead is not null)
+{
+    <nav aria-label="Breadcrumb" class="admin-crumbs"><a href="/admin/leads">Inquiries</a> / @(string.IsNullOrWhiteSpace(lead.Name) ? "Inquiry" : lead.Name)</nav>
+    <h1>@LeadForms.KindLabel(lead.Kind)</h1>
+    <SavedNotice Show="JustSaved" Message="Saved." />
+    <ErrorSummary Errors="Errors" />
+
+    @if (lead.Status == LeadStatus.Spam)
+    {
+        <p class="status status--open"><strong>Marked as spam.</strong> @LeadAdmin.SpamReasonText(lead.SpamReason) It was not emailed to anyone.</p>
+        <form method="post" @onsubmit="NotSpamAsync" @formname="lead-notspam" class="admin-form">
+            <AntiforgeryToken />
+            <button class="button" type="submit">Not spam</button>
+        </form>
+    }
+
+    <section aria-labelledby="details-heading" class="admin-panel">
+        <h2 id="details-heading">Details</h2>
+        <dl class="detail-list">
+            <dt>Received</dt><dd>@SiteTime.Long(lead.CreatedUtc)</dd>
+            <dt>Status</dt><dd>@lead.Status</dd>
+            <dt>Name</dt><dd>@lead.Name</dd>
+            @if (lead.Email.Length > 0)
+            {
+                <dt>Email</dt><dd><a href="@($"mailto:{lead.Email}")">@lead.Email</a></dd>
+            }
+            @if (lead.Phone.Length > 0)
+            {
+                <dt>Phone</dt><dd><a href="@(Phone.TelHref(lead.Phone))">@lead.Phone</a></dd>
+            }
+            @if (lead.PreferredContact != PreferredContact.None)
+            {
+                <dt>How to reach</dt><dd>@LeadForms.PreferredContactLabel(lead.PreferredContact)</dd>
+            }
+            @if (lead.Interest != LeadInterest.None)
+            {
+                <dt>Interested in</dt><dd>@LeadForms.InterestLabel(lead.Interest)</dd>
+            }
+            @if (lead.Agent is not null)
+            {
+                <dt>Team member requested</dt><dd>@lead.Agent.Name</dd>
+            }
+            @foreach (var (label, value) in LeadForms.ExtraEntries(lead))
+            {
+                <dt>@label</dt><dd>@value</dd>
+            }
+            @if (lead.Message.Length > 0)
+            {
+                <dt>@MessageLabel</dt><dd><p class="preserve">@lead.Message</p></dd>
+            }
+            <dt>Sent from</dt><dd>@lead.SourcePath</dd>
+            @if (lead.ReferrerHost.Length > 0)
+            {
+                <dt>Referrer</dt><dd>@lead.ReferrerHost</dd>
+            }
+            @if (lead.UtmSource.Length + lead.UtmMedium.Length + lead.UtmCampaign.Length > 0)
+            {
+                <dt>Campaign</dt><dd>@string.Join(" / ", new[] { lead.UtmSource, lead.UtmMedium, lead.UtmCampaign }.Where(v => v.Length > 0))</dd>
+            }
+            <dt>Consent line shown</dt><dd>@lead.ConsentText</dd>
+            <dt>Privacy version</dt><dd>@(lead.PrivacyVersion.Length == 0 ? "(none set)" : lead.PrivacyVersion)</dd>
+        </dl>
+    </section>
+
+    <section aria-labelledby="status-heading" class="admin-panel">
+        <h2 id="status-heading">Status and notes</h2>
+        <form method="post" @onsubmit="SaveAsync" @formname="lead-status" class="admin-form">
+            <AntiforgeryToken />
+            <div class="field">
+                <label for="Status">Status</label>
+                <select id="Status" name="Status">
+                    @foreach (var status in Enum.GetValues<LeadStatus>())
+                    {
+                        <option value="@status" selected="@(status == lead.Status)">@status</option>
+                    }
+                </select>
+            </div>
+            <Field Id="Notes" Label="Notes" Value="@lead.Notes" Error="@Err("Notes")" Rows="5" MaxLength="4000" Hint="Only admins see these notes." />
+            <button class="button" type="submit">Save status and notes</button>
+        </form>
+    </section>
+
+    <section aria-labelledby="email-heading" class="admin-panel">
+        <h2 id="email-heading">Email</h2>
+        @if (outbox.Count == 0)
+        {
+            <p>No email was queued for this inquiry.</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="admin-table">
+                    <caption class="visually-hidden">Email queued for this inquiry</caption>
+                    <thead><tr><th scope="col">Purpose</th><th scope="col">To</th><th scope="col">Attempts</th><th scope="col">State</th><th scope="col">Last error</th></tr></thead>
+                    <tbody>
+                        @foreach (var row in outbox)
+                        {
+                            <tr>
+                                <th scope="row">@row.Purpose</th>
+                                <td>@row.To</td>
+                                <td>@row.Attempts</td>
+                                <td>@(row.SentUtc is { } sent ? "Sent " + SiteTime.Short(sent) : row.FailedUtc is not null ? "Gave up" : "Next attempt " + SiteTime.Short(row.NextAttemptUtc))</td>
+                                <td>@row.LastError</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        <form method="post" @onsubmit="QueueAsync" @formname="lead-notify" class="admin-form">
+            <AntiforgeryToken />
+            <button class="button" type="submit" disabled="@(notifyBlocked is not null)">Send notification</button>
+            @if (notifyBlocked is not null)
+            {
+                <span> @notifyBlocked</span>
+            }
+        </form>
+    </section>
+
+    <p><a href="/admin/leads/@Id/delete">Delete this inquiry</a></p>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private Lead? lead;
+    private List<OutboxEmail> outbox = [];
+    private bool ready;
+    private string? notifyBlocked;
+
+    private string MessageLabel => lead is null ? "Message" : LeadForms.For(lead.Kind).Field("Message")?.Label ?? "Message";
+
+    protected override async Task OnInitializedAsync()
+    {
+        ready = await Schema.IsReadyAsync();
+        if (!ready) return;
+        await LoadAsync();
+        if (lead is null) Nav.NotFound();
+    }
+
+    private async Task LoadAsync()
+    {
+        await using var db = await Factory.CreateDbContextAsync();
+        lead = await db.Leads.AsNoTracking().Include(l => l.Agent).FirstOrDefaultAsync(l => l.Id == Id);
+        if (lead is null) return;
+        outbox = await db.OutboxEmails.AsNoTracking().Where(o => o.LeadId == Id).OrderBy(o => o.Id).ToListAsync();
+        var snap = await Content.GetAsync();
+        if (!Mail.IsConfigured) notifyBlocked = "Email is not set up on the server.";
+        else if (lead.Status == LeadStatus.Spam) notifyBlocked = "This inquiry is marked as spam.";
+        else if (LeadMail.Plan(lead, lead.Agent, snap, true, Time.GetUtcNow().UtcDateTime, includeAck: false).Count == 0)
+        {
+            notifyBlocked = "There is no one to send it to. Enter an address under Site settings, Send new inquiries to.";
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        var notes = FText("Notes");
+        if (notes.Length > 4000) Errors["Notes"] = "Notes must be 4000 characters or fewer.";
+        if (!Enum.TryParse<LeadStatus>(F("Status"), out var status) || !Enum.IsDefined(status)) Errors["Status"] = "Choose one of the listed statuses.";
+        if (Errors.Count > 0) return;
+
+        await using var db = await Factory.CreateDbContextAsync();
+        var row = await db.Leads.FirstOrDefaultAsync(l => l.Id == Id);
+        if (row is null) { Nav.NotFound(); return; }
+        row.Status = status;
+        row.Notes = notes;
+        await db.SaveChangesAsync();
+        RedirectSaved($"/admin/leads/{Id}");
+    }
+
+    private async Task NotSpamAsync()
+    {
+        await using var db = await Factory.CreateDbContextAsync();
+        var row = await db.Leads.FirstOrDefaultAsync(l => l.Id == Id);
+        if (row is null) { Nav.NotFound(); return; }
+        if (row.Status == LeadStatus.Spam) row.Status = LeadStatus.New;
+        await db.SaveChangesAsync();
+        RedirectSaved($"/admin/leads/{Id}");
+    }
+
+    private async Task QueueAsync()
+    {
+        await using var db = await Factory.CreateDbContextAsync();
+        var row = await db.Leads.Include(l => l.Agent).FirstOrDefaultAsync(l => l.Id == Id);
+        if (row is null) { Nav.NotFound(); return; }
+        var snap = await Content.GetAsync();
+        foreach (var item in LeadMail.Plan(row, row.Agent, snap, Mail.IsConfigured, Time.GetUtcNow().UtcDateTime, includeAck: false))
+        {
+            row.Outbox.Add(item);
+        }
+        await db.SaveChangesAsync();
+        RedirectSaved($"/admin/leads/{Id}");
+    }
+}

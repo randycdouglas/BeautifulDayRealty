@@ -1,13 +1,13 @@
 @page "/contact"
-@inherits LivePageBase
+@inherits LeadPageBase
 
 <PageHead PageKey="contact" />
 
 @if (Found)
 {
     <Breadcrumbs Items="Crumbs" />
-    @* Intro only: the form column arrives with S6 and shows nothing until then. *@
     <Hero Image="HeroImage" Headline="@B("contact.1.headline")" Body="@B("contact.1.body")" />
+    <LeadForm Kind="LeadKind.Contact" InterestQuery="@InterestQuery" AgentQuery="@AgentQuery" UtmSourceQuery="@UtmSourceQuery" UtmMediumQuery="@UtmMediumQuery" UtmCampaignQuery="@UtmCampaignQuery" />
     <ContactPanel Settings="Snap.Settings" Headline="@B("form.panel.headline")" />
 }
 

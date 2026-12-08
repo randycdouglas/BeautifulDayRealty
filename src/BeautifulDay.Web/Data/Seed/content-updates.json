@@ -1,6 +1,12 @@
 {
   "sets": [
     {
+      "id": "content-7",
+      "changes": [
+        { "key": "privacy.body", "from": "We use information you submit to respond to your inquiry.", "to": "## What we collect\n\nWhen you send a form on this website we receive what you type into it: your name, your email address or phone number, and the details of your request. We also record which page the form was sent from and, if you followed a campaign link to reach us, the campaign name in that link.\n\n## How we use it\n\nWe use this information to respond to your request. It is stored in our website's database and sent by email to the Beautiful Day Realty team members who handle inquiries. We do not sell it, and sending a form does not add you to a mailing list.\n\n## Cookies and tracking\n\nThis website does not use advertising or analytics trackers. One necessary cookie protects our forms from misuse.\n\n## Service providers\n\nCompanies that host this website, deliver it over the internet and carry our email process information on our behalf.\n\n## Your choices\n\nTo ask what we hold about you, or to have it corrected or deleted, contact us using the details on our [Contact](/contact) page." }
+      ]
+    },
+    {
       "id": "content-6",
       "changes": [
         { "key": "home.3.rentals.title", "from": "Short-term rentals", "to": "Rentals" },

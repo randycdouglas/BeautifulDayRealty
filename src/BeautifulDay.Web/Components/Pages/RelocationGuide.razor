@@ -1,13 +1,13 @@
 @page "/relocation-guide"
-@inherits LivePageBase
+@inherits LeadPageBase
 
 <PageHead PageKey="relocation-guide" />
 
 @if (Found)
 {
     <Breadcrumbs Items="Crumbs" />
-    @* Intro only: the form column arrives with S6 and shows nothing until then. *@
     <Hero Image="HeroImage" Headline="@B("relocation-guide.1.headline")" Body="@B("relocation-guide.1.body")" />
+    <LeadForm Kind="LeadKind.RelocationGuide" InterestQuery="@InterestQuery" AgentQuery="@AgentQuery" UtmSourceQuery="@UtmSourceQuery" UtmMediumQuery="@UtmMediumQuery" UtmCampaignQuery="@UtmCampaignQuery" />
     <ContactPanel Settings="Snap.Settings" Headline="@B("form.panel.headline")" />
 }
 

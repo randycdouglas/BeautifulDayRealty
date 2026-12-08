@@ -1,10 +1,13 @@
 using BeautifulDay.Web.Common;
 using BeautifulDay.Web.Components;
 using BeautifulDay.Web.Data;
+using System.Threading.RateLimiting;
+using BeautifulDay.Web.Common.Email;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.DataProtection.Repositories;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -27,6 +30,16 @@ builder.Services.AddSingleton<TrustedProxies>();
 builder.Services.AddSingleton<IndexingPolicy>();
 builder.Services.AddSingleton<MediaStore>();
 builder.Services.AddSingleton<MediaLibrary>();
+
+// Lead capture (S6): the schema gate, form tokens, mail and the outbox worker.
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<LeadSchema>();
+builder.Services.AddSingleton<LeadFormToken>();
+builder.Services.AddSingleton<MailSettings>();
+builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
+builder.Services.AddSingleton<OutboxDrainer>();
+builder.Services.AddHostedService<OutboxWorker>();
+builder.Services.AddSingleton<SiteTime>();
 
 // Identity (S3): admin users only, role Admin, cookie sign-in, lockout on, no public registration.
 builder.Services.AddScoped(sp => sp.GetRequiredService<IDbContextFactory<SiteDbContext>>().CreateDbContext());
@@ -90,6 +103,37 @@ builder.Services.AddOptions<KeyManagementOptions>().Configure<IConfiguration, IH
     }
 });
 
+// Rate limit (S6 5.4): only POSTs to the four form paths are limited, per client address, shared across the four paths.
+builder.Services.AddRateLimiter(o =>
+{
+    o.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+    {
+        if (!HttpMethods.IsPost(context.Request.Method) || LeadForms.ForPath(context.Request.Path.Value) is null)
+        {
+            return RateLimitPartition.GetNoLimiter("not-a-lead-post");
+        }
+        var settings = context.RequestServices.GetRequiredService<IConfiguration>();
+        var key = ClientAddress.Resolve(context, context.RequestServices.GetRequiredService<TrustedProxies>())?.ToString() ?? "unknown";
+        return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = Math.Max(1, settings.GetValue("LeadCapture:RateLimit:Permits", 10)),
+            Window = TimeSpan.FromMinutes(Math.Max(1, settings.GetValue("LeadCapture:RateLimit:WindowMinutes", 10))),
+            QueueLimit = 0,
+            AutoReplenishment = true,
+        });
+    });
+    o.OnRejected = async (context, ct) =>
+    {
+        var response = context.HttpContext.Response;
+        response.StatusCode = StatusCodes.Status429TooManyRequests;
+        response.Headers.RetryAfter = "600";
+        response.Headers.CacheControl = "no-store";
+        response.ContentType = "text/plain; charset=utf-8";
+        // A body is written so the status-code page does not replace this response.
+        await response.WriteAsync("Too many requests. Please wait a few minutes and try again.", ct);
+    };
+});
+
 var app = builder.Build();
 var config = app.Configuration;
 var development = app.Environment.IsDevelopment();
@@ -129,16 +173,48 @@ if (!development)
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseAdminPathRules(config);
 
+// Body-size cap for the four lead forms (S6 5.4). Admin uploads are unaffected.
+app.Use(async (context, next) =>
+{
+    if (HttpMethods.IsPost(context.Request.Method) && LeadForms.ForPath(context.Request.Path.Value) is not null
+        && context.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } limit)
+    {
+        limit.MaxRequestBodySize = 64 * 1024;
+    }
+    await next(context);
+});
+app.UseRateLimiter();
+
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.UseAntiforgery();
+
+// A failed antiforgery check on a lead form answers a bare 400, so the status page shows the friendly "form could not be processed" copy (S6 L-12).
+app.Use(async (context, next) =>
+{
+    if (HttpMethods.IsPost(context.Request.Method) && LeadForms.ForPath(context.Request.Path.Value) is not null
+        && context.Features.Get<IAntiforgeryValidationFeature>() is { IsValid: false })
+    {
+        // The status page re-executes /not-found; make that a plain GET so the antiforgery middleware and the form do not run again.
+        context.Features.Set<IAntiforgeryValidationFeature>(null);
+        context.Features.Set<IFormFeature>(null);
+        context.Request.Method = HttpMethods.Get;
+        context.Request.ContentType = null;
+        context.Request.ContentLength = null;
+        context.Response.StatusCode = StatusCodes.Status400BadRequest;
+        return;
+    }
+    await next(context);
+});
 
 app.MapStaticAssets();
 app.MapHealthChecks("/healthz");
 app.MapRobots();
 app.MapDiagnostics();
 app.MapMedia();
+app.MapOutboxJob();
+app.MapLeadExport();
 app.MapAccountEndpoints();
 app.MapRazorComponents<App>();
 

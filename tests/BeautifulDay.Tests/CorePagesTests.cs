@@ -52,6 +52,9 @@ internal static class Spec
         "home.4.eyebrow", "home.5.eyebrow", "our-team.1.eyebrow",
         // V3 (V3_IMPLEMENTATION_PLAN.md 3.4): the reference wording for the home page.
         "home.3.eyebrow", "home.3.headline", "home.3.rentals.title", "home.3.rentals.text", "home.3.rentals.link", "home.4.headline", "home.6.eyebrow", "home.6.headline", "home.7.eyebrow", "home.7.headline", "home.9.headline", "home.9.body",
+        "privacy.body", // replaced by content-7 (the draft policy)
+        // S6 (S6_LEAD_CAPTURE_DESIGN.md 4): form, thank-you, acknowledgement and error copy written for the slice; the spec has none.
+        "contact.form.headline", "home-valuation.form.headline", "showing.form.headline", "relocation-guide.form.headline", "form.required.note", "form.consent", "form.error.save", "form.error.expired", "thanks.headline", "thanks.contact.body", "thanks.valuation.body", "thanks.showing.body", "thanks.relocation-guide.body", "thanks.agent.body", "formerror.headline", "formerror.body", "ack.subject", "ack.body",
     };
 
     public static string MainText(IHtmlDocument doc) => Norm(doc.QuerySelector("main")!.TextContent);
@@ -87,7 +90,7 @@ public class SeedCopyTests
     public void Seed_applies_the_two_documented_exceptions()
     {
         var blocks = Spec.SeedBlocks();
-        Assert.Equal("We use information you submit to respond to your inquiry.", blocks["privacy.body"]);
+        Assert.StartsWith("## What we collect", blocks["privacy.body"]); // the S6 draft (content-7); the old one-sentence text is only the update set's "from"
         Assert.DoesNotContain("form.panel.body", blocks.Keys); // NapBlock renders the name and address
         Assert.DoesNotContain(blocks.Values, v => v.Contains("210 Edith"));
     }
@@ -142,6 +145,13 @@ public class CorePagesTests(SiteFactory factory) : IClassFixture<SiteFactory>
         Assert.NotEmpty(expected);
         foreach (var (blockKey, blockText) in expected)
         {
+            if (blockKey == "privacy.body")
+            {
+                // Headings and links are marks in the block; the rendered page shows them as elements.
+                var plain = Regex.Replace(Regex.Replace(blockText, @"(?m)^## ", ""), @"\[([^\]]*)\]\([^)]*\)", "$1");
+                Assert.Contains(Regex.Replace(plain, @"\s+", ""), Regex.Replace(text, @"\s+", ""), StringComparison.Ordinal);
+                continue;
+            }
             Assert.True(text.Contains(Spec.Norm(blockText), StringComparison.Ordinal), $"{route}: {blockKey} not rendered: {blockText}");
         }
         if (route == "/sell")
@@ -181,6 +191,7 @@ public class CorePagesTests(SiteFactory factory) : IClassFixture<SiteFactory>
     public async Task No_number_phone_or_email_on_a_fresh_database(string route)
     {
         var doc = await factory.GetDocAsync(route);
+        doc.QuerySelector(".lead-form")?.Remove(); // select options such as "Within 3 months" are form copy, not claims
         var text = Spec.PageText(doc).Replace("210 Edith St", "").Replace("70360", "");
         Assert.DoesNotMatch(@"\d", text);
         Assert.Empty(doc.QuerySelectorAll("a[href^='tel:'], a[href^='mailto:']"));
@@ -291,12 +302,12 @@ public class CorePagesTests(SiteFactory factory) : IClassFixture<SiteFactory>
     }
 
     [Fact]
-    public async Task Request_pages_show_intro_and_panel_only_with_no_form_yet()
+    public async Task Request_pages_show_intro_form_and_panel()
     {
         foreach (var route in new[] { "/contact", "/home-valuation", "/showing", "/relocation-guide" })
         {
             var doc = await factory.GetDocAsync(route);
-            Assert.Empty(doc.QuerySelectorAll("main form, main input, main textarea"));
+            Assert.Single(doc.QuerySelectorAll("main form.lead-form, main .lead-form form"));
             Assert.Equal(Spec.SeedBlocks()["form.panel.headline"], doc.QuerySelector("main .contact-panel h2")!.TextContent.Trim());
         }
     }

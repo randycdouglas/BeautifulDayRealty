@@ -3,6 +3,8 @@
 @attribute [Authorize(Roles = AdminDefaults.Role)]
 @inherits AdminPageBase
 @inject IConfiguration Config
+@inject LeadSchema Schema
+@inject BeautifulDay.Web.Common.Email.MailSettings Mail
 
 <PageTitle>Dashboard | Admin</PageTitle>
 
@@ -62,6 +64,30 @@
         </section>
     }
 
+    <section aria-labelledby="inquiries-heading" class="admin-panel">
+        <h2 id="inquiries-heading">Inquiries</h2>
+        @if (!leadsReady)
+        {
+            <LeadsOffNotice />
+        }
+        else
+        {
+            <p><a href="/admin/leads">@newLeads new</a></p>
+            @if (!mailConfigured)
+            {
+                <p class="status status--open">Email is not set up on the server. New inquiries are saved and shown here, but no notification is sent. Add the Email settings to appsettings.Local.json on the server (deployment runbook).</p>
+            }
+            @if (string.IsNullOrWhiteSpace(settingsNotify))
+            {
+                <p class="status status--open">No notification address is set. Inquiries are saved here but nobody is emailed.</p>
+            }
+            @if (unsent > 0)
+            {
+                <p class="status status--open"><a href="/admin/leads/mail">@unsent @(unsent == 1 ? "notification" : "notifications") could not be sent</a></p>
+            }
+        }
+    </section>
+
     <section aria-labelledby="team-heading" class="admin-panel">
         <h2 id="team-heading">Team</h2>
         <p>@agents.Count(a => a.IsPublic()) public, @agents.Count(a => !a.IsPublic()) hidden. <a href="/admin/team">Manage the team</a>.</p>
@@ -92,6 +118,9 @@
     private List<SitePage> switchedOff = [];
     private List<Media> unknownSource = [];
     private List<Agent> agents = [];
+    private bool leadsReady, mailConfigured;
+    private int newLeads, unsent;
+    private string settingsNotify = "";
 
     protected override async Task OnInitializedAsync()
     {
@@ -102,8 +131,16 @@
             .Where(m => m.Source == MediaSource.Unknown && (db.SitePages.Any(p => p.HeroMediaId == m.Id || p.CardMediaId == m.Id) || db.Agents.Any(a => a.PhotoMediaId == m.Id || a.ProfilePhotoMediaId == m.Id)))
             .OrderBy(m => m.Id).ToListAsync();
         agents = await db.Agents.AsNoTracking().Include(a => a.PhotoMedia).OrderBy(a => a.SortOrder).ToListAsync();
+        leadsReady = await Schema.IsReadyAsync();
+        mailConfigured = Mail.IsConfigured;
+        settingsNotify = settings.LeadNotifyEmails;
+        if (leadsReady)
+        {
+            newLeads = await db.Leads.CountAsync(l => l.Status == LeadStatus.New);
+            unsent = await db.OutboxEmails.CountAsync(o => o.SentUtc == null && (o.FailedUtc != null || o.LastError != ""));
+        }
         loaded = true;
-        gates = LaunchChecklist.Gates(settings, Config, agentApproved: agents.Any(a => a.IsBroker && a.IsPublic()), photographyReady: LaunchChecklist.PhotographyReady(pages));
+        gates = LaunchChecklist.Gates(settings, Config, agentApproved: agents.Any(a => a.IsBroker && a.IsPublic()), photographyReady: LaunchChecklist.PhotographyReady(pages), mailConfigured: mailConfigured);
         recommended = LaunchChecklist.Recommended(settings, pages, Config);
         switchedOff = pages.Values.Where(p => !p.Published).OrderBy(p => p.Key).ToList();
     }

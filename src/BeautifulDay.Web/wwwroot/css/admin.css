@@ -80,3 +80,13 @@
 .admin-facts dt { font-weight: 700; margin-top: var(--space-4); }
 .admin-facts dd { margin: var(--space-1) 0 0; overflow-wrap: anywhere; white-space: pre-line; }
 .admin-facts dd ul { margin: 0; padding-left: var(--space-6); white-space: normal; }
+
+/* Inquiries (S6) */
+.detail-list { display: grid; grid-template-columns: minmax(10rem, 14rem) 1fr; gap: var(--space-2) var(--space-6); margin: 0; }
+.detail-list dt { font-weight: 600; }
+.detail-list dd { margin: 0; overflow-wrap: anywhere; }
+.preserve { white-space: pre-wrap; margin: 0; }
+.admin-filter { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-4); max-width: none; }
+.admin-filter .field { margin-bottom: 0; }
+.pager { display: flex; gap: var(--space-6); align-items: center; }
+@media (max-width: 40rem) { .detail-list { grid-template-columns: 1fr; } }

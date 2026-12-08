@@ -89,15 +89,20 @@ In the panel enable the free certificate (or Let's Encrypt) for each of the thre
   "Email": {
     "Host": "REPLACE", "Port": 587, "User": "REPLACE", "Password": "REPLACE", "From": "REPLACE"
   },
+  "LeadCapture": {
+    "RateLimit": { "Permits": 10, "WindowMinutes": 10 }
+  },
   "Internal": {
     "JobToken": "REPLACE_LONG_RANDOM_STRING_AT_LEAST_32_CHARACTERS"
   }
 }
 ```
 
-Before S3 only `ConnectionStrings` and `Internal` are read. **From the S3 release `Admin:Email` and `Admin:Password` are read too** (section 2.1); leave `Email` out until the mail slice (S6) is deployed. `Admin:Password` must be at least 12 characters; if it is shorter, or `Admin` is missing, the site still starts but nobody can sign in, and the log says so (never with the value). **The connection string, with its password, belongs in this file and nowhere else**: never in `appsettings.json` or `appsettings.Production.json`, which are tracked by git and published (a test fails the build if one appears there). Do not put `Site:LaunchApproved` in this file; launch is a commit (section 5).
+Before S3 only `ConnectionStrings` and `Internal` are read. **From the S3 release `Admin:Email` and `Admin:Password` are read too** (section 2.1); the `Email` block is read from the S6 release (below); leave it out until you have a mailbox to send from, and the site still stores every inquiry. `Admin:Password` must be at least 12 characters; if it is shorter, or `Admin` is missing, the site still starts but nobody can sign in, and the log says so (never with the value). **The connection string, with its password, belongs in this file and nowhere else**: never in `appsettings.json` or `appsettings.Production.json`, which are tracked by git and published (a test fails the build if one appears there). Do not put `Site:LaunchApproved` in this file; launch is a commit (section 5).
 
-The `Email:*` sub-key names above are a guess until the mail slice defines them; match whatever that slice documents. `appsettings.Local.json` is loaded after every other source. Alternative: environment variables with double underscores (`ConnectionStrings__Default`), if the panel offers them (**verify**). Remove `Admin:Password` after the first admin exists. The file is safe from Web Deploy because the profile uses `SkipExtraFilesOnServer`; because it lives in the site folder, also keep a copy in your password manager.
+**Email (S6).** `Email:Host`, `Email:Port` (587, STARTTLS; port 465 implicit TLS is not supported by the built-in client), `Email:User`, `Email:Password` and `Email:From` (a mailbox on a domain with SPF, DKIM and DMARC in place). The values are read on every use, so editing `appsettings.Local.json` takes effect without a redeploy. If any is blank, still says REPLACE, or `From` is not an address, mail is treated as off: inquiries are stored and shown in admin under Inquiries, and no email is queued. `Email:Host` = `log` is for local development only and is ignored in Production. `LeadCapture:RateLimit` is optional (defaults 10 posts per 10 minutes per client address, across the four forms).
+
+**AddLeads is optional at startup (S6).** The site starts and serves every page without the `AddLeads` migration applied; the four forms then do not render and the phone and email show instead, and `/internal/diag` says `lead capture: off (AddLeads pending)`. Import the regenerated `schema.sql` (it is idempotent) and within about 30 seconds the forms appear, with no restart. Smoke test after the import: open `/contact`, send a test inquiry, confirm the thank-you page, find it under Admin, Inquiries, use Send test email on the Inquiries mail page, and delete the test inquiry. `appsettings.Local.json` is loaded after every other source. Alternative: environment variables with double underscores (`ConnectionStrings__Default`), if the panel offers them (**verify**). Remove `Admin:Password` after the first admin exists. The file is safe from Web Deploy because the profile uses `SkipExtraFilesOnServer`; because it lives in the site folder, also keep a copy in your password manager.
 
 ### 1.6 Key folder and media folder
 

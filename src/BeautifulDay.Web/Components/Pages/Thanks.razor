@@ -1,0 +1,53 @@
+@page "/thanks/{Kind}"
+@inject SiteContent Content
+@inject NavigationManager Navigation
+
+@if (found)
+{
+    <PageHead Title="@($"{headline} | {snap.Settings.DisplayName}")" NoIndex="true" />
+    <Hero Headline="@headline" Body="@snap.Block($"thanks.{Kind}.body")">
+        <Actions>
+            <Cta Href="/">Return to the home page</Cta>
+            <Cta Href="/guides" Secondary="true">Read Our Guides</Cta>
+        </Actions>
+    </Hero>
+    @if (agentLine is not null)
+    {
+        <section class="section">
+            <div class="container">
+                <div class="reading"><p>@agentLine</p></div>
+            </div>
+        </section>
+    }
+}
+
+@code {
+    /// <summary>The thank-you slug of a form: contact, valuation, showing or relocation-guide.</summary>
+    [Parameter] public string Kind { get; set; } = "";
+
+    /// <summary>The agent slug the inquiry was addressed to; it is the only value the site ever puts in a URL after a post.</summary>
+    [SupplyParameterFromQuery(Name = "agent")] public string? AgentSlug { get; set; }
+
+    private SiteSnapshot snap = SiteSnapshot.Empty;
+    private bool found;
+    private string headline = "";
+    private string? agentLine;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (LeadForms.ForSlug(Kind) is null)
+        {
+            Navigation.NotFound();
+            return;
+        }
+        snap = await Content.GetAsync();
+        headline = snap.Block("thanks.headline") ?? "Request received";
+        found = true;
+        if (LeadForms.ForSlug(Kind)!.Fields.Any(f => f.Id == LeadForms.AgentFieldId)
+            && !string.IsNullOrWhiteSpace(AgentSlug) && snap.PublicAgent(AgentSlug.Trim()) is { } agent
+            && snap.Block("thanks.agent.body") is { } template)
+        {
+            agentLine = template.Replace("{agent}", agent.Name);
+        }
+    }
+}

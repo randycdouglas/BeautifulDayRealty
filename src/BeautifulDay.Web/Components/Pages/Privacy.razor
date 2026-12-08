@@ -6,11 +6,19 @@
 @if (Found)
 {
     <Breadcrumbs Items="Crumbs" />
-    <Hero Image="HeroImage" Headline="@B("privacy.headline")" Body="@B("privacy.body")" />
+    <Hero Image="HeroImage" Headline="@B("privacy.headline")" />
+    <section class="section">
+        <div class="container">
+            <div class="reading">@((MarkupString)BodyHtml)</div>
+        </div>
+    </section>
 }
 
 @code {
     protected override string PageKey => "privacy";
 
     private static readonly IReadOnlyList<Breadcrumbs.Crumb> Crumbs = [new("Privacy Policy")];
+
+    // The policy is a run of short sections; the page title is the h1, so its section headings are h2 (RichText gives h3 for a heading mark).
+    private string BodyHtml => SafeText.ToHtml(B("privacy.body")).Replace("<h3>", "<h2>").Replace("</h3>", "</h2>");
 }

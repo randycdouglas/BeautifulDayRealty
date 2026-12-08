@@ -106,9 +106,11 @@ public static class StartupChecks
             else
             {
                 var pending = (await db.Database.GetPendingMigrationsAsync()).ToList();
-                if (pending.Count > 0)
+                var failure = PendingFailure(pending);
+                if (failure is not null) failures.Add(failure);
+                else if (pending.Count > 0)
                 {
-                    failures.Add("The database is behind; pending migrations: " + string.Join(", ", pending) + ". Import schema.sql (scripts/make-schema.ps1) in the hosting panel.");
+                    services.GetService<ILoggerFactory>()?.CreateLogger(typeof(StartupChecks)).LogWarning(OptionalMessage);
                 }
             }
         }
@@ -117,6 +119,20 @@ public static class StartupChecks
             failures.Add("The database does not answer (ConnectionStrings:Default).");
         }
         return failures;
+    }
+
+    /// <summary>Migrations the app may start without (S6 L-1): lead capture simply stays off until they are imported.</summary>
+    public static readonly string[] OptionalMigrationSuffixes = [LeadSchema.MigrationSuffix];
+
+    public const string OptionalMessage = "Lead capture is off: migration AddLeads has not been imported. Import schema.sql (scripts/make-schema.ps1) in the hosting panel; forms switch on by themselves afterwards.";
+
+    public static bool IsOptional(string migration) => OptionalMigrationSuffixes.Any(s => migration.EndsWith(s, StringComparison.Ordinal));
+
+    /// <summary>The failure for a list of pending migration names, or null when none is pending or every pending one is optional. The message lists every pending migration.</summary>
+    public static string? PendingFailure(IReadOnlyList<string> pending)
+    {
+        if (pending.All(IsOptional)) return null;
+        return "The database is behind; pending migrations: " + string.Join(", ", pending) + ". Import schema.sql (scripts/make-schema.ps1) in the hosting panel.";
     }
 
     private static List<string> Entries(IConfiguration config, string key) =>

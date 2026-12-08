@@ -1,0 +1,135 @@
+@page "/admin/leads/mail"
+@layout AdminLayout
+@attribute [Authorize(Roles = AdminDefaults.Role)]
+@inherits AdminPageBase
+@using BeautifulDay.Web.Common.Email
+@inject LeadSchema Schema
+@inject MailSettings Mail
+@inject IEmailSender Sender
+
+<PageTitle>Email status | Inquiries | Admin</PageTitle>
+
+<nav aria-label="Breadcrumb" class="admin-crumbs"><a href="/admin/leads">Inquiries</a> / Email status</nav>
+<h1>Email status</h1>
+<ErrorSummary Errors="Errors" />
+
+<section aria-labelledby="server-heading" class="admin-panel">
+    <h2 id="server-heading">Mail server</h2>
+    @if (Mail.IsConfigured)
+    {
+        <p>Mail server: @Mail.Host:@Mail.Port. Messages are sent from @Mail.From.</p>
+    }
+    else
+    {
+        <p>Email is not set up on the server. New inquiries are saved and shown here, but no notification is sent. Add the Email settings to appsettings.Local.json on the server (deployment runbook).</p>
+    }
+</section>
+
+<section aria-labelledby="addresses-heading" class="admin-panel">
+    <h2 id="addresses-heading">Notification addresses</h2>
+    @if (string.IsNullOrWhiteSpace(notify))
+    {
+        <p class="status status--open">No notification address is set. Inquiries are saved here but nobody is emailed. <a href="/admin/settings#LeadNotifyEmails">Enter one in Site settings</a>.</p>
+    }
+    else
+    {
+        <p>@notify. <a href="/admin/settings#LeadNotifyEmails">Change in Site settings</a>.</p>
+    }
+</section>
+
+@if (!ready)
+{
+    <LeadsOffNotice />
+}
+else
+{
+    <section aria-labelledby="queue-heading" class="admin-panel">
+        <h2 id="queue-heading">Queue</h2>
+        <p>@waiting waiting to be sent, @failed that could not be sent.</p>
+        @if (problems.Count > 0)
+        {
+            <div class="table-wrap">
+                <table class="admin-table">
+                    <caption>The last @problems.Count messages with an error</caption>
+                    <thead><tr><th scope="col">Inquiry</th><th scope="col">Purpose</th><th scope="col">Attempts</th><th scope="col">Last error</th></tr></thead>
+                    <tbody>
+                        @foreach (var row in problems)
+                        {
+                            <tr>
+                                <th scope="row"><a href="/admin/leads/@row.LeadId">Inquiry @row.LeadId</a></th>
+                                <td>@row.Purpose</td>
+                                <td>@row.Attempts</td>
+                                <td>@row.LastError</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+
+<section aria-labelledby="test-heading" class="admin-panel">
+    <h2 id="test-heading">Send a test message</h2>
+    <p>Sends one message now. Nothing is stored.</p>
+    @if (testResult is not null)
+    {
+        <p class="@(testOk ? "notice" : "status status--open")" role="status">@testResult</p>
+    }
+    <form method="post" @onsubmit="SendTestAsync" @formname="lead-mail-test" class="admin-form">
+        <AntiforgeryToken />
+        <Field Id="To" Label="Send the test to" Type="email" Value="@testTo" Error="@Err("To")" MaxLength="200" Autocomplete="email" InputMode="email" />
+        <button class="button" type="submit" disabled="@(!Mail.IsConfigured)">Send test message</button>
+        @if (!Mail.IsConfigured)
+        {
+            <span> Email is not set up on the server.</span>
+        }
+    </form>
+</section>
+
+@code {
+    private bool ready;
+    private string notify = "";
+    private string testTo = "";
+    private string? testResult;
+    private bool testOk;
+    private int waiting, failed;
+    private List<OutboxEmail> problems = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var snap = await Content.GetAsync();
+        notify = snap.Settings.LeadNotifyEmails;
+        testTo = SettingsValidator.NotifyAddresses(notify).FirstOrDefault() ?? "";
+        if (Form.ContainsKey("To")) testTo = F("To");
+        ready = await Schema.IsReadyAsync();
+        if (!ready) return;
+        await using var db = await Factory.CreateDbContextAsync();
+        waiting = await db.OutboxEmails.CountAsync(o => o.SentUtc == null && o.FailedUtc == null);
+        failed = await db.OutboxEmails.CountAsync(o => o.FailedUtc != null);
+        problems = await db.OutboxEmails.AsNoTracking().Where(o => o.LastError != "" && o.SentUtc == null).OrderByDescending(o => o.UpdatedUtc).Take(20).ToListAsync();
+    }
+
+    private async Task SendTestAsync()
+    {
+        if (!Mail.IsConfigured) return;
+        var to = F("To");
+        testTo = to;
+        if (to.Length == 0 || !SettingsValidator.IsEmail(to))
+        {
+            Errors["To"] = "Enter an email address in the format name@example.com.";
+            return;
+        }
+        try
+        {
+            await Sender.SendAsync(new EmailMessage([to], "Test message from the Beautiful Day Realty website", "This is a test message from the Beautiful Day Realty website. If you can read it, email is working.\n", null, "test message"), CancellationToken.None);
+            testOk = true;
+            testResult = "Sent.";
+        }
+        catch (Exception ex)
+        {
+            testOk = false;
+            testResult = "Not sent. " + OutboxDrainer.Describe(ex);
+        }
+    }
+}

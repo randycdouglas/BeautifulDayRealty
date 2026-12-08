@@ -182,13 +182,13 @@ public static class LaunchChecklist
         return LiveRoutes.CardPages.All(key => pages.TryGetValue(key, out var page) && Known(page.CardMedia ?? page.HeroMedia));
     }
 
-    public static IReadOnlyList<LaunchGate> Gates(SiteSettings s, IConfiguration config, bool agentApproved = false, bool photographyReady = false)
+    public static IReadOnlyList<LaunchGate> Gates(SiteSettings s, IConfiguration config, bool agentApproved = false, bool photographyReady = false, bool? mailConfigured = null)
     {
         var canonical = (config["Site:CanonicalOrigin"] ?? "").Trim();
         var canonicalOk = SettingsValidator.IsHttpsOrigin(canonical.TrimEnd('/')) && !canonical.Contains("localhost", StringComparison.OrdinalIgnoreCase);
         var hasRedirect = config.GetSection("Site:RedirectHosts").GetChildren().Any(c => !string.IsNullOrWhiteSpace(c.Value));
         var hasAdminHost = config.GetSection("Admin:Hosts").GetChildren().Any(c => !string.IsNullOrWhiteSpace(c.Value));
-        var mailConfigured = !string.IsNullOrWhiteSpace(config["Email:Host"]);
+        var mailReady = mailConfigured ?? Email.MailSettings.Evaluate(config, development: false);
         var searchOk = s.SearchBaseUrl.Length == 0 || SettingsValidator.IsHttpsOrigin(s.SearchBaseUrl);
 
         return
@@ -199,8 +199,8 @@ public static class LaunchChecklist
                 "Enter the wording the Louisiana Real Estate Commission requires, as supplied by the broker.", "/admin/settings#LicenseText"),
             new("G3", "Privacy policy approved", s.PrivacyVersion.Length > 0,
                 "Approve the policy text under Content, then set the privacy version here.", "/admin/settings#PrivacyVersion"),
-            new("G4", "Lead notification address and production mail", s.LeadNotifyEmails.Length > 0 && mailConfigured,
-                s.LeadNotifyEmails.Length == 0 ? "Enter the address that should receive new inquiries." : mailConfigured ? "Mail settings are present. Confirm a test message arrives." : "Mail settings (Email:*) are not in the server configuration, and a test message has not been confirmed.",
+            new("G4", "Lead notification address and production mail", s.LeadNotifyEmails.Length > 0 && mailReady,
+                s.LeadNotifyEmails.Length == 0 ? "Enter the address that should receive new inquiries." : mailReady ? "Mail settings are present. Confirm a test message arrives." : "Mail settings (Email:*) are not in the server configuration, and a test message has not been confirmed.",
                 "/admin/settings#LeadNotifyEmails"),
             new("G5", "Karly's profile approved", agentApproved,
                 "Add Karly's portrait and approve her profile under Team.", "/admin/team"),

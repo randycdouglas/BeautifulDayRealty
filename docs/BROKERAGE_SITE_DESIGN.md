@@ -114,6 +114,8 @@ Removed from the earlier design: `Stat`, `SearchShortcut`, `FeaturedListing`, `D
 
 ## 5. Lead capture
 
+> Implemented in S6; the build design is `S6_LEAD_CAPTURE_DESIGN.md` (storage, outbox email, spam rules, admin) and the deployment keys are in `DEPLOYMENT_RUNBOOK.md` section 1.5.
+
 Fields, required rules and success copy: spec section 8. The forms:
 
 | Form | Route | Kind | Required | Optional |

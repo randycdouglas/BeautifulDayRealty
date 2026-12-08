@@ -8,7 +8,7 @@ public class DefaultSiteTests(Site<SiteFactory> site) : IClassFixture<Site<SiteF
 {
     public static TheoryData<string> PublicRoutes => new()
     {
-        "/", "/does-not-exist", "/buy", "/sell", "/relocate", "/rentals", "/contact", "/home-valuation", "/showing", "/relocation-guide", "/privacy", "/accessibility",
+        "/", "/does-not-exist", "/buy", "/sell", "/relocate", "/rentals", "/contact", "/home-valuation", "/showing", "/relocation-guide", "/thanks/contact", "/privacy", "/accessibility",
     };
 
     /// <summary>S2 acceptance: the 320 px and 200% text checks are repeated on these routes.</summary>

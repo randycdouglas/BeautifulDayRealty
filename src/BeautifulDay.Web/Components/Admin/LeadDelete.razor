@@ -1,0 +1,54 @@
+@page "/admin/leads/{Id:int}/delete"
+@layout AdminLayout
+@attribute [Authorize(Roles = AdminDefaults.Role)]
+@inherits AdminPageBase
+@inject LeadSchema Schema
+
+<PageTitle>Delete inquiry | Inquiries | Admin</PageTitle>
+
+@if (!ready)
+{
+    <h1>Inquiries</h1>
+    <LeadsOffNotice />
+}
+else if (lead is not null)
+{
+    <nav aria-label="Breadcrumb" class="admin-crumbs"><a href="/admin/leads">Inquiries</a> / <a href="/admin/leads/@Id">@(string.IsNullOrWhiteSpace(lead.Name) ? "Inquiry" : lead.Name)</a> / Delete</nav>
+    <h1>Delete this inquiry?</h1>
+    <p>This permanently deletes the inquiry from <strong>@(string.IsNullOrWhiteSpace(lead.Name) ? "(no name)" : lead.Name)</strong>, received @SiteTime.Long(lead.CreatedUtc), and any email still waiting to be sent for it. It cannot be undone.</p>
+    <form method="post" @onsubmit="DeleteAsync" @formname="lead-delete" class="admin-form">
+        <AntiforgeryToken />
+        <div class="actions">
+            <button class="button" type="submit">Delete permanently</button>
+            <a class="button button--secondary" href="/admin/leads/@Id">Keep it</a>
+        </div>
+    </form>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private Lead? lead;
+    private bool ready;
+
+    protected override async Task OnInitializedAsync()
+    {
+        ready = await Schema.IsReadyAsync();
+        if (!ready) return;
+        await using var db = await Factory.CreateDbContextAsync();
+        lead = await db.Leads.AsNoTracking().FirstOrDefaultAsync(l => l.Id == Id);
+        if (lead is null) Nav.NotFound();
+    }
+
+    private async Task DeleteAsync()
+    {
+        await using var db = await Factory.CreateDbContextAsync();
+        var row = await db.Leads.FirstOrDefaultAsync(l => l.Id == Id);
+        if (row is not null)
+        {
+            db.Leads.Remove(row); // its outbox rows cascade
+            await db.SaveChangesAsync();
+        }
+        RedirectSaved("/admin/leads");
+    }
+}
