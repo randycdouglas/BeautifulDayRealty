@@ -1,11 +1,11 @@
 @if (!string.IsNullOrWhiteSpace(Headline) || !string.IsNullOrWhiteSpace(Body))
 {
-    <section class="closing-band section surface-dark">
+    <section class="closing-band section surface-linen">
         <div class="container">
             <div class="closing-band__inner">
             @if (!string.IsNullOrWhiteSpace(Headline))
             {
-                <h2>@Headline</h2>
+                <h2><HeadlineText Text="@Headline" EmphasiseLastLine="true" Inline="true" /></h2>
             }
             @if (!string.IsNullOrWhiteSpace(Body))
             {

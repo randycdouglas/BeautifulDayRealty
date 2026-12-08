@@ -5,11 +5,18 @@
 
 @if (Found)
 {
-    <Hero Image="HeroImage" Eyebrow="@B("home.1.eyebrow")" Headline="@B("home.1.headline")" EmphasiseLastLine="true" Body="@B("home.1.body")">
+    <Hero Size="Hero.HeroSize.Large" Image="HeroImage" Eyebrow="@B("home.1.eyebrow")" Headline="@B("home.1.headline")" EmphasiseLastLine="true" Body="@B("home.1.body")">
         <Actions>
-            @* The search link arrives with S8; until then, and whenever it cannot be built, the primary button goes to /buy (V-8). *@
-            <Cta Href="/buy">Find Your Home</Cta>
-            <Cta Href="/sell" Secondary="true">Let’s Talk About Selling</Cta>
+            @* First button: the configured listing search when there is one; otherwise /buy (V-8). Never an invented address. *@
+            @if (searchHome is not null)
+            {
+                <ExternalLink Href="@searchHome" Destination="property search" Class="button">Explore properties<span aria-hidden="true">&nbsp;↗</span></ExternalLink>
+            }
+            else
+            {
+                <Cta Href="/buy">Explore properties</Cta>
+            }
+            <Cta Href="/our-team" Secondary="true">Meet our team</Cta>
         </Actions>
     </Hero>
 
@@ -17,32 +24,36 @@
 
     @if (tiles.Count > 0)
     {
-        <section class="section section--v1">
+        <section class="section">
             <div class="container">
-                <SectionIntro Headline="@B("home.3.headline")" />
+                <SectionIntro Eyebrow="@B("home.3.eyebrow")" Headline="@B("home.3.headline")" />
                 <TileGrid>
                     @foreach (var tile in tiles)
                     {
-                        <ImageTile Title="@tile.Title" Text="@tile.Text" LinkLabel="@tile.Link" Href="@tile.Href" Media="tile.Image" Ratio="4/5" />
+                        <ImageTile Title="@tile.Title" Text="@tile.Text" LinkLabel="@tile.Link" Href="@tile.Href" Media="tile.Image" Ratio="4/3" />
                     }
                 </TileGrid>
+                @if (rentalsLive && B("home.3.rentals.text") is { } rentalText && B("home.3.rentals.link") is { } rentalLink)
+                {
+                    <p class="rental-line">@rentalText <a href="/rentals">@rentalLink<span aria-hidden="true">&nbsp;→</span></a></p>
+                }
             </div>
         </section>
     }
 
-    @* Section 4 (Meet the broker) and 5 (agent cards) need public agents (BD 3.2 rule 2); sections 6 to 8 need a published community or guide
-       or review, none of which exist yet. A section that is not live appears only as a marked text draft when Content:ShowDrafts is on in Development. *@
+    @* Story and agents need public agents (BD 3.2 rule 2); communities and guides need slices S5 and S7. A section that is not live appears
+       only as a marked text draft when Content:ShowDrafts is on in Development. *@
     @if (Snap.Broker is { } broker && brokerPortrait is not null)
     {
-        <section class="section section--v1 surface-taupe">
+        <section class="section surface-linen story">
             <div class="container">
                 <div class="split-feature">
-                    <img class="split-feature__media@(string.IsNullOrEmpty(brokerPortrait.FocusClass) ? null : " " + brokerPortrait.FocusClass)" src="@brokerPortrait.Src" srcset="@brokerPortrait.SrcSet" sizes="(min-width: 48rem) 45vw, 100vw" width="@brokerPortrait.Width" height="@brokerPortrait.Height" alt="@brokerPortrait.Alt" loading="lazy" />
+                    <img class="split-feature__media@(string.IsNullOrEmpty(brokerPortrait.FocusClass) ? null : " " + brokerPortrait.FocusClass)" src="@brokerPortrait.Src" srcset="@brokerPortrait.SrcSet" sizes="(min-width: 40.6875rem) 50vw, 100vw" width="@brokerPortrait.Width" height="@brokerPortrait.Height" alt="@brokerPortrait.Alt" loading="lazy" />
                     <div>
                         @if (B("home.4.eyebrow") is { } eyebrow4) { <p class="eyebrow">@eyebrow4</p> }
-                        @if (B("home.4.headline") is { } headline4) { <h2>@headline4</h2> }
+                        @if (B("home.4.headline") is { } headline4) { <h2><HeadlineText Text="@headline4" EmphasiseLastLine="true" /></h2> }
                         @if (B("home.4.body") is { } body4) { <RichText Text="@body4" /> }
-                        <div class="actions"><Cta Href="/our-team">Meet Our Team</Cta></div>
+                        <div class="actions"><Cta Href="/our-team" Arrow="true">Get to know us</Cta></div>
                     </div>
                 </div>
             </div>
@@ -50,15 +61,15 @@
     }
     else if (Drafts.Enabled)
     {
-        <ContentSection Draft="true" Intro="true" Surface="taupe" Eyebrow="@B("home.4.eyebrow")" Headline="@B("home.4.headline")" Body="@B("home.4.body")">
-            <Actions><Cta Href="/our-team">Meet Our Team</Cta></Actions>
+        <ContentSection Draft="true" Intro="true" Surface="linen" Eyebrow="@B("home.4.eyebrow")" Headline="@B("home.4.headline")" Body="@B("home.4.body")">
+            <Actions><Cta Href="/our-team" Arrow="true">Get to know us</Cta></Actions>
         </ContentSection>
     }
     @if (Snap.PublicAgents.Count >= 2)
     {
-        <section class="section section--v1">
+        <section class="section">
             <div class="container">
-                <SectionIntro Eyebrow="@B("home.5.eyebrow")" Headline="@B("home.5.headline")" EmphasiseLastLine="true" Body="@B("home.5.body")" />
+                <SectionIntro Eyebrow="@B("home.5.eyebrow")" Headline="@B("home.5.headline")" />
                 <TileGrid>
                     @foreach (var agent in Snap.PublicAgents)
                     {
@@ -70,21 +81,25 @@
     }
     else if (Drafts.Enabled)
     {
-        <ContentSection Draft="true" Intro="true" Eyebrow="@B("home.5.eyebrow")" Headline="@B("home.5.headline")" EmphasiseLastLine="true" Body="@B("home.5.body")" />
+        <ContentSection Draft="true" Intro="true" Eyebrow="@B("home.5.eyebrow")" Headline="@B("home.5.headline")" />
     }
     @if (Drafts.Enabled)
     {
-        <ContentSection Draft="true" Intro="true" Surface="taupe" Headline="@B("home.6.headline")" Body="@B("home.6.body")">
-            <Actions><Cta Href="/communities">Explore Communities</Cta></Actions>
-        </ContentSection>
-        <ContentSection Draft="true" Intro="true" Headline="@B("home.7.headline")" Body="@B("home.7.body")">
-            <Actions><Cta Href="/guides">Read Our Guides</Cta></Actions>
-        </ContentSection>
-        <ContentSection Draft="true" Intro="true" Surface="taupe" Headline="@B("home.8.headline")" />
+        <ContentSection Draft="true" Intro="true" Surface="ink" Eyebrow="@B("home.6.eyebrow")" Headline="@B("home.6.headline")" />
+        <ContentSection Draft="true" Intro="true" Eyebrow="@B("home.7.eyebrow")" Headline="@B("home.7.headline")" />
     }
 
     <ClosingBand Headline="@B("home.9.headline")" Body="@B("home.9.body")">
-        <Actions><Cta Href="/contact">Contact Us</Cta></Actions>
+        <Actions>
+            @if (Snap.Settings.PhoneVerified && !string.IsNullOrWhiteSpace(Snap.Settings.Phone))
+            {
+                <a class="button" href="@Phone.TelHref(Snap.Settings.Phone)">Let’s talk<span aria-hidden="true">&nbsp;→</span></a>
+            }
+            else
+            {
+                <Cta Href="/contact" Arrow="true">Let’s talk</Cta>
+            }
+        </Actions>
     </ClosingBand>
 }
 
@@ -95,10 +110,14 @@
 
     private readonly List<Tile> tiles = [];
     private MediaImage? brokerPortrait;
+    private string? searchHome;
+    private bool rentalsLive;
 
     /// <summary>Buy, Sell, Relocate in that order; a card shows only when its page is live and has a photograph (V-6).</summary>
     protected override async Task OnLoadedAsync()
     {
+        searchHome = SearchLinks.Home(Snap.Settings);
+        rentalsLive = await Routes.IsLiveAsync("rentals");
         brokerPortrait = Snap.Broker?.FeaturePortrait() is { } feature ? MediaImage.From(feature) : null;
         foreach (var (key, href) in new[] { ("buy", "/buy"), ("sell", "/sell"), ("relocate", "/relocate") })
         {

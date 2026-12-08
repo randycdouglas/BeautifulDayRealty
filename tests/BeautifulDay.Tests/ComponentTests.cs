@@ -30,10 +30,10 @@ public class ComponentTests
     }
 
     [Fact]
-    public async Task Hero_with_image_is_split_with_dimensions()
+    public async Task Hero_with_image_is_full_bleed_with_dimensions()
     {
         var html = await RenderAsync<Hero>(new() { ["Headline"] = "Hello", ["ImageSrc"] = "/a.webp", ["ImageWidth"] = 800, ["ImageHeight"] = 600, ["ImageAlt"] = "A porch" });
-        Assert.Contains("hero--split", html);
+        Assert.Contains("hero--photo", html);
         Assert.Contains("width=\"800\"", html);
         Assert.Contains("alt=\"A porch\"", html);
     }
@@ -43,7 +43,7 @@ public class ComponentTests
     {
         Assert.Equal("", (await RenderAsync<ClosingBand>(new())).Trim());
         var html = await RenderAsync<ClosingBand>(new() { ["Headline"] = "H" });
-        Assert.Contains("surface-dark", html);
+        Assert.Contains("surface-linen", html);
         Assert.DoesNotContain("class=\"actions\"", html);
     }
 

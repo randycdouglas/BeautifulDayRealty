@@ -13,7 +13,11 @@ public static class PhotoSeeder
 {
     public const string SetName = "photos-1";
 
-    public sealed record SeedPhoto(string Slot, string File, string Alt, string Credit, string SourceUrl, string License, string AcquiredOn, string RightsNote);
+    /// <summary><c>Set</c> names the seed set (default photos-1); <c>Replaces</c> is the source URL of the photograph this one supersedes in its slot; the focal point is 0 to 100 in steps of 25.</summary>
+    public sealed record SeedPhoto(string Slot, string File, string Alt, string Credit, string SourceUrl, string License, string AcquiredOn, string RightsNote, string? Set = null, string? Replaces = null, int FocusX = 50, int FocusY = 50)
+    {
+        public string SetId => string.IsNullOrWhiteSpace(Set) ? SetName : Set;
+    }
     public sealed record SeedPhotos(List<SeedPhoto> Photos);
 
     /// <summary>The page and column each slot fills: H1 is the home hero, S1 to S3 are the card photographs of Buy, Sell and Relocate.</summary>
@@ -45,7 +49,6 @@ public static class PhotoSeeder
         var env = services.GetRequiredService<IHostEnvironment>();
 
         await using var db = await factory.CreateDbContextAsync();
-        if (await db.SeedSets.AnyAsync(s => s.Name == SetName)) return;
         if (store.Folder is null)
         {
             logger?.LogWarning("Photo seed skipped: {Key} is not set, so there is nowhere to write the photographs.", SitePaths.MediaPathKey);
@@ -53,37 +56,49 @@ public static class PhotoSeeder
         }
 
         var folder = PhotoFolder(env.ContentRootPath);
-        foreach (var photo in Load().Photos)
+        var all = Load().Photos;
+        foreach (var setId in all.Select(p => p.SetId).Distinct().Order().ToList())
+        {
+            if (await db.SeedSets.AnyAsync(s => s.Name == setId)) continue;
+            if (!await SeedSetAsync(db, library, logger, folder, setId, all.Where(p => p.SetId == setId).ToList())) return;
+        }
+        services.GetRequiredService<SiteContent>().Invalidate();
+    }
+
+    private static async Task<bool> SeedSetAsync(SiteDbContext db, MediaLibrary library, ILogger? logger, string folder, string setId, List<SeedPhoto> photos)
+    {
+        foreach (var photo in photos)
         {
             var path = Path.Combine(folder, photo.File);
             if (!File.Exists(path))
             {
                 logger?.LogWarning("Photo seed incomplete: {File} is missing from {Folder}; it will be tried again at the next start.", photo.File, folder);
-                return;
+                return false;
             }
 
             var media = await db.Media.FirstOrDefaultAsync(m => m.SourceUrl == photo.SourceUrl);
             if (media is null)
             {
                 var provenance = new MediaProvenance(MediaSource.Stock, photo.Credit, photo.SourceUrl, photo.License, DateOnly.Parse(photo.AcquiredOn, System.Globalization.CultureInfo.InvariantCulture), photo.RightsNote);
-                var (added, error) = await library.AddAsync(await File.ReadAllBytesAsync(path), photo.Alt, false, provenance);
+                var (added, error) = await library.AddAsync(await File.ReadAllBytesAsync(path), photo.Alt, false, provenance, focusX: photo.FocusX, focusY: photo.FocusY);
                 if (added is null)
                 {
                     logger?.LogWarning("Photo seed incomplete: {File} could not be added ({Error}); it will be tried again at the next start.", photo.File, error);
-                    return;
+                    return false;
                 }
                 media = await db.Media.FirstAsync(m => m.Id == added.Id);
             }
 
             var (pageKey, hero) = SlotTarget(photo.Slot);
-            var page = await db.SitePages.FirstOrDefaultAsync(p => p.Key == pageKey);
+            var page = await db.SitePages.Include(p => p.HeroMedia).FirstOrDefaultAsync(p => p.Key == pageKey);
             if (page is null) continue;
-            if (hero && page.HeroMediaId is null) page.HeroMediaId = media.Id;
+            var replaceable = photo.Replaces is not null && page.HeroMedia?.SourceUrl == photo.Replaces;
+            if (hero && (page.HeroMediaId is null || replaceable)) page.HeroMediaId = media.Id;
             else if (!hero && page.CardMediaId is null) page.CardMediaId = media.Id;
             await db.SaveChangesAsync();
         }
 
-        db.SeedSets.Add(new SeedSet { Name = SetName, AppliedUtc = DateTime.UtcNow });
+        db.SeedSets.Add(new SeedSet { Name = setId, AppliedUtc = DateTime.UtcNow });
         try
         {
             await db.SaveChangesAsync();
@@ -92,6 +107,6 @@ public static class PhotoSeeder
         {
             logger?.LogWarning("Photo seed marker skipped: another instance recorded it first.");
         }
-        services.GetRequiredService<SiteContent>().Invalidate();
+        return true;
     }
 }

@@ -95,7 +95,7 @@ public class DefaultSiteTests(Site<SiteFactory> site) : IClassFixture<Site<SiteF
     {
         var page = await site.OpenAsync("/");
         await page.EvaluateAsync("document.fonts.ready");
-        var heading = await page.EvaluateAsync<bool>("document.fonts.check('600 32px \"Cormorant Garamond\"')");
+        var heading = await page.EvaluateAsync<bool>("document.fonts.check('500 32px \"Cormorant Garamond\"')");
         var body = await page.EvaluateAsync<bool>("document.fonts.check('400 18px \"DM Sans\"')");
         Assert.True(heading && body);
         await page.ScreenshotAsync(new() { Path = Shot("home-1280.png"), FullPage = true });
@@ -140,7 +140,10 @@ public class NavigationMenuTests(Site<AllLiveSiteFactory> site) : IClassFixture<
     {
         var page = await site.OpenAsync("/", 1280);
         Assert.False(await page.Locator("header summary").IsVisibleAsync());
-        Assert.True(await page.Locator("header .site-nav__link", new() { HasText = "Explore" }).IsVisibleAsync());
+        Assert.True(await page.Locator("header .site-nav__desktop .site-nav__link", new() { HasText = "Explore" }).IsVisibleAsync());
+        var tablet = await site.OpenAsync("/", 768, 1024);
+        Assert.False(await tablet.Locator("header summary").IsVisibleAsync());
+        Assert.True(await tablet.Locator("header .site-nav__desktop").IsVisibleAsync());
         await page.Locator("header").ScreenshotAsync(new() { Path = DefaultSiteTests.Shot("nav-1280.png") });
     }
 
@@ -148,19 +151,18 @@ public class NavigationMenuTests(Site<AllLiveSiteFactory> site) : IClassFixture<
     public async Task Mobile_menu_opens_and_closes_with_the_keyboard()
     {
         var page = await site.OpenAsync("/", 375);
-        Assert.False(await page.Locator("header .site-nav__link").First.IsVisibleAsync());
+        Assert.False(await page.Locator("header .site-nav__panel .site-nav__link").First.IsVisibleAsync());
         await page.Keyboard.PressAsync("Tab"); // skip link
         await page.Keyboard.PressAsync("Tab"); // home link
-        await page.Keyboard.PressAsync("Tab"); // Contact button (V1.2: beside the menu control)
         await page.Keyboard.PressAsync("Tab"); // menu summary
         Assert.True(await page.Locator("summary").EvaluateAsync<bool>("e => e === document.activeElement"));
         await page.Keyboard.PressAsync("Enter");
         Assert.True(await page.Locator("details.site-nav-menu").EvaluateAsync<bool>("e => e.open"));
-        Assert.True(await page.Locator("header .site-nav__link").First.IsVisibleAsync());
+        Assert.True(await page.Locator("header .site-nav__panel .site-nav__link").First.IsVisibleAsync());
         await page.ScreenshotAsync(new() { Path = DefaultSiteTests.Shot("menu-open-375.png") });
         await page.Keyboard.PressAsync("Tab");
-        Assert.True(await page.Locator("header .site-nav__link").First.EvaluateAsync<bool>("e => e === document.activeElement"));
-        Assert.Equal("3px", await page.Locator("header .site-nav__link").First.EvaluateAsync<string>("e => getComputedStyle(e).outlineWidth"));
+        Assert.True(await page.Locator("header .site-nav__panel .site-nav__link").First.EvaluateAsync<bool>("e => e === document.activeElement"));
+        Assert.Equal("3px", await page.Locator("header .site-nav__panel .site-nav__link").First.EvaluateAsync<string>("e => getComputedStyle(e).outlineWidth"));
         await page.Keyboard.PressAsync("Shift+Tab");
         await page.Keyboard.PressAsync("Space");
         Assert.False(await page.Locator("details.site-nav-menu").EvaluateAsync<bool>("e => e.open"));
@@ -171,9 +173,9 @@ public class NavigationMenuTests(Site<AllLiveSiteFactory> site) : IClassFixture<
     {
         var page = await site.OpenAsync("/", 375, javaScript: false);
         await page.Locator("summary").ClickAsync();
-        Assert.True(await page.Locator("header .site-nav__link").First.IsVisibleAsync());
+        Assert.True(await page.Locator("header .site-nav__panel .site-nav__link").First.IsVisibleAsync());
         await page.Locator("summary").ClickAsync();
-        Assert.False(await page.Locator("header .site-nav__link").First.IsVisibleAsync());
+        Assert.False(await page.Locator("header .site-nav__panel .site-nav__link").First.IsVisibleAsync());
     }
 }
 

@@ -1,18 +1,16 @@
-@* Split hero (full-bleed, text panel then photograph) when an image is supplied, text-only otherwise. Never a placeholder image. *@
+@* Full-bleed photographic hero when an image is supplied (Large: the home hero; otherwise a compact page intro); a text intro otherwise. Never a placeholder image. *@
 @if (HasImage)
 {
-    <section class="hero hero--split">
+    <section class="hero hero--photo @(Size == HeroSize.Large ? "hero--home" : "hero--page")">
+        <img class="hero-image@(string.IsNullOrEmpty(focusClass) ? null : " " + focusClass)" src="@src" srcset="@srcSet" sizes="@sizes" width="@width" height="@height" alt="@alt" loading="eager" fetchpriority="high" />
         <div class="hero__text">
             @HeroText
-        </div>
-        <div class="hero__photo">
-            <img class="hero-image@(string.IsNullOrEmpty(focusClass) ? null : " " + focusClass)" src="@src" srcset="@srcSet" sizes="@sizes" width="@width" height="@height" alt="@alt" loading="eager" fetchpriority="high" />
         </div>
     </section>
 }
 else
 {
-    <section class="hero section hero--text">
+    <section class="hero hero--text">
         <div class="container">
             <div class="hero__text reading">
                 @HeroText
@@ -22,6 +20,8 @@ else
 }
 
 @code {
+    public enum HeroSize { Normal, Large }
+
     private RenderFragment HeroText => @<text>
         @if (!string.IsNullOrWhiteSpace(Eyebrow))
         {
@@ -41,13 +41,14 @@ else
         }
     </text>;
 
-
-    /// <summary>The hero photograph chosen in admin for this page (<see cref="LivePageBase.HeroImage"/>). Without one, the hero is text only.</summary>
+    /// <summary>The hero photograph chosen in admin for this page (<see cref="LivePageBase.HeroImage"/>). Without one, the hero is a text intro.</summary>
     [Parameter] public MediaImage? Image { get; set; }
+    /// <summary>Large is the home hero (650 px tall, big headline); Normal a compact intro.</summary>
+    [Parameter] public HeroSize Size { get; set; } = HeroSize.Normal;
     [Parameter] public string? Eyebrow { get; set; }
     [Parameter] public string? Headline { get; set; }
     [Parameter] public string? Body { get; set; }
-    /// <summary>Set the last line of the headline in the italic face (V1.3).</summary>
+    /// <summary>Set the last line of the headline in the italic face.</summary>
     [Parameter] public bool EmphasiseLastLine { get; set; }
     [Parameter] public RenderFragment? Actions { get; set; }
     [Parameter] public string? ImageSrc { get; set; }
@@ -70,7 +71,7 @@ else
         src = ImageSrc; srcSet = ImageSrcSet; sizes = ImageSizes; width = ImageWidth; height = ImageHeight; alt = ImageAlt ?? "";
         if (Image is not null && string.IsNullOrWhiteSpace(src))
         {
-            (src, srcSet, sizes, width, height, alt) = (Image.Src, Image.SrcSet, MediaImage.HeroSizes, Image.Width, Image.Height, Image.Alt);
+            (src, srcSet, sizes, width, height, alt) = (Image.Src, Image.SrcSet, MediaImage.HeroSizesFor(Image.Width, Image.Height), Image.Width, Image.Height, Image.Alt);
         }
     }
 }

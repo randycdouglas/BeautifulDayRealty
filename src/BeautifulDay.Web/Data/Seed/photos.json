@@ -2,6 +2,20 @@
   "photos": [
     {
       "slot": "H1",
+      "file": "H1-home-hero-oaks.jpg",
+      "set": "photos-2",
+      "replaces": "https://www.pexels.com/photo/white-house-with-wooden-door-and-plants-on-frontage-8109514/",
+      "focusX": 50,
+      "focusY": 100,
+      "alt": "White two-storey house with wraparound porches among live oaks draped in Spanish moss",
+      "credit": "Connor Scott McManus (Pexels user name connorscottmcmanus)",
+      "sourceUrl": "https://www.pexels.com/photo/white-wooden-house-near-green-trees-under-blue-sky-13745242/",
+      "license": "Pexels License",
+      "acquiredOn": "2026-12-08",
+      "rightsNote": "PROVISIONAL, pending owner approval. Free stock under the Pexels License; no model or property release. Location not stated by the source. Exterior of a private home, no people, house number or sign visible. Not a listing or a client's home."
+    },
+    {
+      "slot": "H1",
       "file": "H1-home-hero-porch.jpg",
       "alt": "White porch-front home with vine-covered columns, two porch swings and a carved wooden door above a green lawn",
       "credit": "Courtney Sargent",

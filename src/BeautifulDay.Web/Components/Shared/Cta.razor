@@ -2,12 +2,14 @@
 @inject ILiveRoutes Routes
 @if (live)
 {
-    <a class="@(Secondary ? "button button--secondary" : "button")" href="@Href">@ChildContent</a>
+    <a class="@(Secondary ? "button button--secondary" : "button")" href="@Href">@ChildContent@if (Arrow) { <span aria-hidden="true">&nbsp;→</span> }</a>
 }
 
 @code {
     [Parameter, EditorRequired] public string Href { get; set; } = "";
     [Parameter] public bool Secondary { get; set; }
+    /// <summary>Append a decorative arrow.</summary>
+    [Parameter] public bool Arrow { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     private bool live;

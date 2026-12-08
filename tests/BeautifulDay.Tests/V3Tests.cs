@@ -13,19 +13,19 @@ public class V1HomeTests(SiteFactory factory) : IClassFixture<SiteFactory>
     private static string Norm(string s) => Regex.Replace(s, @"\s+", " ").Trim();
 
     [Fact]
-    public async Task Home_hero_has_the_eyebrow_three_line_headline_photograph_and_two_buttons()
+    public async Task Home_hero_has_the_eyebrow_two_line_headline_full_bleed_photograph_and_two_buttons()
     {
         var doc = await factory.GetDocAsync("/");
         var h1 = Assert.Single(doc.QuerySelectorAll("h1"));
         Assert.Equal("Every beautiful day begins with home.", Norm(h1.TextContent));
         var lines = h1.QuerySelectorAll("span");
-        Assert.Equal(3, lines.Length);
+        Assert.Equal(2, lines.Length);
         Assert.Equal("em", lines[^1].ParentElement!.LocalName);
-        Assert.Equal("with home.", lines[^1].TextContent.Trim());
+        Assert.Equal("begins with home.", lines[^1].TextContent.Trim());
         Assert.Equal("Rooted in South Louisiana", doc.QuerySelector(".hero .eyebrow")!.TextContent.Trim());
-        Assert.Equal("Local knowledge. Personal guidance. A real estate experience centered around you.", doc.QuerySelector(".hero__lede")!.TextContent.Trim());
+        Assert.Equal("Local expertise. Genuine connections. A place to call your own.", doc.QuerySelector(".hero__lede")!.TextContent.Trim());
 
-        var hero = Assert.Single(doc.QuerySelectorAll("section.hero--split"));
+        var hero = Assert.Single(doc.QuerySelectorAll("section.hero--photo.hero--home"));
         var img = Assert.Single(hero.QuerySelectorAll("img"));
         Assert.False(string.IsNullOrWhiteSpace(img.GetAttribute("alt")));
         Assert.False(string.IsNullOrWhiteSpace(img.GetAttribute("width")));
@@ -33,12 +33,11 @@ public class V1HomeTests(SiteFactory factory) : IClassFixture<SiteFactory>
         Assert.Contains("w", img.GetAttribute("srcset"));
         Assert.Equal("eager", img.GetAttribute("loading"));
         Assert.Equal("high", img.GetAttribute("fetchpriority"));
-        Assert.Equal("(min-width: 48rem) 54vw, 100vw", img.GetAttribute("sizes"));
+        Assert.StartsWith("max(100vw,", img.GetAttribute("sizes"));
 
         var buttons = hero.QuerySelectorAll(".actions a").Select(a => $"{a.TextContent.Trim()}>{a.GetAttribute("href")}").ToArray();
-        Assert.Equal(new[] { "Find Your Home>/buy", "Let’s Talk About Selling>/sell" }, buttons);
+        Assert.Equal(new[] { "Explore properties>/buy" }, buttons); // no search address configured; no agent public yet, so no team link
         Assert.DoesNotContain("button--secondary", hero.QuerySelectorAll(".actions a")[0].ClassName);
-        Assert.Contains("button--secondary", hero.QuerySelectorAll(".actions a")[1].ClassName);
     }
 
     [Fact]
@@ -48,27 +47,32 @@ public class V1HomeTests(SiteFactory factory) : IClassFixture<SiteFactory>
         var strip = doc.QuerySelector(".trust-strip")!;
         Assert.Equal("Locally Owned · Personal Service · South Louisiana Expertise", strip.TextContent.Trim());
         Assert.Equal("p", strip.FirstElementChild!.LocalName);
-        Assert.Equal("hero--split", strip.PreviousElementSibling!.ClassList.Contains("hero--split") ? "hero--split" : strip.PreviousElementSibling.ClassName);
+        Assert.True(strip.PreviousElementSibling!.ClassList.Contains("hero--photo"));
 
         var tiles = doc.QuerySelectorAll("main .tile");
         Assert.Equal(3, tiles.Length);
         var expected = new[]
         {
-            ("Buying a Home", "Explore Buying", "/buy"),
-            ("Selling Your Home", "Explore Selling", "/sell"),
-            ("Relocating Here", "Explore Relocation", "/relocate"),
+            ("Buying a home", "Explore buying →", "/buy"),
+            ("Selling your home", "Explore selling →", "/sell"),
+            ("Relocating here", "Explore relocation →", "/relocate"),
         };
         for (var i = 0; i < 3; i++)
         {
             Assert.Equal(expected[i].Item1, tiles[i].QuerySelector("h3")!.TextContent.Trim());
             var link = Assert.Single(tiles[i].QuerySelectorAll("a"));
-            Assert.Equal(expected[i].Item2, link.TextContent.Trim());
+            Assert.Equal(expected[i].Item2, Norm(link.TextContent));
+            Assert.Equal("tile__link", link.ClassName);
             Assert.Equal(expected[i].Item3, link.GetAttribute("href"));
             var img = Assert.Single(tiles[i].QuerySelectorAll("img"));
             Assert.False(string.IsNullOrWhiteSpace(img.GetAttribute("alt")));
             Assert.Equal("lazy", img.GetAttribute("loading"));
         }
-        Assert.Equal("Your next chapter starts here.", doc.QuerySelector("main .section-intro h2")!.TextContent.Trim());
+        Assert.Equal("A place to call your own.", Norm(doc.QuerySelector("main .section-intro h2")!.TextContent));
+        Assert.Equal("Your next chapter", doc.QuerySelector("main .section-intro .eyebrow")!.TextContent.Trim());
+        var rental = doc.QuerySelector("main .rental-line")!;
+        Assert.Equal("Planning a shorter stay? Explore short-term rentals →", Norm(rental.TextContent));
+        Assert.Equal("/rentals", rental.QuerySelector("a")!.GetAttribute("href"));
     }
 
     [Fact]
@@ -77,7 +81,7 @@ public class V1HomeTests(SiteFactory factory) : IClassFixture<SiteFactory>
         foreach (var route in Spec.Routes)
         {
             var doc = await factory.GetDocAsync(route);
-            Assert.All(doc.QuerySelectorAll(".tile, .hero--split"), e => Assert.NotEmpty(e.QuerySelectorAll("img")));
+            Assert.All(doc.QuerySelectorAll(".tile, .hero--photo"), e => Assert.NotEmpty(e.QuerySelectorAll("img")));
             var html = doc.DocumentElement.OuterHtml;
             Assert.DoesNotContain("Approved photography required", html);
             Assert.DoesNotContain("Visual reference only", html);
@@ -96,7 +100,7 @@ public class V1HomeTests(SiteFactory factory) : IClassFixture<SiteFactory>
     {
         var doc = await factory.GetDocAsync("/");
         string[] Links(string label) => doc.QuerySelectorAll($"footer nav[aria-label={label}] a").Select(a => a.TextContent.Trim()).ToArray();
-        Assert.Equal(new[] { "Buy", "Sell", "Relocate", "Rentals" }, Links("Services"));
+        Assert.Equal(new[] { "Buy", "Sell", "Relocate", "Rentals" }, Links("Services")); // the footer keeps Relocate and Rentals
         Assert.Equal(new[] { "Contact" }, Links("Company")); // Our Team, Communities and Guides are not live yet
         Assert.Equal(new[] { "Privacy Policy", "Accessibility" }, Links("Legal"));
         var outside = doc.QuerySelectorAll("footer a").Where(a => a.GetAttribute("href") is "/privacy" or "/accessibility" && a.Closest("nav[aria-label=Legal]") is null);
@@ -104,21 +108,36 @@ public class V1HomeTests(SiteFactory factory) : IClassFixture<SiteFactory>
     }
 
     [Fact]
-    public async Task Header_has_no_guides_or_search_homes_and_the_contact_button_is_the_last_list_item()
+    public async Task Header_has_no_guides_relocate_or_rentals_and_lets_talk_ends_each_list()
     {
         var doc = await factory.GetDocAsync("/");
         var header = doc.QuerySelector("header")!.TextContent;
         Assert.DoesNotContain("Guides", header);
-        Assert.DoesNotContain("Search Homes", header);
-        Assert.Equal(new[] { "Buy", "Sell", "Relocate", "Rentals" }, doc.QuerySelectorAll("header .site-nav__link").Select(a => a.TextContent.Trim()).ToArray());
-        Assert.Equal(2, doc.QuerySelectorAll("header a.button[href='/contact']").Length); // compact (below 64rem) and list (from 64rem)
+        Assert.DoesNotContain("Relocate", header);
+        Assert.DoesNotContain("Rentals", header);
+        Assert.Equal(new[] { "Buy", "Sell", "Buy", "Sell" }, doc.QuerySelectorAll("header .site-nav__link").Select(a => a.TextContent.Trim()).ToArray()); // desktop list, then the menu panel
+        Assert.Equal(2, doc.QuerySelectorAll("header a.button[href='/contact']").Length);
+        Assert.All(doc.QuerySelectorAll("header ul"), ul => Assert.Equal("Let’s talk", ul.QuerySelector("li:last-child a")!.TextContent.Trim()));
     }
 
     [Fact]
-    public async Task Closing_band_uses_the_centred_wrapper()
+    public async Task Closing_band_is_linen_with_the_centred_wrapper_and_lets_talk_goes_to_contact_without_a_verified_phone()
     {
         var doc = await factory.GetDocAsync("/");
-        Assert.NotNull(doc.QuerySelector(".closing-band .closing-band__inner h2"));
+        var band = doc.QuerySelector("section.closing-band.surface-linen")!;
+        Assert.NotNull(band.QuerySelector(".closing-band__inner h2 em"));
+        Assert.Equal("Your next chapter starts here.", Norm(band.QuerySelector("h2")!.TextContent));
+        var link = band.QuerySelector(".actions a")!;
+        Assert.Equal("Let’s talk →", Norm(link.TextContent));
+        Assert.Equal("/contact", link.GetAttribute("href"));
+    }
+
+    [Fact]
+    public async Task Home_section_order_is_hero_trust_services_and_closing_when_no_agent_is_public()
+    {
+        var doc = await factory.GetDocAsync("/");
+        var order = doc.QuerySelectorAll("main > *").Select(e => e.ClassList.Contains("hero") ? "hero" : e.ClassList.Contains("trust-strip") ? "trust" : e.ClassList.Contains("closing-band") ? "closing" : "section").ToArray();
+        Assert.Equal(new[] { "hero", "trust", "section", "closing" }, order);
     }
 }
 
@@ -139,7 +158,7 @@ public class V1MissingPhotoTests(SiteFactory factory) : IClassFixture<SiteFactor
         {
             var doc = await factory.GetDocAsync("/");
             Assert.NotNull(doc.QuerySelector("section.hero--text"));
-            Assert.Empty(doc.QuerySelectorAll("section.hero--split"));
+            Assert.Empty(doc.QuerySelectorAll("section.hero--photo"));
             Assert.False(await PhotographyReadyAsync());
         }
         finally
@@ -156,7 +175,7 @@ public class V1MissingPhotoTests(SiteFactory factory) : IClassFixture<SiteFactor
         try
         {
             var doc = await factory.GetDocAsync("/");
-            Assert.Equal(new[] { "Buying a Home", "Relocating Here" }, doc.QuerySelectorAll("main .tile h3").Select(h => h.TextContent.Trim()).ToArray());
+            Assert.Equal(new[] { "Buying a home", "Relocating here" }, doc.QuerySelectorAll("main .tile h3").Select(h => h.TextContent.Trim()).ToArray());
             Assert.False(await PhotographyReadyAsync());
         }
         finally
@@ -233,7 +252,7 @@ public class V1HeaderRuleTests
     [Fact]
     public async Task Explore_is_left_out_when_neither_is_live_and_items_keep_their_order()
     {
-        Assert.Equal(new[] { "Buy>/buy", "Sell>/sell", "Relocate>/relocate", "Rentals>/rentals" }, await Header("rentals", "relocate", "sell", "buy"));
+        Assert.Equal(new[] { "Buy>/buy", "Sell>/sell" }, await Header("rentals", "relocate", "sell", "buy"));
     }
 }
 
@@ -262,12 +281,13 @@ public sealed class V1SeedTests : IDisposable
         await using var again = database.Open();
         await Seeder.SeedAsync(again, "", old, updates: Updates());
         var blocks = await again.ContentBlocks.AsNoTracking().ToDictionaryAsync(b => b.Key, b => b.Text);
-        Assert.Equal("Every beautiful\nday begins\nwith home.", blocks["home.1.headline"]);
-        Assert.Equal("Local knowledge. Personal guidance. A real estate experience centered around you.", blocks["home.1.body"]);
+        Assert.Equal("Every beautiful day\nbegins with home.", blocks["home.1.headline"]); // content-2, then content-4
+        Assert.Equal("Local expertise. Genuine connections. A place to call your own.", blocks["home.1.body"]);
         Assert.DoesNotContain("home.2.headline", blocks.Keys);
         Assert.DoesNotContain("home.2.body", blocks.Keys);
         Assert.DoesNotContain("home.3.body", blocks.Keys);
         Assert.Contains(await again.SeedSets.AsNoTracking().ToListAsync(), s => s.Name == "content-2");
+        Assert.Contains(await again.SeedSets.AsNoTracking().ToListAsync(), s => s.Name == "content-4");
     }
 
     [Fact]
@@ -307,7 +327,7 @@ public class V1PhotoTests(SiteFactory factory) : IClassFixture<SiteFactory>
         var entries = PhotoSeeder.Load().Photos;
         var ledger = File.ReadAllText(RepoRoot.Combine("docs", "PHOTO_CREDITS.md"));
         var files = Directory.GetFiles(PhotoDir, "*.jpg").Select(Path.GetFileName).ToList();
-        Assert.Equal(4, files.Count);
+        Assert.Equal(entries.Count, files.Count);
         foreach (var file in files)
         {
             var entry = Assert.Single(entries, e => e.File == file);
@@ -319,7 +339,7 @@ public class V1PhotoTests(SiteFactory factory) : IClassFixture<SiteFactory>
             Assert.Contains(file!, ledger);
             Assert.Contains(entry.SourceUrl, ledger);
         }
-        Assert.Equal(new[] { "H1", "S1", "S2", "S3" }, entries.Select(e => e.Slot).Order().ToArray());
+        Assert.Equal(new[] { "H1", "H1", "S1", "S2", "S3" }, entries.Select(e => e.Slot).Order().ToArray()); // two H1 files: the retired porch photograph and its V3 replacement (photos-2)
     }
 
     [Fact]
@@ -344,7 +364,7 @@ public class V1PhotoTests(SiteFactory factory) : IClassFixture<SiteFactory>
         await using (var db = await factoryDb.CreateDbContextAsync())
         {
             count = await db.Media.CountAsync();
-            Assert.Equal(4, count);
+            Assert.Equal(PhotoSeeder.Load().Photos.Count, count);
             Assert.All(await db.Media.ToListAsync(), m =>
             {
                 Assert.Equal(MediaSource.Stock, m.Source);

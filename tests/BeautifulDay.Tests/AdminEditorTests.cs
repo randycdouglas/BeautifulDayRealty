@@ -327,7 +327,7 @@ public class AdminMediaTests(SiteFactory factory) : IClassFixture<SiteFactory>
         Assert.Equal(HttpStatusCode.Redirect, set.StatusCode);
 
         var split = await factory.GetDocAsync("/buy");
-        Assert.NotNull(split.QuerySelector(".hero--split"));
+        Assert.NotNull(split.QuerySelector(".hero--photo"));
         Assert.Null(split.QuerySelector(".hero--text"));
         var img = split.QuerySelector("img.hero-image")!;
         Assert.Equal("A bright kitchen with a window over the sink.", img.GetAttribute("alt"));

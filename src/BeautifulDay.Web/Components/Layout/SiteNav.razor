@@ -1,34 +1,41 @@
 @inject ILiveRoutes Routes
 @inject NavigationManager Navigation
 
-@if (items.Count > 0 || ShowContact)
+@if (items.Count > 0 || contactLive)
 {
-    <details class="site-nav-menu">
-        <summary>Menu</summary>
-        <nav class="site-nav" aria-label="Primary">
-            <ul class="site-nav__list">
-                @foreach (var item in items)
-                {
-                    <li>
-                        <a class="site-nav__link" href="@item.Href" aria-current="@(IsCurrent(item) ? "page" : null)">@item.Label</a>
-                    </li>
-                }
-                @if (ShowContact)
-                {
-                    <li class="site-nav__cta"><a class="button" href="/contact">Contact</a></li>
-                }
+    <nav class="site-nav" aria-label="Primary">
+        <ul class="site-nav__list site-nav__desktop">
+            @Items
+        </ul>
+        <details class="site-nav-menu">
+            <summary>Menu</summary>
+            <ul class="site-nav__list site-nav__panel">
+                @Items
             </ul>
-        </nav>
-    </details>
+        </details>
+    </nav>
 }
 
 @code {
-    /// <summary>Render the Contact button as the last list item (shown from 64rem; below it the header carries its own copy).</summary>
-    [Parameter] public bool ShowContact { get; set; }
-
     private List<NavItem> items = [];
+    private bool contactLive;
 
-    protected override async Task OnInitializedAsync() => items = await SiteNavItems.HeaderAsync(Routes);
+    private RenderFragment Items => @<text>
+        @foreach (var item in items)
+        {
+            <li><a class="site-nav__link" href="@item.Href" aria-current="@(IsCurrent(item) ? "page" : null)">@item.Label</a></li>
+        }
+        @if (contactLive)
+        {
+            <li><a class="button button--secondary" href="/contact">Let’s talk</a></li>
+        }
+    </text>;
+
+    protected override async Task OnInitializedAsync()
+    {
+        items = await SiteNavItems.HeaderAsync(Routes);
+        contactLive = await Routes.IsLiveAsync("contact");
+    }
 
     private bool IsCurrent(NavItem item)
     {

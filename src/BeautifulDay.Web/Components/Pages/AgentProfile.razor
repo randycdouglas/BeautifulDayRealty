@@ -15,12 +15,12 @@
         @((MarkupString)("<script type=\"application/ld+json\">" + jsonLd + "</script>"))
     }
 
-    <section class="section section--v1">
+    <section class="section">
         <div class="container">
-            <div class="split-feature">
+            <div class="split-feature split-feature--portrait">
                 @if (portrait is not null)
                 {
-                    <img class="split-feature__media@(string.IsNullOrEmpty(portrait.FocusClass) ? null : " " + portrait.FocusClass)" src="@portrait.Src" srcset="@portrait.SrcSet" sizes="(min-width: 48rem) 45vw, 100vw" width="@portrait.Width" height="@portrait.Height" alt="@portrait.Alt" loading="eager" fetchpriority="high" />
+                    <img class="split-feature__media@(string.IsNullOrEmpty(portrait.FocusClass) ? null : " " + portrait.FocusClass)" src="@portrait.Src" srcset="@portrait.SrcSet" sizes="(min-width: 40.6875rem) 45vw, 100vw" width="@portrait.Width" height="@portrait.Height" alt="@portrait.Alt" loading="eager" fetchpriority="high" />
                 }
                 <div>
                     <h1>@agent.Name</h1>
@@ -47,7 +47,7 @@
 
     @if (agent.GetAreas().Count > 0)
     {
-        <section class="section section--v1 surface-taupe">
+        <section class="section surface-linen">
             <div class="container">
                 @if (Snap.Block("agent.2.headline") is { } areasHeading)
                 {

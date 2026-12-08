@@ -545,3 +545,9 @@ Acceptance:
 
 - With the switch off there is no newsletter form anywhere and a direct post is rejected.
 - An address is exportable only after confirmation; unsubscribe works without sign-in and is immediate; consent time and privacy version are stored.
+
+## V3 amendments (2026-12-08)
+
+- **S5 Communities**: home section 6 is the ink band with three 4:3 tiles: published Houma and Thibodaux, plus a region tile "Bayou living" linking to `/communities`. Replaces the four-tile grid. A tile needs a photograph its source locates in that place (slots C1, C3, C0). "Explore" appears in the header with the first published community.
+- **S7 Guides**: home section 7 is up to three text links with a top rule (`ul.tile-grid.link-rule-list`), no photographs; guide photographs G1 to G6 are not needed for the home page.
+- **S8 Search**: `SearchLinks.Home` is replaced by the contract builder; the hero's first button keeps its label "Explore properties".

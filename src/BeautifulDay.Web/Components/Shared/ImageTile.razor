@@ -1,7 +1,7 @@
-@* An image-first tile: photograph, heading, text and one link (V1.5). The photograph is not a second link. Never rendered without a photograph (V-6). *@
+@* An image-first tile: photograph, heading, text and one link. The photograph is not a second link. Never rendered without a photograph (V-6). *@
 @if (Media is not null)
 {
-    <li class="tile @(Centered ? "tile--centered" : null)">
+    <li class="tile">
         <img class="@ImgClass" src="@Media.Src" srcset="@Media.SrcSet" sizes="@Sizes" width="@Media.Width" height="@Media.Height" alt="@Media.Alt" loading="lazy" />
         <h3>@Title</h3>
         @if (!string.IsNullOrWhiteSpace(Text))
@@ -12,24 +12,21 @@
         {
             <p class="tile__role">@Role</p>
         }
-        <a class="@(AsButton ? "button button--secondary" : "tile__link")" href="@Href">@LinkLabel@if (!string.IsNullOrWhiteSpace(HiddenLinkText)) { <span class="visually-hidden"> @HiddenLinkText</span> }</a>
+        <a class="tile__link" href="@Href">@LinkLabel<span aria-hidden="true">&nbsp;→</span>@if (!string.IsNullOrWhiteSpace(HiddenLinkText)) { <span class="visually-hidden"> @HiddenLinkText</span> }</a>
     </li>
 }
 
 @code {
-    private string ImgClass => "tile__media tile__media--" + (Ratio == "4/3" ? "wide" : Ratio == "3/4" ? "portrait" : "tall") + (string.IsNullOrEmpty(Media?.FocusClass) ? "" : " " + Media.FocusClass);
+    private string ImgClass => "tile__media" + (Ratio == "4/5" ? " tile__media--portrait" : "") + (string.IsNullOrEmpty(Media?.FocusClass) ? "" : " " + Media.FocusClass);
     [Parameter, EditorRequired] public string Title { get; set; } = "";
     [Parameter] public string? Text { get; set; }
-    /// <summary>A line under the heading in the muted colour (an agent's role).</summary>
+    /// <summary>A line under the heading (an agent's role).</summary>
     [Parameter] public string? Role { get; set; }
     [Parameter, EditorRequired] public string LinkLabel { get; set; } = "";
     [Parameter, EditorRequired] public string Href { get; set; } = "";
     [Parameter] public string? HiddenLinkText { get; set; }
     [Parameter] public MediaImage? Media { get; set; }
-    /// <summary>"4/5" (default), "4/3", or "3/4" (a portrait at every width; agent cards).</summary>
-    [Parameter] public string Ratio { get; set; } = "4/5";
-    [Parameter] public bool Centered { get; set; }
-    /// <summary>Show the link as an outlined button (agent cards).</summary>
-    [Parameter] public bool AsButton { get; set; }
-    [Parameter] public string Sizes { get; set; } = "(min-width: 64rem) 33vw, (min-width: 48rem) 30vw, 100vw";
+    /// <summary>"4/3" (default) or "4/5" (portrait; agent cards).</summary>
+    [Parameter] public string Ratio { get; set; } = "4/3";
+    [Parameter] public string Sizes { get; set; } = "(min-width: 40.6875rem) 33vw, 100vw";
 }

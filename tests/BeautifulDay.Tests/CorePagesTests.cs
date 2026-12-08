@@ -50,6 +50,8 @@ internal static class Spec
         "home.3.relocate.title", "home.3.relocate.text", "home.3.relocate.link",
         // S4 (S4_TEAM_DESIGN.md 3.4): eyebrows from the visual reference, and the home.5 and our-team headings set on two lines.
         "home.4.eyebrow", "home.5.eyebrow", "our-team.1.eyebrow",
+        // V3 (V3_IMPLEMENTATION_PLAN.md 3.4): the reference wording for the home page.
+        "home.3.eyebrow", "home.3.headline", "home.3.rentals.text", "home.3.rentals.link", "home.4.headline", "home.6.eyebrow", "home.6.headline", "home.7.eyebrow", "home.7.headline", "home.9.headline", "home.9.body",
     };
 
     public static string MainText(IHtmlDocument doc) => Norm(doc.QuerySelector("main")!.TextContent);
@@ -94,7 +96,7 @@ public class SeedCopyTests
     public void Seed_has_the_headline_and_body_for_every_section_in_scope()
     {
         var blocks = Spec.SeedBlocks();
-        foreach (var key in new[] { "home.1", "home.4", "home.5", "home.6", "home.7", "home.9", "buy.1", "buy.2", "buy.3", "buy.4",
+        foreach (var key in new[] { "home.1", "home.4", "home.9", "buy.1", "buy.2", "buy.3", "buy.4",
                      "sell.1", "sell.2", "relocate.1", "relocate.2", "relocate.3", "rentals.1", "rentals.2",
                      "contact.1", "home-valuation.1", "showing.1", "relocation-guide.1" })
         {
@@ -102,7 +104,8 @@ public class SeedCopyTests
             Assert.Contains(key + ".body", blocks.Keys);
         }
         Assert.Contains("home.3.headline", blocks.Keys);
-        Assert.Contains("home.8.headline", blocks.Keys);
+        foreach (var key in new[] { "home.5", "home.6", "home.7" }) Assert.Contains(key + ".headline", blocks.Keys);
+        Assert.DoesNotContain("home.8.headline", blocks.Keys);
         Assert.Contains("form.panel.headline", blocks.Keys);
         Assert.Contains("privacy.headline", blocks.Keys);
         Assert.Contains("accessibility.body", blocks.Keys);
@@ -214,17 +217,17 @@ public class CorePagesTests(SiteFactory factory) : IClassFixture<SiteFactory>
         }
         var h2s = doc.QuerySelectorAll("main h2").Select(h => h.TextContent.Trim()).ToArray();
         var b = Spec.SeedBlocks();
-        Assert.Equal(new[] { b["home.3.headline"], b["home.9.headline"] }, h2s);
+        Assert.Equal(new[] { Spec.Norm(b["home.3.headline"]), Spec.Norm(b["home.9.headline"]) }, h2s.Select(Spec.Norm).ToArray());
         Assert.Equal(3, doc.QuerySelectorAll("main .tile").Length);
     }
 
     [Fact]
     public async Task Ctas_follow_the_specs_labels_and_targets_and_omit_unbuilt_routes()
     {
-        string[] Links(IHtmlDocument d) => d.QuerySelectorAll("main a").Select(a => $"{a.TextContent.Trim()}>{a.GetAttribute("href")}").ToArray();
-        Assert.Contains("Find Your Home>/buy", Links(await factory.GetDocAsync("/")));
-        Assert.Contains("Let’s Talk About Selling>/sell", Links(await factory.GetDocAsync("/")));
-        Assert.Contains("Contact Us>/contact", Links(await factory.GetDocAsync("/")));
+        string[] Links(IHtmlDocument d) => d.QuerySelectorAll("main a").Select(a => $"{Spec.Norm(a.TextContent)}>{a.GetAttribute("href")}").ToArray();
+        Assert.Contains("Explore properties>/buy", Links(await factory.GetDocAsync("/")));
+        Assert.Contains("Explore short-term rentals →>/rentals", Links(await factory.GetDocAsync("/")));
+        Assert.Contains("Let’s talk →>/contact", Links(await factory.GetDocAsync("/")));
         var buy = Links(await factory.GetDocAsync("/buy"));
         Assert.Contains("Request a Showing>/showing", buy);
         Assert.Contains("Contact an Agent>/contact", buy);
@@ -305,7 +308,7 @@ public class ServicePageUnpublishTests(SiteFactory factory) : IClassFixture<Site
     public async Task Unpublishing_a_service_page_removes_it_from_nav_footer_and_home_and_returns_404()
     {
         var before = await factory.GetDocAsync("/");
-        Assert.Contains(before.QuerySelectorAll("header .site-nav__link"), a => a.GetAttribute("href") == "/rentals");
+        Assert.Contains(before.QuerySelectorAll("main .rental-line a"), a => a.GetAttribute("href") == "/rentals");
         Assert.Equal(3, before.QuerySelectorAll("main .tile").Length); // Rentals has no card on home (V-2)
         await factory.UpdatePageAsync("rentals", p => p.Published = false);
         try
@@ -335,10 +338,10 @@ public class DraftPreviewTests(DraftsSiteFactory factory) : IClassFixture<Drafts
         var doc = await factory.GetDocAsync("/");
         var b = Spec.SeedBlocks();
         var markers = doc.QuerySelectorAll("main .draft-marker");
-        Assert.Equal(5, markers.Length);
+        Assert.Equal(4, markers.Length);
         Assert.All(markers, m => Assert.Equal("Draft, not public", m.TextContent.Trim()));
         var text = Spec.MainText(doc);
-        foreach (var n in new[] { "home.4.headline", "home.4.body", "home.5.headline", "home.6.headline", "home.7.headline", "home.8.headline" })
+        foreach (var n in new[] { "home.4.headline", "home.4.body", "home.5.headline", "home.6.headline", "home.7.headline" })
         {
             Assert.Contains(Spec.Norm(b[n]), text);
         }

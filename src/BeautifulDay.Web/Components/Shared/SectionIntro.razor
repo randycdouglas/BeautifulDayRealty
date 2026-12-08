@@ -1,4 +1,4 @@
-@* Centred intro of a section: optional eyebrow, heading, optional paragraph (V1.5). Also used by the team, communities and guides sections. *@
+@* Left-aligned intro of a section: optional eyebrow, heading (lines run together, last line italic), optional paragraph. *@
 @if (!string.IsNullOrWhiteSpace(Headline) || !string.IsNullOrWhiteSpace(Body))
 {
     <div class="section-intro">
@@ -8,8 +8,8 @@
         }
         @if (!string.IsNullOrWhiteSpace(Headline))
         {
-            if (Level == 1) { <h1><HeadlineText Text="@Headline" EmphasiseLastLine="EmphasiseLastLine" /></h1> }
-            else { <h2><HeadlineText Text="@Headline" EmphasiseLastLine="EmphasiseLastLine" /></h2> }
+            if (Level == 1) { <h1><HeadlineText Text="@Headline" EmphasiseLastLine="EmphasiseLastLine" Inline="true" /></h1> }
+            else { <h2><HeadlineText Text="@Headline" EmphasiseLastLine="EmphasiseLastLine" Inline="true" /></h2> }
         }
         @if (!string.IsNullOrWhiteSpace(Body))
         {
@@ -22,7 +22,7 @@
     [Parameter] public string? Eyebrow { get; set; }
     [Parameter] public string? Headline { get; set; }
     [Parameter] public string? Body { get; set; }
-    [Parameter] public bool EmphasiseLastLine { get; set; }
+    [Parameter] public bool EmphasiseLastLine { get; set; } = true;
     /// <summary>1 makes the heading the page's h1; 2 (default) an h2.</summary>
     [Parameter] public int Level { get; set; } = 2;
 }

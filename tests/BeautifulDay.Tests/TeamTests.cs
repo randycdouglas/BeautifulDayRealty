@@ -135,7 +135,7 @@ public class TeamPublicTests(SiteFactory factory) : IClassFixture<SiteFactory>
         Assert.Single(team.QuerySelectorAll("main .tile"));
         var home = await factory.GetDocAsync("/");
         Assert.NotNull(home.QuerySelector("main .split-feature img.split-feature__media"));
-        Assert.Contains(home.QuerySelectorAll("main a"), a => a.TextContent.Trim() == "Meet Our Team" && a.GetAttribute("href") == "/our-team");
+        Assert.Contains(home.QuerySelectorAll("main a"), a => a.TextContent.Trim().StartsWith("Get to know us") && a.GetAttribute("href") == "/our-team");
         Assert.Equal(3, home.QuerySelectorAll("main .tile").Length); // the three service cards only; no agent cards with one agent
         Assert.Contains(home.QuerySelectorAll("header a"), a => a.GetAttribute("href") == "/our-team");
         Assert.Contains(home.QuerySelectorAll("footer a"), a => a.GetAttribute("href") == "/our-team");
@@ -178,7 +178,7 @@ public class TeamPublicTests(SiteFactory factory) : IClassFixture<SiteFactory>
             Assert.Contains("w,", img.GetAttribute("srcset") + ",");
             Assert.Contains("tile__media--portrait", img.ClassName);
             var link = Assert.Single(tiles[i].QuerySelectorAll("a"));
-            Assert.Equal("Meet " + names[i].Split(' ')[0], link.TextContent.Trim());
+            Assert.Equal("Meet " + names[i].Split(' ')[0] + " →", Norm(link.TextContent));
             Assert.Equal("/our-team/" + slugs[i], link.GetAttribute("href"));
         }
         Assert.Equal("Meet Karly Rodrigue, Angela Fanguy and Sarah Smith at Beautiful Day Realty in Houma.", team.QuerySelector("meta[name=description]")!.GetAttribute("content"));

@@ -134,3 +134,23 @@ What was checked: both reference pages rendered at 1440, 1024, 768 and 390 px, a
 2. Portraits of Karly, Angela and Sarah (3:4, see `PHOTO_CREDITS.md`), and each agent's profile approval.
 3. Sign-off on the four stock photographs V1 selects (shown in the slice report before any deploy).
 4. Confirmation of V-3: header items appear only when their pages are published.
+
+## V3 visual restyle (2026-12-08)
+
+Source: `docs/BDR-v3/` (reference, brief) and `docs/V3_IMPLEMENTATION_PLAN.md`. Supersedes the visual parts of V-1, V-2 (layout), V-4, V-9, V-13 and V-14. Business rules are unchanged.
+
+| # | Topic | Decision |
+| --- | --- | --- |
+| V3-C1 | Communities and guides sections | Styling and markup contract built; sections render only when S5 and S7 supply content. Interim home page: hero, trust strip, services, story, agents, closing |
+| V3-C2 | "Explore" in the header | Omitted until a community or guide is published (V-3 kept) |
+| V3-C3 | Relocate and Rentals | Removed from the header; kept in the footer; Relocate is a service tile, Rentals the line under the tiles |
+| V3-C4 | Story and agent sections | Unchanged gates: broker public for the story, two or more agents for the grid |
+| V3-C5 | Text-only agent cards | Not built (S4 rule: no portrait, no approval) |
+| V3-C6 | Sarah's phone | Owner-verified; shown |
+| V3-C7 | Home copy | The reference wording, applied by update set `content-4` (editor-changed blocks untouched) |
+| V3-C8 | "Let's talk" | `tel:` when the brokerage phone is verified, otherwise `/contact`. Brokerage phone unknown, so `/contact` |
+| V3-C10 | Contrast deviations | Eyebrow on linen `#6b5846`; focus ring keeps the reference 3 px `#b88947` and adds a 2 px ink inner ring on light surfaces |
+| V3-C12 | Mobile header | Native details disclosure below 48rem (no script); desktop list from 48rem |
+| V3-C16 | Reviews section | Removed |
+| V3-K1 | Karly's story photograph | The fishing photograph on the boat (upload through admin; never committed), cropped to the 5:4 story frame |
+| V3-H1 | Hero photograph | PROVISIONAL stock photograph, pending owner approval (`PHOTO_CREDITS.md`); seeded by set `photos-2`, replacing the retired porch photograph only where it is still the hero |

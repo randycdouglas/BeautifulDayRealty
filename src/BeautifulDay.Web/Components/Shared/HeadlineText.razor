@@ -1,14 +1,17 @@
-@* The inside of a heading: each line of the text (split on line breaks) is a block span; the last may be set in the italic face (V1.3). *@
+@* The inside of a heading: each line of the text (split on line breaks) is a span; the last may be set in the italic face. Inline puts the lines on one line, separated by a space. *@
 @for (var i = 0; i < lines.Count; i++)
 {
     if (i > 0) { <text>@(" ")</text> }
-    if (EmphasiseLastLine && lines.Count > 1 && i == lines.Count - 1) { <em><span class="hero__line">@lines[i]</span></em> }
-    else { <span class="hero__line">@lines[i]</span> }
+    var cls = Inline ? "hero__line hero__line--inline" : "hero__line";
+    if (EmphasiseLastLine && lines.Count > 1 && i == lines.Count - 1) { <em><span class="@cls">@lines[i]</span></em> }
+    else { <span class="@cls">@lines[i]</span> }
 }
 
 @code {
     [Parameter] public string? Text { get; set; }
     [Parameter] public bool EmphasiseLastLine { get; set; }
+    /// <summary>Lines run together on one line (section headings); the default stacks them as blocks (hero).</summary>
+    [Parameter] public bool Inline { get; set; }
 
     private List<string> lines = [];
 

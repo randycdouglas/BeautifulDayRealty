@@ -15,6 +15,32 @@
       "changes": [
         { "key": "home.5.headline", "from": "Real people. Real connections.", "to": "Real people.\nReal connections." }
       ]
+    },
+    {
+      "id": "content-4",
+      "changes": [
+        { "key": "home.1.headline", "from": "Every beautiful\nday begins\nwith home.", "to": "Every beautiful day\nbegins with home." },
+        { "key": "home.1.body", "from": "Local knowledge. Personal guidance. A real estate experience centered around you.", "to": "Local expertise. Genuine connections. A place to call your own." },
+        { "key": "home.3.headline", "from": "Your next chapter starts here.", "to": "A place to call\nyour own." },
+        { "key": "home.3.buy.title", "from": "Buying a Home", "to": "Buying a home" },
+        { "key": "home.3.buy.text", "from": "Find a place that feels like home.", "to": "Find a place that feels like you." },
+        { "key": "home.3.sell.title", "from": "Selling Your Home", "to": "Selling your home" },
+        { "key": "home.3.relocate.title", "from": "Relocating Here", "to": "Relocating here" },
+        { "key": "home.3.relocate.text", "from": "Get to know South Louisiana.", "to": "Discover life in South Louisiana." },
+        { "key": "home.3.buy.link", "from": "Explore Buying", "to": "Explore buying" },
+        { "key": "home.3.sell.link", "from": "Explore Selling", "to": "Explore selling" },
+        { "key": "home.3.relocate.link", "from": "Explore Relocation", "to": "Explore relocation" },
+        { "key": "home.4.eyebrow", "from": "Meet your local broker", "to": "Real estate. Real relationships." },
+        { "key": "home.4.headline", "from": "Meet Karly Rodrigue", "to": "Locally owned.\nPersonally invested." },
+        { "key": "home.5.body", "from": "Meet the local professionals behind Beautiful Day Realty.", "delete": true },
+        { "key": "home.6.headline", "from": "Life in South Louisiana", "to": "Life along\nthe bayou." },
+        { "key": "home.6.body", "from": "From familiar streets to peaceful bayous, discover the places that make this region home.", "delete": true },
+        { "key": "home.7.headline", "from": "Good to know before you move", "to": "Good to know\nbefore you move." },
+        { "key": "home.7.body", "from": "Explore practical guidance on flood insurance, preparing to sell and relocating to the area.", "delete": true },
+        { "key": "home.8.headline", "from": "In our clients’ words", "delete": true },
+        { "key": "home.9.headline", "from": "Let’s talk about what comes next.", "to": "Your next chapter\nstarts here." },
+        { "key": "home.9.body", "from": "You don’t have to have everything figured out. Start with a conversation.", "to": "Whatever your real estate goals, we’d love to help you get there." }
+      ]
     }
   ]
 }

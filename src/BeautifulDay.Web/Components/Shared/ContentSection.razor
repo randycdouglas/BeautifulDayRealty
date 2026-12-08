@@ -1,8 +1,8 @@
 @* One titled section of a page. Renders nothing when it has neither headline nor body.
-   Intro="true" gives the centred SectionIntro layout and the larger V1 section padding (home). *@
+   Intro="true" gives the SectionIntro layout (eyebrow, italic last line) used on the home page. *@
 @if (!string.IsNullOrWhiteSpace(Headline) || !string.IsNullOrWhiteSpace(Body))
 {
-    <section class="section @(Intro ? "section--v1" : null) @(Surface is { Length: > 0 } ? "surface-" + Surface : null)">
+    <section class="section @(Surface is { Length: > 0 } ? "surface-" + Surface : null)">
         <div class="container">
             @if (Draft)
             {
@@ -38,11 +38,11 @@
     [Parameter] public string? Headline { get; set; }
     [Parameter] public string? Body { get; set; }
     [Parameter] public string? Eyebrow { get; set; }
-    /// <summary>"taupe" for the alternate surface; otherwise ivory.</summary>
+    /// <summary>"linen" or "ink" for an alternate surface; otherwise ivory.</summary>
     [Parameter] public string? Surface { get; set; }
-    /// <summary>Centred <see cref="SectionIntro"/> and V1 padding (home sections).</summary>
+    /// <summary>The SectionIntro layout (home sections).</summary>
     [Parameter] public bool Intro { get; set; }
-    [Parameter] public bool EmphasiseLastLine { get; set; }
+    [Parameter] public bool EmphasiseLastLine { get; set; } = true;
     /// <summary>Marks a section shown only because Content:ShowDrafts is on.</summary>
     [Parameter] public bool Draft { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }

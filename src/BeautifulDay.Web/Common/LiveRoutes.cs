@@ -11,8 +11,6 @@ public static class SiteNavItems
     [
         new("buy", "Buy", "/buy"),
         new("sell", "Sell", "/sell"),
-        new("relocate", "Relocate", "/relocate"),
-        new("rentals", "Rentals", "/rentals"),
         new("explore", "Explore", "/communities"),
         new("our-team", "Our Team", "/our-team"),
     ];

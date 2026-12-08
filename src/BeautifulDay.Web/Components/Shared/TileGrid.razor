@@ -1,7 +1,5 @@
-<ul class="tile-grid @(Four ? "tile-grid--four" : null)">@ChildContent</ul>
+<ul class="tile-grid">@ChildContent</ul>
 
 @code {
     [Parameter] public RenderFragment? ChildContent { get; set; }
-    /// <summary>One column, two from 48rem, four from 64rem (community tiles).</summary>
-    [Parameter] public bool Four { get; set; }
 }

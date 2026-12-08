@@ -33,7 +33,8 @@ public static class MediaWidths
 /// <summary>What a page needs to render a photograph: <c>src</c>, <c>srcset</c> and dimensions that match the files.</summary>
 public sealed record MediaImage(string Src, string SrcSet, int Width, int Height, string Alt, string FocusClass = "")
 {
-    public const string HeroSizes = "(min-width: 48rem) 54vw, 100vw";
+    /// <summary>The hero is cover-fitted into a box at least 650 px tall, so on narrow screens the file is wider than the viewport.</summary>
+    public static string HeroSizesFor(int width, int height) => $"max(100vw, {(int)Math.Ceiling(650.0 * width / Math.Max(1, height))}px)";
 
     public static string Url(string fileName, int width) => $"/media/{fileName}-{width}.webp";
 

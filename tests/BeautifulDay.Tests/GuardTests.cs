@@ -38,12 +38,25 @@ public partial class GuardTests
     }
 
     [Fact]
-    public void Site_css_root_tokens_equal_the_handoff()
+    public void Site_css_reference_tokens_equal_the_v3_reference()
     {
-        var source = RootTokens(File.ReadAllText(R($"{Handoff}/beautiful-day.css")));
+        var source = RootTokens(File.ReadAllText(R("docs/BDR-v3/style.css")));
         var copy = RootTokens(File.ReadAllText(R($"{Web}/wwwroot/css/site.css")));
-        Assert.NotEmpty(source);
-        Assert.Equal(source, copy);
+        foreach (var name in new[] { "--ink", "--ivory", "--linen", "--bronze", "--accent", "--serif", "--sans" })
+        {
+            Assert.True(source.ContainsKey(name), name);
+            Assert.Equal(source[name], copy[name]);
+        }
+    }
+
+    [Fact]
+    public void Logo_equals_the_v3_reference_logo_and_no_svg_ships()
+    {
+        Assert.Equal(File.ReadAllBytes(R("docs/BDR-v3/assets/logo.webp")), File.ReadAllBytes(R($"{Web}/wwwroot/images/BeautifulDayRealty_logo.webp")));
+        Assert.Empty(Directory.EnumerateFiles(R($"{Web}/wwwroot"), "*.svg", SearchOption.AllDirectories));
+        var css = File.ReadAllText(R($"{Web}/wwwroot/css/site.css"));
+        Assert.DoesNotContain(".svg", css);
+        foreach (Match m in Regex.Matches(css, @"url\(([^)]*)\)")) Assert.Contains("/fonts/", m.Groups[1].Value);
     }
 
     [Fact]
@@ -52,22 +65,6 @@ public partial class GuardTests
         var css = File.ReadAllText(R($"{Web}/wwwroot/css/site.css"));
         Assert.DoesNotContain("http:", css);
         Assert.DoesNotContain("https:", css);
-    }
-
-    [Fact]
-    public void Site_css_starts_with_the_handoff_apart_from_the_allowed_font_edits()
-    {
-        var source = File.ReadAllText(R($"{Handoff}/beautiful-day.css")).ReplaceLineEndings().TrimEnd();
-        var copy = File.ReadAllText(R($"{Web}/wwwroot/css/site.css")).ReplaceLineEndings();
-        var normalized = copy
-            .Replace(Environment.NewLine + "html { font-synthesis: none; }", "")
-            .Replace(" font-style: normal;", "")
-            .Replace("@font-face { font-family: 'Cormorant Garamond'; font-style: italic; src: url('/fonts/cormorant-garamond-italic.woff2') format('woff2'); font-weight: 300 700; font-display: swap; }" + Environment.NewLine, "")
-            .Replace("font-weight: 300 700;", "font-weight: 400 700;")
-            .Replace("font-weight: 100 1000;", "font-weight: 400 700;");
-        Assert.StartsWith(source, normalized);
-        Assert.Contains("html { font-synthesis: none; }", copy);
-        Assert.DoesNotContain("font-synthesis-weight", copy);
     }
 
     private static readonly string[] NamedColours = ["white", "black", "red", "blue", "green", "gray", "grey", "silver", "gold", "transparent"];
@@ -83,22 +80,18 @@ public partial class GuardTests
     }
 
     [Fact]
-    public void Site_css_has_no_colour_literal_outside_root_beyond_the_handoffs_own()
+    public void Site_css_has_no_colour_literal_outside_root()
     {
-        var allowed = ColourLiterals(File.ReadAllText(R($"{Handoff}/beautiful-day.css")));
-        Assert.NotEmpty(allowed);
-        var actual = ColourLiterals(File.ReadAllText(R($"{Web}/wwwroot/css/site.css")));
-        Assert.Empty(actual.Except(allowed, StringComparer.OrdinalIgnoreCase));
+        Assert.Empty(ColourLiterals(File.ReadAllText(R($"{Web}/wwwroot/css/site.css"))));
     }
 
     [Fact]
-    public void Site_css_declares_no_font_family_outside_root_and_font_faces()
+    public void Site_css_declares_font_family_only_in_the_three_font_faces()
     {
         var css = File.ReadAllText(R($"{Web}/wwwroot/css/site.css"));
-        var handoff = File.ReadAllText(R($"{Handoff}/beautiful-day.css"));
-        Assert.Equal(Regex.Matches(handoff, @"font-family\s*:").Count + 1 /* the V1 italic face */, Regex.Matches(css, @"font-family\s*:").Count);
+        Assert.Equal(3, Regex.Matches(css, @"font-family\s*:(?!\s*var\()").Count);
+        Assert.Equal(3, Regex.Matches(css, @"@font-face\s*\{\s*font-family\s*:").Count);
     }
-
     private static IEnumerable<string> RazorFiles() =>
         Directory.EnumerateFiles(R($"{Web}/Components"), "*.razor", SearchOption.AllDirectories);
 
@@ -190,7 +183,7 @@ public partial class GuardTests
     [GeneratedRegex(@":root\s*\{([^}]*)\}")]
     private static partial Regex RootBlock();
 
-    [GeneratedRegex(@"(--[\w-]+)\s*:\s*([^;]+);")]
+    [GeneratedRegex(@"(--[\w-]+)\s*:\s*([^;]+)(?:;|$)")]
     private static partial Regex Declaration();
 }
 
