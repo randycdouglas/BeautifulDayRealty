@@ -124,7 +124,7 @@ public static partial class SettingsValidator
         Max(nameof(s.Postal), s.Postal, 20, "postal code");
         Max(nameof(s.Phone), s.Phone, 50, "phone number");
         Max(nameof(s.Email), s.Email, 200, "email address");
-        Max(nameof(s.LicenseText), s.LicenseText, 500, "licence line");
+        Max(nameof(s.LicenseText), s.LicenseText, 500, "license line");
         Max(nameof(s.EqualHousingText), s.EqualHousingText, 500, "Equal Housing statement");
         Max(nameof(s.PrivacyVersion), s.PrivacyVersion, 50, "privacy version");
         Max(nameof(s.SearchAccountKey), s.SearchAccountKey, 100, "account key");
@@ -195,7 +195,7 @@ public static class LaunchChecklist
         [
             new("G1", "Brokerage phone entered and marked verified", s.Phone.Length > 0 && s.PhoneVerified,
                 "Enter the number and tick \"verified\" only after the owner has confirmed it.", "/admin/settings#Phone"),
-            new("G2", "Licence and brokerage disclosure line", s.LicenseText.Length > 0,
+            new("G2", "License and brokerage disclosure line", s.LicenseText.Length > 0,
                 "Enter the wording the Louisiana Real Estate Commission requires, as supplied by the broker.", "/admin/settings#LicenseText"),
             new("G3", "Privacy policy approved", s.PrivacyVersion.Length > 0,
                 "Approve the policy text under Content, then set the privacy version here.", "/admin/settings#PrivacyVersion"),

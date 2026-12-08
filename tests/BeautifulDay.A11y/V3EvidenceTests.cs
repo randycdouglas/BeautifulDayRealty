@@ -107,7 +107,7 @@ public class V3EvidenceTests(Site<SiteFactory> site) : IClassFixture<Site<SiteFa
         return 0.2126 * L(c.Red) + 0.7152 * L(c.Green) + 0.0722 * L(c.Blue);
     }
 
-    /// <summary>C11: white (or the dark-surface eyebrow colour) over the lightest 1 % of the photograph behind each text box.</summary>
+    /// <summary>C11: white (or the dark-surface eyebrow color) over the lightest 1 % of the photograph behind each text box.</summary>
     [ChromiumFact]
     public async Task Hero_text_has_enough_contrast_over_the_photograph()
     {

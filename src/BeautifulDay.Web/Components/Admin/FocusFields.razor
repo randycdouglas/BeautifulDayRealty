@@ -27,7 +27,7 @@
     [Parameter] public int Y { get; set; } = 50;
     [Parameter, EditorRequired] public IReadOnlyDictionary<string, string> Errors { get; set; } = new Dictionary<string, string>();
 
-    private static readonly string[] HorizontalLabels = ["Left", "Left of centre", "Centre", "Right of centre", "Right"];
+    private static readonly string[] HorizontalLabels = ["Left", "Left of center", "Center", "Right of center", "Right"];
     private static readonly string[] VerticalLabels = ["Top", "Upper", "Middle", "Lower", "Bottom"];
 
     private string? Err(string field) => Errors.GetValueOrDefault(field);

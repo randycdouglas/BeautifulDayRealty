@@ -1,5 +1,5 @@
 @* The provenance fields of a photograph (V1.9). Kept short: where it came from, and for stock only the photographer and the photo's page.
-   The licence and the date are worked out from the page address and the day of entry (MediaProvenance.FromForm). *@
+   The license and the date are worked out from the page address and the day of entry (MediaProvenance.FromForm). *@
 <div class="field">
     <label for="Source">Where did this photo come from? <span class="field__required">(required)</span></label>
     <p class="field__hint" id="Source-hint">Agent photos must come from the agent or a hired photographer, never a stock library.</p>
@@ -18,7 +18,7 @@
 </details>
 <details class="field" open="@(Value.RightsNote.Length > 0 || Err("RightsNote") is not null)">
     <summary>Permission note (optional)</summary>
-    <Field Id="RightsNote" Label="Permission note" Value="@Value.RightsNote" Error="@Err("RightsNote")" MaxLength="500" Hint="For a private home or a recognisable person: who agreed to its use." />
+    <Field Id="RightsNote" Label="Permission note" Value="@Value.RightsNote" Error="@Err("RightsNote")" MaxLength="500" Hint="For a private home or a recognizable person: who agreed to its use." />
 </details>
 <input type="hidden" name="License" value="@Value.License" />
 <input type="hidden" name="AcquiredOn" value="@(Value.AcquiredOn?.ToString("yyyy-MM-dd"))" />

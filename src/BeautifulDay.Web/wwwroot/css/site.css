@@ -6,7 +6,7 @@
  /* The seven reference tokens: a guard test requires them to equal docs/BDR-v3/style.css. */
  --ink:#242321; --ivory:#faf8f4; --linen:#e8dfd3; --bronze:#b5a18b; --accent:#75614e;
  --serif:'Cormorant Garamond',Georgia,serif; --sans:'DM Sans',Arial,sans-serif;
- /* Literals of the reference, named so that no colour is written outside :root. */
+ /* Literals of the reference, named so that no color is written outside :root. */
  --black:#000; --white:#fff; --clear:transparent; --focus:#b88947; --rule:#d6cec3; --rule-strong:#a99b88; --eyebrow-on-dark:#dfcbb2;
  --scrim-1:#101510ed; --scrim-2:#10151070; --scrim-3:#10151010; --scrim-m1:#101510cc; --scrim-m2:#101510ae; --photo-bg:#b7aa93;
  /* Additions needed by the application (not in the reference). */

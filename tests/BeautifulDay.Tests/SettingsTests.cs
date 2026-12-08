@@ -54,11 +54,11 @@ public class SettingsTests(SiteFactory factory) : IClassFixture<SiteFactory>
     [Fact]
     public async Task Filled_email_hours_and_licence_render()
     {
-        await BlankAsync(s => { s.Email = "hello@example.test"; s.HoursText = "Mon-Fri 9-5"; s.LicenseText = "Licence line"; });
+        await BlankAsync(s => { s.Email = "hello@example.test"; s.HoursText = "Mon-Fri 9-5"; s.LicenseText = "License line"; });
         var doc = await factory.GetDocAsync("/");
         Assert.Equal("mailto:hello@example.test", doc.QuerySelector("footer a[href^='mailto:']")!.GetAttribute("href"));
         Assert.Equal("Mon-Fri 9-5", doc.QuerySelector(".nap__hours")!.TextContent.Trim());
-        Assert.Contains("Licence line", doc.QuerySelector(".site-footer__legal")!.TextContent);
+        Assert.Contains("License line", doc.QuerySelector(".site-footer__legal")!.TextContent);
     }
 
     [Fact]

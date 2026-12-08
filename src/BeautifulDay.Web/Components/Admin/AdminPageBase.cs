@@ -30,7 +30,7 @@ public abstract class AdminPageBase : ComponentBase
     /// <summary>A single-line value, trimmed.</summary>
     protected string F(string name) => Form[name].ToString().Trim();
 
-    /// <summary>A multi-line value with line breaks normalised to <c>\n</c> and the ends trimmed.</summary>
+    /// <summary>A multi-line value with line breaks normalized to <c>\n</c> and the ends trimmed.</summary>
     protected string FText(string name) => NormalizeText(Form[name].ToString());
 
     protected bool Checked(string name) => Form.ContainsKey(name);

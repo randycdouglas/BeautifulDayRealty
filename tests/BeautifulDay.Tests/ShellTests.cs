@@ -33,7 +33,7 @@ public class ShellTests(SiteFactory factory) : IClassFixture<SiteFactory>
         Assert.Single(doc.QuerySelectorAll("header"));
         Assert.Single(doc.QuerySelectorAll("main"));
         Assert.Single(doc.QuerySelectorAll("footer"));
-        // Every nav landmark is labelled (header menu and footer; none is rendered empty).
+        // Every nav landmark is labeled (header menu and footer; none is rendered empty).
         Assert.All(doc.QuerySelectorAll("nav"), n => Assert.False(string.IsNullOrWhiteSpace(n.GetAttribute("aria-label"))));
         Assert.Equal("en", doc.DocumentElement.GetAttribute("lang"));
     }

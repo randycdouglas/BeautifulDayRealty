@@ -38,7 +38,7 @@ public sealed record MediaImage(string Src, string SrcSet, int Width, int Height
 
     public static string Url(string fileName, int width) => $"/media/{fileName}-{width}.webp";
 
-    /// <summary>The CSS classes that keep the chosen part of a photograph in view when it is cropped (S4); blank when both focus values are centred.</summary>
+    /// <summary>The CSS classes that keep the chosen part of a photograph in view when it is cropped (S4); blank when both focus values are centered.</summary>
     public static string FocusClassFor(int focusX, int focusY) =>
         !Media.FocusSteps.Contains(focusX) || !Media.FocusSteps.Contains(focusY) || (focusX == 50 && focusY == 50) ? "" : $"focal fx-{focusX} fy-{focusY}";
 
@@ -278,7 +278,7 @@ public sealed class MediaLibrary(IDbContextFactory<SiteDbContext> factory, Media
     }
 }
 
-/// <summary>Where a photograph came from (V1.9). A stock photograph also needs its credit, its own page address, its licence and the date it was taken from the library.</summary>
+/// <summary>Where a photograph came from (V1.9). A stock photograph also needs its credit, its own page address, its license and the date it was taken from the library.</summary>
 public sealed record MediaProvenance(MediaSource Source, string Credit = "", string SourceUrl = "", string License = "", DateOnly? AcquiredOn = null, string RightsNote = "")
 {
     /// <summary>Form field name to message; empty when the provenance is acceptable.</summary>
@@ -288,7 +288,7 @@ public sealed record MediaProvenance(MediaSource Source, string Credit = "", str
         if (Source == MediaSource.Unknown) errors["Source"] = "Choose where the photograph came from.";
         if (Credit.Length > 200) errors["Credit"] = "The credit must be 200 characters or fewer.";
         if (SourceUrl.Length > 500) errors["SourceUrl"] = "The source address must be 500 characters or fewer.";
-        if (License.Length > 100) errors["License"] = "The licence must be 100 characters or fewer.";
+        if (License.Length > 100) errors["License"] = "The license must be 100 characters or fewer.";
         if (RightsNote.Length > 500) errors["RightsNote"] = "The rights note must be 500 characters or fewer.";
         if (Source == MediaSource.Stock)
         {
@@ -310,14 +310,14 @@ public sealed record MediaProvenance(MediaSource Source, string Credit = "", str
         var license = field("License").Trim();
         if (source == MediaSource.Stock)
         {
-            // The form no longer asks for the licence or the date: both follow from the library page and the day of entry.
+            // The form no longer asks for the license or the date: both follow from the library page and the day of entry.
             if (license.Length == 0) license = LicenseFor(url);
             acquired ??= DateOnly.FromDateTime(DateTime.UtcNow);
         }
         return new MediaProvenance(source, field("Credit").Trim(), url, license, acquired, field("RightsNote"));
     }
 
-    /// <summary>The licence implied by a stock library page address; empty when the library is not recognised.</summary>
+    /// <summary>The license implied by a stock library page address; empty when the library is not recognized.</summary>
     public static string LicenseFor(string url)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) return "";

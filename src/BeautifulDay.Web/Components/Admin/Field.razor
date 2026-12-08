@@ -1,4 +1,4 @@
-@* A labelled form field: hint and error are tied to the control with aria-describedby; an error also sets aria-invalid. The id is the form field name. *@
+@* A labeled form field: hint and error are tied to the control with aria-describedby; an error also sets aria-invalid. The id is the form field name. *@
 <div class="field">
     <label for="@Id">@Label@if (Required) { <span class="field__required"> (required)</span> }</label>
     @if (!string.IsNullOrEmpty(Hint))

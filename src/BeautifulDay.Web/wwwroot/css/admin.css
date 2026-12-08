@@ -1,4 +1,4 @@
-/* Admin stylesheet (S3). Loaded by admin pages only, after site.css. Tokens only: no raw colours, no new font families. */
+/* Admin stylesheet (S3). Loaded by admin pages only, after site.css. Tokens only: no raw colors, no new font families. */
 
 .admin-header { padding-block: var(--space-4); border-bottom: 1px solid var(--charcoal); }
 .admin-header__inner { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-6); }

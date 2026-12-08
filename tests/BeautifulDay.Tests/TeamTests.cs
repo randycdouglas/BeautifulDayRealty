@@ -289,8 +289,8 @@ public class TeamPublicTests(SiteFactory factory) : IClassFixture<SiteFactory>
         Assert.Contains("focal fx-25 fy-0", (await factory.GetDocAsync("/our-team")).QuerySelector("main .tile img")!.ClassName);
         Assert.Equal("", MediaImage.FocusClassFor(50, 50));
         Assert.Equal("", MediaImage.FocusClassFor(30, 50)); // not one of the five steps
-        var centred = await factory.AddPortraitAsync(alt: "Portrait of Karly");
-        Assert.Equal("", MediaImage.From(centred).FocusClass);
+        var centered = await factory.AddPortraitAsync(alt: "Portrait of Karly");
+        Assert.Equal("", MediaImage.From(centered).FocusClass);
         var left = await factory.AddPortraitAsync(alt: "Portrait left edge", focusX: 0, focusY: 100);
         Assert.Equal("focal fx-0 fy-100", MediaImage.From(left).FocusClass); // 0 survives the database default
     }

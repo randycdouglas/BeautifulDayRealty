@@ -25,7 +25,7 @@
         <CheckField Id="PhoneVerified" Label="Phone verified" Value="phoneVerified" Error="@Err("PhoneVerified")"
                     Hint="Tick only after the agent has confirmed this is her direct number. Unticked, the number is never shown." />
         <Field Id="Email" Label="Email for inquiries" Value="@email" Error="@Err("Email")" MaxLength="200" Type="email" Hint="Never shown on the site." />
-        <Field Id="LicenseText" Label="Licence line" Value="@licence" Error="@Err("LicenseText")" MaxLength="300" />
+        <Field Id="LicenseText" Label="License line" Value="@license" Error="@Err("LicenseText")" MaxLength="300" />
         <Field Id="MetaDescription" Label="Search description" Value="@description" Error="@Err("MetaDescription")" Rows="3" MaxLength="500" />
         <Field Id="SortOrder" Label="Order" Type="number" Value="@sortOrder" Error="@Err("SortOrder")" InputMode="numeric" Hint="Lower numbers come first." />
 
@@ -76,7 +76,7 @@
 
     private Agent? agent;
     private List<Media> portraits = [];
-    private string name = "", role = "", bio = "", areas = "", phone = "", email = "", licence = "", description = "", sortOrder = "";
+    private string name = "", role = "", bio = "", areas = "", phone = "", email = "", license = "", description = "", sortOrder = "";
     private bool phoneVerified;
     private int? photoId, profileId;
 
@@ -88,7 +88,7 @@
         agent = await db.Agents.AsNoTracking().Include(a => a.PhotoMedia).Include(a => a.ProfilePhotoMedia).FirstOrDefaultAsync(a => a.Id == Id);
         if (agent is null) { Nav.NotFound(); return; }
         portraits = (await db.Media.AsNoTracking().OrderByDescending(m => m.Id).ToListAsync()).Where(Agent.PortraitOk).ToList();
-        (name, role, bio, areas, phone, phoneVerified, email, licence, description) =
+        (name, role, bio, areas, phone, phoneVerified, email, license, description) =
             (agent.Name, agent.Role, agent.Bio, agent.AreasText, agent.Phone, agent.PhoneVerified, agent.Email, agent.LicenseText, agent.MetaDescription);
         (sortOrder, photoId, profileId) = (agent.SortOrder.ToString(), agent.PhotoMediaId, agent.ProfilePhotoMediaId);
     }
@@ -96,7 +96,7 @@
     private async Task SaveAsync()
     {
         name = F("Name"); role = F("Role"); bio = FText("Bio"); areas = FText("AreasText"); phone = F("Phone"); email = F("Email");
-        licence = F("LicenseText"); description = FText("MetaDescription"); sortOrder = F("SortOrder");
+        license = F("LicenseText"); description = FText("MetaDescription"); sortOrder = F("SortOrder");
         phoneVerified = Checked("PhoneVerified") && phone.Length > 0;
         photoId = int.TryParse(F("PhotoMediaId"), out var pid) ? pid : null;
         profileId = int.TryParse(F("ProfilePhotoMediaId"), out var qid) ? qid : null;
@@ -111,7 +111,7 @@
         if (Checked("PhoneVerified") && phone.Length == 0) Errors["PhoneVerified"] = "Enter the phone number before marking it verified.";
         if (email.Length > 200) Errors["Email"] = "The email address must be 200 characters or fewer.";
         else if (email.Length > 0 && !SettingsValidator.IsEmail(email)) Errors["Email"] = "Enter an email address such as name@example.com.";
-        if (licence.Length > 300) Errors["LicenseText"] = "The licence line must be 300 characters or fewer.";
+        if (license.Length > 300) Errors["LicenseText"] = "The license line must be 300 characters or fewer.";
         if (description.Length > 500) Errors["MetaDescription"] = "The search description must be 500 characters or fewer.";
         int order = 0;
         if (!int.TryParse(sortOrder, out order) || order is < 0 or > 100000) Errors["SortOrder"] = "Enter a whole number from 0 to 100000.";
@@ -126,7 +126,7 @@
         await using var db = await Factory.CreateDbContextAsync();
         var row = await db.Agents.FirstAsync(a => a.Id == Id);
         row.Name = name; row.Role = role; row.Bio = bio; row.AreasText = areas; row.Phone = phone; row.PhoneVerified = phoneVerified;
-        row.Email = email; row.LicenseText = licence; row.MetaDescription = description; row.SortOrder = order;
+        row.Email = email; row.LicenseText = license; row.MetaDescription = description; row.SortOrder = order;
         row.PhotoMediaId = photoId; row.ProfilePhotoMediaId = profileId;
         await db.SaveChangesAsync();
         Content.Invalidate();
