@@ -19,7 +19,8 @@ public class V3EvidenceTests(Site<SiteFactory> site) : IClassFixture<Site<SiteFa
     {
         get
         {
-            var dir = RepoRoot.Combine(".local", "v3-screens");
+            // The test server has no approved agents, so its captures go to a separate folder and never overwrite the real-portrait evidence.
+            var dir = RepoRoot.Combine(".local", string.IsNullOrEmpty(Environment.GetEnvironmentVariable("BDR_BASE_URL")) ? "v3-screens-testserver" : "v3-screens");
             Directory.CreateDirectory(dir);
             return dir;
         }
