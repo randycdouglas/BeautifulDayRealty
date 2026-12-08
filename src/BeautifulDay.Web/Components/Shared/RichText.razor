@@ -1,0 +1,6 @@
+@* Body text from a content block, passed through the SafeText allowlist (ARCHITECTURE section 1.3). *@
+@((MarkupString)SafeText.ToHtml(Text))
+
+@code {
+    [Parameter] public string? Text { get; set; }
+}

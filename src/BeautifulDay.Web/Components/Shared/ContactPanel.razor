@@ -1,0 +1,30 @@
+@* "Prefer a conversation?" panel. NapBlock supplies the name and address; phone and hours only when filled and verified. *@
+<section class="section surface-taupe contact-panel">
+    <div class="container">
+        <div class="reading">
+            @if (!string.IsNullOrWhiteSpace(Headline))
+            {
+                <h2>@Headline</h2>
+            }
+            <NapBlock Settings="Settings" />
+            @if (Settings.PhoneVerified && !string.IsNullOrWhiteSpace(Settings.Phone))
+            {
+                <p class="contact-panel__call"><a class="button" href="@TelHref">Call the brokerage</a></p>
+            }
+        </div>
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public SiteSettings Settings { get; set; } = default!;
+    [Parameter] public string? Headline { get; set; }
+
+    private string TelHref
+    {
+        get
+        {
+            var p = Settings.Phone.Trim();
+            return "tel:" + (p.StartsWith('+') ? "+" : "") + new string(p.Where(char.IsAsciiDigit).ToArray());
+        }
+    }
+}

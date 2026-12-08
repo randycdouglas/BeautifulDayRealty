@@ -1,0 +1,41 @@
+@page "/sell"
+@inherits LivePageBase
+
+<PageHead PageKey="sell" />
+
+@if (Found)
+{
+    <Breadcrumbs Items="Crumbs" />
+    <Hero Headline="@B("sell.1.headline")" Body="@B("sell.1.body")">
+        <Actions><Cta Href="/home-valuation">Request a Home Valuation</Cta></Actions>
+    </Hero>
+
+    <ContentSection Surface="taupe" Headline="@B("sell.2.headline")">
+        <ChildContent><Steps Text="@B("sell.2.body")" /></ChildContent>
+        <Actions><Cta Href="/home-valuation">Request a Valuation</Cta></Actions>
+    </ContentSection>
+
+    @* Section 3: the question is the FAQ's summary, the copy is its answer (Faq row seeded from content.json). *@
+    @if (faqs.Count > 0)
+    {
+        <section class="section">
+            <div class="container">
+                <FaqList Items="faqs" />
+                <div class="actions"><Cta Href="/contact">Talk With Us</Cta></div>
+            </div>
+        </section>
+    }
+}
+
+@code {
+    protected override string PageKey => "sell";
+
+    private static readonly IReadOnlyList<Breadcrumbs.Crumb> Crumbs = [new("Sell")];
+    private IReadOnlyList<Faq> faqs = [];
+
+    protected override Task OnLoadedAsync()
+    {
+        faqs = Snap.FaqsFor("sell");
+        return Task.CompletedTask;
+    }
+}

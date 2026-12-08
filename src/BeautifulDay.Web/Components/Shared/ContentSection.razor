@@ -1,0 +1,40 @@
+@* One titled section of a page. Renders nothing when it has neither headline nor body. *@
+@if (!string.IsNullOrWhiteSpace(Headline) || !string.IsNullOrWhiteSpace(Body))
+{
+    <section class="section @(Surface is { Length: > 0 } ? "surface-" + Surface : null) @(Slim ? "trust-strip" : null)">
+        <div class="container">
+            <div class="reading">
+                @if (Draft)
+                {
+                    <p class="draft-marker">Draft, not public</p>
+                }
+                @if (!string.IsNullOrWhiteSpace(Headline))
+                {
+                    <h2>@Headline</h2>
+                }
+                @if (!string.IsNullOrWhiteSpace(Body))
+                {
+                    <RichText Text="@Body" />
+                }
+            </div>
+            @ChildContent
+            @if (Actions is not null)
+            {
+                <div class="actions">@Actions</div>
+            }
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter] public string? Headline { get; set; }
+    [Parameter] public string? Body { get; set; }
+    /// <summary>"taupe" for the alternate surface; otherwise ivory.</summary>
+    [Parameter] public string? Surface { get; set; }
+    /// <summary>Compact one-line band (the home trust strip).</summary>
+    [Parameter] public bool Slim { get; set; }
+    /// <summary>Marks a section shown only because Content:ShowDrafts is on.</summary>
+    [Parameter] public bool Draft { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? Actions { get; set; }
+}

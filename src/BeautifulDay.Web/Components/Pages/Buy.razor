@@ -1,0 +1,29 @@
+@page "/buy"
+@inherits LivePageBase
+
+<PageHead PageKey="buy" />
+
+@if (Found)
+{
+    <Breadcrumbs Items="Crumbs" />
+    @* The spec's "Search Homes" CTA arrives with S8. *@
+    <Hero Headline="@B("buy.1.headline")" Body="@B("buy.1.body")" />
+
+    <ContentSection Surface="taupe" Headline="@B("buy.2.headline")">
+        <ChildContent><Steps Text="@B("buy.2.body")" /></ChildContent>
+        <Actions><Cta Href="/showing">Request a Showing</Cta></Actions>
+    </ContentSection>
+
+    <ResourceLinks Headline="@B("buy.3.headline")" Body="@B("buy.3.body")" Links="@links" />
+
+    <ClosingBand Headline="@B("buy.4.headline")" Body="@B("buy.4.body")">
+        <Actions><Cta Href="/contact">Contact an Agent</Cta></Actions>
+    </ClosingBand>
+}
+
+@code {
+    protected override string PageKey => "buy";
+
+    private static readonly IReadOnlyList<Breadcrumbs.Crumb> Crumbs = [new("Buy")];
+    private static readonly IReadOnlyList<(string Href, string Label)> links = [("/guides", "Read Our Guides")];
+}

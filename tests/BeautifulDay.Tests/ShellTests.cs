@@ -33,8 +33,8 @@ public class ShellTests(SiteFactory factory) : IClassFixture<SiteFactory>
         Assert.Single(doc.QuerySelectorAll("header"));
         Assert.Single(doc.QuerySelectorAll("main"));
         Assert.Single(doc.QuerySelectorAll("footer"));
-        // No empty nav landmark is rendered while nothing is live (S1: none of the nav targets exist).
-        Assert.Empty(doc.QuerySelectorAll("nav"));
+        // Every nav landmark is labelled (header menu and footer; none is rendered empty).
+        Assert.All(doc.QuerySelectorAll("nav"), n => Assert.False(string.IsNullOrWhiteSpace(n.GetAttribute("aria-label"))));
         Assert.Equal("en", doc.DocumentElement.GetAttribute("lang"));
     }
 
@@ -68,7 +68,7 @@ public class ShellTests(SiteFactory factory) : IClassFixture<SiteFactory>
     }
 
     [Fact]
-    public async Task No_internal_link_on_any_page_is_dead_and_no_nav_item_is_live_yet()
+    public async Task No_internal_link_on_any_page_is_dead_and_unbuilt_routes_are_not_linked()
     {
         foreach (var path in new[] { "/", "/does-not-exist" })
         {
@@ -81,14 +81,16 @@ public class ShellTests(SiteFactory factory) : IClassFixture<SiteFactory>
             }
         }
         var home = await factory.GetDocAsync("/");
-        Assert.DoesNotContain(home.QuerySelectorAll("a[href]"), a => a.GetAttribute("href") is "/buy" or "/sell" or "/contact" or "/communities" or "/our-team" or "/guides");
+        Assert.DoesNotContain(home.QuerySelectorAll("a[href]"), a => a.GetAttribute("href") is "/communities" or "/our-team" or "/guides");
     }
 
     [Fact]
     public async Task Home_has_no_cta_whose_target_does_not_exist()
     {
         var doc = await factory.GetDocAsync("/");
-        Assert.Empty(doc.QuerySelectorAll("main a, main .button"));
+        var hrefs = doc.QuerySelectorAll("main a").Select(a => a.GetAttribute("href")).ToArray();
+        Assert.All(hrefs, h => Assert.Contains(h, new[] { "/contact", "/buy", "/sell", "/relocate", "/rentals" }));
+        Assert.Contains("/contact", hrefs);
         Assert.NotNull(doc.QuerySelector("main .closing-band h2"));
     }
 

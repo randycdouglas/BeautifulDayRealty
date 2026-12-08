@@ -8,12 +8,14 @@ public class SiteDbContext(DbContextOptions<SiteDbContext> options) : DbContext(
     public DbSet<SitePage> SitePages => Set<SitePage>();
     public DbSet<ContentBlock> ContentBlocks => Set<ContentBlock>();
     public DbSet<Media> Media => Set<Media>();
+    public DbSet<Faq> Faqs => Set<Faq>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
         b.Entity<SitePage>().HasIndex(p => p.Key).IsUnique();
         b.Entity<SitePage>().HasOne(p => p.HeroMedia).WithMany().HasForeignKey(p => p.HeroMediaId).OnDelete(DeleteBehavior.SetNull);
         b.Entity<ContentBlock>().HasIndex(c => c.Key).IsUnique();
+        b.Entity<Faq>().HasIndex(f => new { f.PageKey, f.SortOrder });
     }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)

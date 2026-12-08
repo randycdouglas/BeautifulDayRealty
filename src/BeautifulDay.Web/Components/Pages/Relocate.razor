@@ -1,0 +1,25 @@
+@page "/relocate"
+@inherits LivePageBase
+
+<PageHead PageKey="relocate" />
+
+@if (Found)
+{
+    <Breadcrumbs Items="Crumbs" />
+    <Hero Headline="@B("relocate.1.headline")" Body="@B("relocate.1.body")">
+        <Actions><Cta Href="/relocation-guide">Request the Relocation Guide</Cta></Actions>
+    </Hero>
+
+    <ResourceLinks Surface="taupe" Headline="@B("relocate.2.headline")" Body="@B("relocate.2.body")" Links="@links" />
+
+    <ClosingBand Headline="@B("relocate.3.headline")" Body="@B("relocate.3.body")">
+        <Actions><Cta Href="/contact">Contact Us</Cta></Actions>
+    </ClosingBand>
+}
+
+@code {
+    protected override string PageKey => "relocate";
+
+    private static readonly IReadOnlyList<Breadcrumbs.Crumb> Crumbs = [new("Relocate")];
+    private static readonly IReadOnlyList<(string Href, string Label)> links = [("/communities", "Explore Communities")];
+}

@@ -6,7 +6,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Secrets file lives only on the server; never ship a local copy. -->
+    <Content Update="appsettings.Local.json" CopyToPublishDirectory="Never" />
     <EmbeddedResource Include="Data\Seed\agents.json" />
+    <EmbeddedResource Include="Data\Seed\content.json" />
   </ItemGroup>
 
   <ItemGroup>

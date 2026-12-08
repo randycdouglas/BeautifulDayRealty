@@ -6,7 +6,13 @@ namespace BeautifulDay.A11y;
 
 public class DefaultSiteTests(Site<SiteFactory> site) : IClassFixture<Site<SiteFactory>>
 {
-    public static TheoryData<string> PublicRoutes => new() { "/", "/does-not-exist" };
+    public static TheoryData<string> PublicRoutes => new()
+    {
+        "/", "/does-not-exist", "/buy", "/sell", "/relocate", "/rentals", "/contact", "/home-valuation", "/showing", "/relocation-guide", "/privacy", "/accessibility",
+    };
+
+    /// <summary>S2 acceptance: the 320 px and 200% text checks are repeated on these routes.</summary>
+    public static TheoryData<string> ReflowRoutes => new() { "/", "/does-not-exist", "/sell", "/contact" };
 
     private static async Task AssertNoViolationsAsync(IPage page, string label)
     {
@@ -25,7 +31,7 @@ public class DefaultSiteTests(Site<SiteFactory> site) : IClassFixture<Site<SiteF
         }
     }
 
-    [ChromiumTheory, MemberData(nameof(PublicRoutes))]
+    [ChromiumTheory, MemberData(nameof(ReflowRoutes))]
     public async Task No_horizontal_scroll_at_320px_and_at_200_percent_text(string path)
     {
         var page = await site.OpenAsync(path, 320, 800);
@@ -104,7 +110,7 @@ public class DefaultSiteTests(Site<SiteFactory> site) : IClassFixture<Site<SiteF
 
     internal static string Shot(string name)
     {
-        var dir = Path.Combine(Path.GetTempPath(), "bdr-s1-shots");
+        var dir = Path.Combine(Path.GetTempPath(), "bdr-s2-shots");
         Directory.CreateDirectory(dir);
         return Path.Combine(dir, name);
     }
@@ -167,6 +173,21 @@ public class NavigationMenuTests(Site<AllLiveSiteFactory> site) : IClassFixture<
         Assert.True(await page.Locator("header .site-nav__link").First.IsVisibleAsync());
         await page.Locator("summary").ClickAsync();
         Assert.False(await page.Locator("header .site-nav__link").First.IsVisibleAsync());
+    }
+}
+
+public class DraftPreviewTests(Site<DraftsSiteFactory> site) : IClassFixture<Site<DraftsSiteFactory>>
+{
+    [ChromiumFact]
+    public async Task Home_with_draft_sections_has_zero_violations()
+    {
+        foreach (var width in new[] { 1280, 375 })
+        {
+            var page = await site.OpenAsync("/", width);
+            var results = await page.RunAxe();
+            Assert.True(results.Violations.Length == 0, $"@{width}: " + string.Join("; ", results.Violations.Select(v => $"{v.Id}: {v.Help}")));
+            await page.ScreenshotAsync(new() { Path = DefaultSiteTests.Shot($"home-drafts-{width}.png"), FullPage = true });
+        }
     }
 }
 

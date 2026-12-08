@@ -25,18 +25,17 @@ public static class Seeder
         ("accessibility", "Accessibility | Beautiful Day Realty", "Learn about our accessibility commitment and how to report a website barrier."),
     ];
 
-    // home.* is spec section 6 verbatim. notfound.* and error.* are functional text (no spec copy exists); see the S1 report.
-    private static readonly (string Key, string Text)[] Blocks =
-    [
-        ("home.1.headline", "Every beautiful day begins with home."),
-        ("home.1.body", "Buying, selling or starting a new chapter in South Louisiana? Beautiful Day Realty brings local knowledge and personal guidance to every step of your move."),
-        ("home.9.headline", "Let’s talk about what comes next."),
-        ("home.9.body", "You don’t have to have everything figured out. Start with a conversation."),
-        ("notfound.headline", "Page not found"),
-        ("notfound.body", "Sorry, the page you are looking for does not exist."),
-        ("error.headline", "Something went wrong"),
-        ("error.body", "An error occurred while processing your request."),
-    ];
+    /// <summary>The embedded seed copy (<c>Data/Seed/content.json</c>): spec section 6 verbatim, plus functional text for 404 and error pages.</summary>
+    public sealed record SeedFaq(string PageKey, string Question, string Answer);
+    public sealed record SeedContent(Dictionary<string, string> Blocks, List<SeedFaq> Faqs);
+
+    public static SeedContent LoadContent()
+    {
+        using var stream = typeof(Seeder).Assembly.GetManifestResourceStream("BeautifulDay.Web.Data.Seed.content.json")
+            ?? throw new InvalidOperationException("content.json is not embedded.");
+        return System.Text.Json.JsonSerializer.Deserialize<SeedContent>(stream, new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true })
+            ?? throw new InvalidOperationException("content.json is empty.");
+    }
 
     public static async Task MigrateAndSeedAsync(IServiceProvider services, IConfiguration config)
     {
@@ -75,12 +74,23 @@ public static class Seeder
             }
         }
 
+        var seed = LoadContent();
         var blockKeys = (await db.ContentBlocks.Select(c => c.Key).ToListAsync()).ToHashSet();
-        foreach (var (key, text) in Blocks)
+        foreach (var (key, text) in seed.Blocks)
         {
             if (!blockKeys.Contains(key))
             {
                 db.ContentBlocks.Add(new ContentBlock { Key = key, Text = text });
+            }
+        }
+
+        // FAQs are seeded only into an empty table, so a question an editor deleted is not brought back.
+        if (!await db.Faqs.AnyAsync())
+        {
+            var order = 0;
+            foreach (var faq in seed.Faqs)
+            {
+                db.Faqs.Add(new Faq { PageKey = faq.PageKey, Question = faq.Question, Answer = faq.Answer, SortOrder = order++, Published = true });
             }
         }
 

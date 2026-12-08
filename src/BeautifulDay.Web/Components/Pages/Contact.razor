@@ -1,0 +1,18 @@
+@page "/contact"
+@inherits LivePageBase
+
+<PageHead PageKey="contact" />
+
+@if (Found)
+{
+    <Breadcrumbs Items="Crumbs" />
+    @* Intro only: the form column arrives with S6 and shows nothing until then. *@
+    <Hero Headline="@B("contact.1.headline")" Body="@B("contact.1.body")" />
+    <ContactPanel Settings="Snap.Settings" Headline="@B("form.panel.headline")" />
+}
+
+@code {
+    protected override string PageKey => "contact";
+
+    private static readonly IReadOnlyList<Breadcrumbs.Crumb> Crumbs = [new("Contact")];
+}

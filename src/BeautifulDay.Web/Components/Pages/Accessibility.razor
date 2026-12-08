@@ -1,0 +1,18 @@
+@page "/accessibility"
+@inherits LivePageBase
+
+<PageHead PageKey="accessibility" />
+
+@if (Found)
+{
+    <Breadcrumbs Items="Crumbs" />
+    <Hero Headline="@B("accessibility.headline")" Body="@B("accessibility.body")">
+        <Actions><Cta Href="/contact">Contact Us</Cta></Actions>
+    </Hero>
+}
+
+@code {
+    protected override string PageKey => "accessibility";
+
+    private static readonly IReadOnlyList<Breadcrumbs.Crumb> Crumbs = [new("Accessibility")];
+}

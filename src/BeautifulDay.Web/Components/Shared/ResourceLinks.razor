@@ -1,0 +1,31 @@
+@* A titled section with a list of links; links whose target is not live are left out (BD 3.2 rule 1). *@
+@inject ILiveRoutes Routes
+
+<ContentSection Headline="@Headline" Body="@Body" Surface="@Surface">
+    @if (live.Count > 0)
+    {
+        <ul class="resource-links">
+            @foreach (var (href, label) in live)
+            {
+                <li><a href="@href">@label</a></li>
+            }
+        </ul>
+    }
+</ContentSection>
+
+@code {
+    [Parameter] public string? Headline { get; set; }
+    [Parameter] public string? Body { get; set; }
+    [Parameter] public string? Surface { get; set; }
+    [Parameter] public IReadOnlyList<(string Href, string Label)> Links { get; set; } = [];
+
+    private readonly List<(string Href, string Label)> live = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        foreach (var link in Links)
+        {
+            if (await Routes.IsLiveAsync(LiveRoutes.KeyForHref(link.Href))) live.Add(link);
+        }
+    }
+}

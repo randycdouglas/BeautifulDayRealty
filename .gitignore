@@ -16,3 +16,8 @@ appsettings.Local.json
 ## App data (uploads, local media)
 App_Data/
 publish/
+
+## Local/deploy artifacts
+.local/
+*.pubxml.user
+appsettings.*.Local.json

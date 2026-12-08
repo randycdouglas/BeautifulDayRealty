@@ -1,14 +1,62 @@
 @page "/"
-@inject SiteContent Content
+@inherits LivePageBase
 
 <PageHead PageKey="home" />
 
-<Hero Headline="@snap.Block("home.1.headline")" Body="@snap.Block("home.1.body")" />
+@if (Found)
+{
+    <Hero Headline="@B("home.1.headline")" Body="@B("home.1.body")">
+        <Actions>
+            <Cta Href="/contact">Let’s Talk</Cta>
+        </Actions>
+    </Hero>
 
-<ClosingBand Headline="@snap.Block("home.9.headline")" Body="@snap.Block("home.9.body")" />
+    <ContentSection Slim="true" Surface="taupe" Headline="@B("home.2.headline")" Body="@B("home.2.body")" />
+
+    @if (services.Count > 0)
+    {
+        <ContentSection Headline="@B("home.3.headline")" Body="@B("home.3.body")">
+            <CardGrid>
+                @foreach (var service in services)
+                {
+                    <ServiceCard Title="@service.Label" Href="@service.Href" />
+                }
+            </CardGrid>
+        </ContentSection>
+    }
+
+    @* Sections 4 to 8 need an approved agent, a published community or guide, or a published review (BD 3.2 rule 2).
+       None of those exist yet, so they appear only as marked drafts when Content:ShowDrafts is on in Development. *@
+    @if (Drafts.Enabled)
+    {
+        <ContentSection Draft="true" Surface="taupe" Headline="@B("home.4.headline")" Body="@B("home.4.body")">
+            <Actions><Cta Href="/our-team">Meet Our Team</Cta></Actions>
+        </ContentSection>
+        <ContentSection Draft="true" Headline="@B("home.5.headline")" Body="@B("home.5.body")" />
+        <ContentSection Draft="true" Surface="taupe" Headline="@B("home.6.headline")" Body="@B("home.6.body")">
+            <Actions><Cta Href="/communities">Explore Communities</Cta></Actions>
+        </ContentSection>
+        <ContentSection Draft="true" Headline="@B("home.7.headline")" Body="@B("home.7.body")">
+            <Actions><Cta Href="/guides">Read Our Guides</Cta></Actions>
+        </ContentSection>
+        <ContentSection Draft="true" Surface="taupe" Headline="@B("home.8.headline")" />
+    }
+
+    <ClosingBand Headline="@B("home.9.headline")" Body="@B("home.9.body")">
+        <Actions><Cta Href="/contact">Contact Us</Cta></Actions>
+    </ClosingBand>
+}
 
 @code {
-    private SiteSnapshot snap = SiteSnapshot.Empty;
+    protected override string PageKey => "home";
 
-    protected override async Task OnInitializedAsync() => snap = await Content.GetAsync();
+    private readonly List<(string Key, string Label, string Href)> services = [];
+
+    protected override async Task OnLoadedAsync()
+    {
+        foreach (var item in SiteNavItems.Primary.Where(i => i.Key is "buy" or "sell" or "relocate" or "rentals"))
+        {
+            if (await Routes.IsLiveAsync(item.Key)) services.Add((item.Key, item.Label, item.Href));
+        }
+    }
 }

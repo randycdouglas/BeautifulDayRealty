@@ -1,0 +1,18 @@
+@page "/home-valuation"
+@inherits LivePageBase
+
+<PageHead PageKey="home-valuation" />
+
+@if (Found)
+{
+    <Breadcrumbs Items="Crumbs" />
+    @* Intro only: the form column arrives with S6 and shows nothing until then. *@
+    <Hero Headline="@B("home-valuation.1.headline")" Body="@B("home-valuation.1.body")" />
+    <ContactPanel Settings="Snap.Settings" Headline="@B("form.panel.headline")" />
+}
+
+@code {
+    protected override string PageKey => "home-valuation";
+
+    private static readonly IReadOnlyList<Breadcrumbs.Crumb> Crumbs = [new("Home Valuation")];
+}

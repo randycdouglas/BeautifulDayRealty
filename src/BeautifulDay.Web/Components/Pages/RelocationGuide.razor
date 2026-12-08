@@ -1,0 +1,18 @@
+@page "/relocation-guide"
+@inherits LivePageBase
+
+<PageHead PageKey="relocation-guide" />
+
+@if (Found)
+{
+    <Breadcrumbs Items="Crumbs" />
+    @* Intro only: the form column arrives with S6 and shows nothing until then. *@
+    <Hero Headline="@B("relocation-guide.1.headline")" Body="@B("relocation-guide.1.body")" />
+    <ContactPanel Settings="Snap.Settings" Headline="@B("form.panel.headline")" />
+}
+
+@code {
+    protected override string PageKey => "relocation-guide";
+
+    private static readonly IReadOnlyList<Breadcrumbs.Crumb> Crumbs = [new("Relocation Guide")];
+}

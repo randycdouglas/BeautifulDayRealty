@@ -1,0 +1,16 @@
+@* A call-to-action link that is not rendered when its target is not live (BD 3.2 rule 1). *@
+@inject ILiveRoutes Routes
+@if (live)
+{
+    <a class="@(Secondary ? "button button--secondary" : "button")" href="@Href">@ChildContent</a>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Href { get; set; } = "";
+    [Parameter] public bool Secondary { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private bool live;
+
+    protected override async Task OnInitializedAsync() => live = await Routes.IsLiveAsync(LiveRoutes.KeyForHref(Href));
+}

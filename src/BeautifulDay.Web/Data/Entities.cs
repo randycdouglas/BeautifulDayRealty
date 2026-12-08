@@ -66,3 +66,13 @@ public class Media : Entity
     [MaxLength(500)] public string Alt { get; set; } = "";
     public bool IsDecorative { get; set; }
 }
+
+/// <summary>A question and answer shown on one page (BD section 4). Only published rows render.</summary>
+public class Faq : Entity
+{
+    [MaxLength(50)] public string PageKey { get; set; } = "";
+    [MaxLength(300)] public string Question { get; set; } = "";
+    public string Answer { get; set; } = "";
+    public int SortOrder { get; set; }
+    public bool Published { get; set; } = true;
+}

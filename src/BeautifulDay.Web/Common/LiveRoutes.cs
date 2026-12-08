@@ -35,10 +35,20 @@ public sealed class LiveRoutes(SiteContent content) : ILiveRoutes
 {
     /// <summary>
     /// Page keys that have a page in this build. Each slice adds the keys it implements
-    /// (S2: buy, sell, relocate, rentals, contact, privacy, accessibility, ...). In S1 only the home page exists.
+    /// (S2: the home page, four service pages, contact, the three request pages, privacy and accessibility).
     /// </summary>
-    public static readonly IReadOnlySet<string> Implemented = new HashSet<string> { "home" };
+    public static readonly IReadOnlySet<string> Implemented = new HashSet<string>
+    {
+        "home", "buy", "sell", "relocate", "rentals", "contact",
+        "home-valuation", "showing", "relocation-guide", "privacy", "accessibility",
+    };
 
+    /// <summary>The <c>SitePage</c> key an internal href points at ("/buy" is "buy", "/" is "home"); the query and fragment are ignored.</summary>
+    public static string KeyForHref(string href)
+    {
+        var path = href.Split('?', '#')[0].Trim('/');
+        return path.Length == 0 ? "home" : path;
+    }
     public async Task<bool> IsLiveAsync(string pageKey)
     {
         if (!Implemented.Contains(pageKey)) return false;

@@ -1,0 +1,16 @@
+@page "/privacy"
+@inherits LivePageBase
+
+<PageHead PageKey="privacy" />
+
+@if (Found)
+{
+    <Breadcrumbs Items="Crumbs" />
+    <Hero Headline="@B("privacy.headline")" Body="@B("privacy.body")" />
+}
+
+@code {
+    protected override string PageKey => "privacy";
+
+    private static readonly IReadOnlyList<Breadcrumbs.Crumb> Crumbs = [new("Privacy Policy")];
+}

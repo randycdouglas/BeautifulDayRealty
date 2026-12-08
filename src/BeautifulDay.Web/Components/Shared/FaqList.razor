@@ -1,0 +1,16 @@
+@if (Items.Count > 0)
+{
+    <div class="faq-list">
+        @foreach (var faq in Items)
+        {
+            <details class="faq">
+                <summary>@faq.Question</summary>
+                <div class="faq__answer"><RichText Text="@faq.Answer" /></div>
+            </details>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public IReadOnlyList<Faq> Items { get; set; } = [];
+}

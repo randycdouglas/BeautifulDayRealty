@@ -14,11 +14,13 @@ public class SiteFactory : WebApplicationFactory<Program>
     private readonly string dbName = "BeautifulDayTest_" + Guid.NewGuid().ToString("N");
 
     protected virtual bool EverythingLive => false;
+    protected virtual bool ShowDrafts => false;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("ConnectionStrings:Default",
             $"Server=(localdb)\\MSSQLLocalDB;Database={dbName};Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true");
+        if (ShowDrafts) builder.UseSetting("Content:ShowDrafts", "true");
         if (EverythingLive)
         {
             builder.ConfigureServices(s => s.Replace(ServiceDescriptor.Singleton<ILiveRoutes, AllLiveRoutes>()));
@@ -41,6 +43,17 @@ public class SiteFactory : WebApplicationFactory<Program>
         {
             var s = await db.SiteSettings.SingleAsync();
             change(s);
+            await db.SaveChangesAsync();
+        }
+        Services.GetRequiredService<SiteContent>().Invalidate();
+    }
+
+    public async Task UpdatePageAsync(string key, Action<SitePage> change)
+    {
+        var db = await Services.GetRequiredService<IDbContextFactory<SiteDbContext>>().CreateDbContextAsync();
+        await using (db)
+        {
+            change(await db.SitePages.SingleAsync(p => p.Key == key));
             await db.SaveChangesAsync();
         }
         Services.GetRequiredService<SiteContent>().Invalidate();
@@ -83,4 +96,9 @@ public sealed class AllLiveRoutes : ILiveRoutes
 public sealed class AllLiveSiteFactory : SiteFactory
 {
     protected override bool EverythingLive => true;
+}
+
+public sealed class DraftsSiteFactory : SiteFactory
+{
+    protected override bool ShowDrafts => true;
 }

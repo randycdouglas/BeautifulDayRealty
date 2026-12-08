@@ -9,7 +9,7 @@
             }
             @if (!string.IsNullOrWhiteSpace(Body))
             {
-                <p>@Body</p>
+                <RichText Text="@Body" />
             }
             @if (Actions is not null)
             {

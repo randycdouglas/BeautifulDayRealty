@@ -5,6 +5,9 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Untracked per-machine/per-server secrets (connection string, mail, admin bootstrap). Loaded last so it wins.
+builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
+
 builder.Services.AddRazorComponents();
 builder.Services.AddHealthChecks();
 builder.Services.AddMemoryCache();
@@ -12,6 +15,7 @@ builder.Services.AddDbContextFactory<SiteDbContext>(o =>
     o.UseSqlServer(builder.Configuration.GetConnectionString("Default")));
 builder.Services.AddSingleton<SiteContent>();
 builder.Services.AddSingleton<ILiveRoutes, LiveRoutes>();
+builder.Services.AddSingleton<DraftPreview>();
 
 var app = builder.Build();
 

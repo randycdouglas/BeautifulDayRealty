@@ -1,0 +1,22 @@
+@page "/rentals"
+@inherits LivePageBase
+
+<PageHead PageKey="rentals" />
+
+@if (Found)
+{
+    <Breadcrumbs Items="Crumbs" />
+    <Hero Headline="@B("rentals.1.headline")" Body="@B("rentals.1.body")">
+        <Actions><Cta Href="/contact?interest=rentals">Ask About Rentals</Cta></Actions>
+    </Hero>
+
+    <ContentSection Surface="taupe" Headline="@B("rentals.2.headline")" Body="@B("rentals.2.body")">
+        <Actions><Cta Href="/contact?interest=rentals">Send an Inquiry</Cta></Actions>
+    </ContentSection>
+}
+
+@code {
+    protected override string PageKey => "rentals";
+
+    private static readonly IReadOnlyList<Breadcrumbs.Crumb> Crumbs = [new("Rentals")];
+}
