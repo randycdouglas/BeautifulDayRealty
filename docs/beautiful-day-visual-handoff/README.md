@@ -1,0 +1,19 @@
+# Visual fidelity correction — mandatory second handoff
+
+This supplements docs/beautiful-day-handoff/DESIGN_SPEC.md. Preserve existing Blazor .NET 10 static SSR functionality, routing, forms, SEO and approved content. For visual conflicts this handoff takes precedence. Open home-reference.html and team-reference.html locally in a browser; they are concrete HTML/CSS layout references, not production pages. Port their structure and styling into existing Razor components, scope CSS appropriately, and map demo anchors to real routes. Do not ship the reference pages or placeholder captions.
+
+## Required appearance
+- Actual supplied logo unchanged on pure black header, left aligned, with horizontal navigation and restrained ivory CTA. Black footer. No green/gold, gradients, pill buttons, glass effects, generic icon-card grids or additional script fonts.
+- Hero is a full-width two-column editorial composition, ivory text panel left and edge-to-edge photograph right. Desktop 50/50, minimum 600px height; no centered text overlay, no search box. Eyebrow SOUTH LOUISIANA REAL ESTATE, headline arranged as Every beautiful / day begins / with home. (last line italic), exact supporting copy and two buttons in reference. Primary goes to configured external search; secondary /sell. Allow natural wrapping at narrower widths.
+- Taupe trust strip directly beneath. Four image-first service tiles (three were shown in the earlier illustrative chat sample; fourth preserves approved rentals scope). No heavy borders or shadows. Link to /buy, /sell, /relocate, /rentals respectively.
+- Karly feature, then three equal portrait cards. Team page follows reference with centered two-line heading, 3:4 portrait crops, names, roles, outlined profile buttons, black closing CTA. Link to existing agent routes. Never fabricate portraits, reviews or stats.
+- Community and guide tiles use genuine relevant photos; preserve conditional approved testimonials and existing content. Closing band black, ivory text. Keep footer legal/accessibility links and confirmed contact information.
+- Self-host Cormorant Garamond normal and italic (500–600) and DM Sans (400–700); wire actual font files. Reference uses fallback if fonts unavailable. Use photography with documented usage rights; earlier chat samples were illustrative search images, not licensed production assets. Use existing approved assets if available; otherwise request them, do not misrepresent stock homes as listings or stock people as agents.
+
+## Acceptance process
+1. Inspect current implementation and identify discrepancies with both reference pages. Preserve functionality; do not rebuild unrelated code.
+2. Apply reference CSS dimensions, composition, color and typography; use existing project conventions. Keep mobile-first behavior, keyboard accessible navigation and WCAG 2.2 AA. Reference nav wraps for simplicity; production may use accessible disclosure navigation.
+3. Capture actual homepage and team page screenshots at 1440, 1024, 768 and 390 CSS px; compare side by side with reference at matching widths. Verify hero split, heading line breaks, black header/footer, image crops, service and agent grid, spacing, CTA hierarchy. No horizontal overflow. Check loaded fonts in browser, contrast, keyboard focus, form functionality, external search and routes.
+4. Report screenshots, changed files, deviations and missing assets to Randy. Run existing build/tests and accessibility checks. Do not deploy without approval.
+
+The reference is a reconstruction of the earlier chat mockups, not an exact screenshot export. Photography slots are intentionally labeled placeholders; replace them with approved imagery. The reference links are demonstration anchors, not functional lead flows. No browser rendering or current site comparison was performed when preparing this package.

@@ -1,0 +1,76 @@
+@page "/admin/content/{Group}"
+@layout AdminLayout
+@attribute [Authorize(Roles = AdminDefaults.Role)]
+@inherits AdminPageBase
+
+<PageTitle>@Group | Content | Admin</PageTitle>
+
+@if (blocks.Count > 0)
+{
+    <nav aria-label="Breadcrumb" class="admin-crumbs"><a href="/admin/content">Content</a> / @Group</nav>
+    <h1>Content: @Group</h1>
+    <details class="admin-help">
+        <summary>How to format text</summary>
+        <ul>
+            <li>A blank line starts a new paragraph.</li>
+            <li><code>## Heading</code> on its own line makes a sub-heading.</li>
+            <li>Lines starting with <code>- </code> make a bulleted list; lines starting with <code>1. </code> make a numbered list.</li>
+            <li><code>**bold**</code> and <code>[label](/buy)</code> or <code>[label](https://example.com)</code> for links.</li>
+            <li>Describe homes and places, never people. No school rankings, safety claims or steering.</li>
+        </ul>
+    </details>
+    <SavedNotice Show="JustSaved" />
+    <ErrorSummary Errors="Errors" />
+
+    <form method="post" @onsubmit="SaveAsync" @formname="content" class="admin-form">
+        <AntiforgeryToken />
+        @for (var i = 0; i < blocks.Count; i++)
+        {
+            var block = blocks[i];
+            <Field Id="@FieldId(i)" Label="@block.Key" Value="@values[block.Key]" Error="@Err(FieldId(i))"
+                   Rows="@(block.Key.EndsWith(".headline") || block.Key.EndsWith(".subject") ? 2 : 7)" MaxLength="@MaxLength" />
+        }
+        <button class="button" type="submit">Save content</button>
+    </form>
+}
+
+@code {
+    [Parameter] public string Group { get; set; } = "";
+
+    public const int MaxLength = 20000;
+
+    private List<ContentBlock> blocks = [];
+    private readonly Dictionary<string, string> values = new();
+
+    /// <summary>The block key is the field name, so a post stays correct even if the set of blocks changes between the page load and the save.</summary>
+    private string FieldId(int index) => blocks[index].Key;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await Factory.CreateDbContextAsync();
+        blocks = (await db.ContentBlocks.AsNoTracking().ToListAsync()).Where(b => ContentGroups.GroupOf(b.Key) == Group).OrderBy(b => b.Key, StringComparer.Ordinal).ToList();
+        if (blocks.Count == 0) { Nav.NotFound(); return; }
+        foreach (var b in blocks) values[b.Key] = b.Text;
+    }
+
+    private async Task SaveAsync()
+    {
+        for (var i = 0; i < blocks.Count; i++)
+        {
+            var text = FText(FieldId(i));
+            values[blocks[i].Key] = text;
+            if (text.Length > MaxLength) Errors[FieldId(i)] = $"{blocks[i].Key} must be {MaxLength} characters or fewer.";
+        }
+        if (Errors.Count > 0) return;
+
+        await using var db = await Factory.CreateDbContextAsync();
+        var rows = (await db.ContentBlocks.ToListAsync()).Where(b => ContentGroups.GroupOf(b.Key) == Group).ToList();
+        foreach (var row in rows)
+        {
+            if (values.TryGetValue(row.Key, out var text) && NormalizeText(row.Text) != text) row.Text = text;
+        }
+        await db.SaveChangesAsync();
+        Content.Invalidate();
+        RedirectSaved("/admin/content/" + Group);
+    }
+}

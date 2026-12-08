@@ -1,0 +1,34 @@
+@page "/admin/content"
+@layout AdminLayout
+@attribute [Authorize(Roles = AdminDefaults.Role)]
+@inherits AdminPageBase
+
+<PageTitle>Content | Admin</PageTitle>
+
+<h1>Content</h1>
+<p class="lede">The words on each page, grouped by page. A blank block hides the heading or paragraph it feeds.</p>
+
+<ul class="group-list">
+    @foreach (var group in groups)
+    {
+        <li><a href="/admin/content/@group.Name">@group.Label</a> <span class="group-list__count">@group.Count @(group.Count == 1 ? "block" : "blocks")</span></li>
+    }
+</ul>
+
+@code {
+    private sealed record Group(string Name, string Label, int Count);
+
+    private List<Group> groups = [];
+
+    public static string GroupOf(string key) => key.Split('.')[0];
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await Factory.CreateDbContextAsync();
+        var keys = await db.ContentBlocks.AsNoTracking().Select(b => b.Key).ToListAsync();
+        var titles = await db.SitePages.AsNoTracking().ToDictionaryAsync(p => p.Key, p => p.Title);
+        groups = keys.GroupBy(GroupOf).OrderBy(g => g.Key)
+            .Select(g => new Group(g.Key, titles.ContainsKey(g.Key) ? $"{g.Key}: {titles[g.Key]}" : g.Key, g.Count()))
+            .ToList();
+    }
+}

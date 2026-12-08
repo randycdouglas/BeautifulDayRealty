@@ -192,6 +192,7 @@ Launch gates (the admin checklist reports "not ready to launch" while any is ope
 - G6. DNS for `www`, apex redirect and `admin` in place; `Site:CanonicalOrigin` set.
 - G7. The owner's approval to launch, recorded by setting `Site:LaunchApproved` to `true`. (An early, unindexed deploy does not need this gate; each deploy still needs the owner's instruction.)
 - G8. The address in `SearchBaseUrl` answers over https and shows the firm's search, or the setting is cleared so no search CTA renders.
+- G9. The home hero and the three home service cards each have a photograph whose provenance is recorded (`Media.Source` not `Unknown`; stock entries in `docs/PHOTO_CREDITS.md`). No agent portrait is stock. (`DESIGN_DECISIONS.md` V-5, V-6.)
 
 Open questions for Karly (spec section 12 is the full list):
 

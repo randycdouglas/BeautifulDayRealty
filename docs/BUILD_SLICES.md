@@ -19,7 +19,7 @@ Ordered vertical slices for the implementer (Sonnet), built **one at a time**. R
 
 ## Order
 
-`S0` scaffold and handoff assets → `S1` design system, shell and settings → `S2` core public pages → **`D1` deploy readiness** → `S3` admin → `S4` team → `S5` communities → `S6` lead capture → `S7` guides → `S8` search links → `S9` site notice → `S10` SEO, hardening and publish package. `S11` (newsletter) is optional and waits on the owner.
+`S0` scaffold and handoff assets → `S1` design system, shell and settings → `S2` core public pages → **`D1` deploy readiness** → `S3` admin → **`V1` visual fidelity** → `S4` team → `S5` communities → `S6` lead capture → `S7` guides → `S8` search links → `S9` site notice → `S10` SEO, hardening and publish package. `S11` (newsletter) is optional and waits on the owner.
 
 Deployment is not a slice. The owner decided (2026-12-08) to put the site on the production host early, **unlaunched**: reachable, but closed to search engines until `Site:LaunchApproved` is set (D1). D1 makes the application safe to deploy at any point from then on; it does not deploy. Each deploy is a runbook operation (`DEPLOYMENT_RUNBOOK.md`) done on the owner's instruction. Going live (launch gates, BD section 10) is a separate, later decision.
 
@@ -278,6 +278,167 @@ Acceptance:
 - The checklist shows "not ready to launch" on a fresh database and lists each open gate.
 - Admin pages work with scripting disabled and at phone width.
 
+## V1. Visual fidelity (home page and shell)
+
+Starts only after S3 has landed (it needs the media pipeline, the admin editors and SkiaSharp). Inputs, in order of authority: the owner's homepage corrections of 2026-12-08 (`DESIGN_DECISIONS.md`, "Visual fidelity"), then `docs/beautiful-day-visual-handoff/` (README, `home-reference.html`, `team-reference.html`, `visual-reference.css`), then the spec. Open both reference pages in a browser before writing any CSS. The reference folder is read-only and is never shipped; its placeholder captions never appear on the site. `docs/PHOTO_CREDITS.md` governs every photograph.
+
+This slice changes appearance and home-page copy. It does not change routes, forms, `LiveRoutes` rules, SEO titles, the logo file or the `:root` token block (the token-equality test stays). New CSS uses existing tokens; sizes taken from the reference are written as component values, not new tokens. No JavaScript.
+
+Measured starting point (live site against the reference, 2026-12-08), so the implementer knows what is wrong today:
+
+| Area | Live site | Target |
+| --- | --- | --- |
+| Header | 152 px tall at 1440; logo 240 px wide; nav centred; button "Contact" wraps to a second row at 390 (header 168 px) | 96–104 px; logo 168 px; nav right-aligned beside the button; one row at 390 |
+| Hero | Text only, inside the container, `h1` 86 px on two lines, one button "Let's Talk" | Full-bleed 46/54 split with photograph, eyebrow, three-line `h1` 48–80 px with italic last line, two buttons |
+| Trust strip | 205 px tall, left-aligned `h2` plus sentence | 64–80 px, one centred line |
+| Services | Four white text cards, 84 px tall, border, radius and shadow, no image | Three image-first cards, no border, no shadow |
+| Closing band | Left-aligned | Centred |
+| Footer | One "Explore" list mixing services and legal links; logo 240 px | Services and Company columns; legal links in the bottom row; logo 168 px |
+| Italic | No italic face loaded; any `<em>` heading would be a synthesised slant | Real Cormorant Garamond italic |
+
+### V1.1 Fonts
+
+- Add **`src/BeautifulDay.Web/wwwroot/fonts/cormorant-garamond-italic.woff2`**: Cormorant Garamond Italic, variable `wght` 300–700, Latin subset. Source: the same one used in S0 for the upright file (the Latin block Google Fonts serves for `Cormorant Garamond` italic, or `ofl/cormorantgaramond/CormorantGaramond-Italic[wght].ttf` from the `google/fonts` repository, subset and converted with a throwaway tool). The existing `OFL-CormorantGaramond.txt` covers it. **This is a network download: ask the owner before fetching it** and record source, size and weight range in the report. Fallback if no variable italic can be obtained: static italic 500 and 600 files, one `@font-face` each.
+- `site.css`: add `@font-face { font-family: 'Cormorant Garamond'; font-style: italic; src: url('/fonts/cormorant-garamond-italic.woff2') format('woff2'); font-weight: 300 700; font-display: swap; }`, add `font-style: normal` to the two existing rules, and change `html { font-synthesis-weight: none; }` to `html { font-synthesis: none; }` so a missing italic shows as upright instead of a fake slant.
+- Preload the italic file on `/` only (it is in the `h1`). Budget: three font files, at most 160 KB together (`ARCHITECTURE.md` 1.2 is amended to say three). Extend the S0 font test to the third file.
+- Italic is used only inside headings, as `<em>`, weight 600 (500 allowed). Body copy never uses Cormorant italic.
+
+### V1.2 Header (`SiteHeader`, `SiteNav`, `SiteNavItems`)
+
+- Black, `min-height: 6.25rem` (100 px) from 64rem up, `padding-block: var(--space-2)`; below 64rem `min-height: 5rem`. Keep the bottom hairline in `--charcoal`.
+- Logo: the unchanged file, `width: 168px` from 48rem up (renders 168 × 83), `140px` below, `120px` below 22.5rem. Remove the `clamp(150px,20vw,240px)` rule for the header and footer. The file's own black margin is not cropped; "less whitespace" is achieved by the smaller header padding.
+- Navigation items, in this order: **Buy** `/buy`, **Sell** `/sell`, **Relocate** `/relocate`, **Rentals** `/rentals`, **Explore**, **Our Team** `/our-team`; then the button **Contact** `/contact` (ivory on black, the existing `.surface-dark .button`). `Communities` is renamed **Explore** in the header only. **Guides** leaves the header and lives in the footer. **Explore** links to `/communities` when that route is live, otherwise to `/guides` when that is live, otherwise it is not rendered. Every item still obeys `LiveRoutes`: an item whose target is not live is not rendered (`DESIGN_DECISIONS.md`, V-3). No "Search Homes" item in the header (S8 is amended).
+- Layout from 64rem up: logo left; nav list and button grouped at the right (`margin-left: auto`), list `gap: 26px`, links `font-size: .9375rem; font-weight: 500`, no wrapping. All six items plus the button fit at 1024 (check with every route live in a test database).
+- Below 64rem: one row: logo left, then **Contact** button and the `<details>` **Menu** summary at the right. Both controls stay 48 px tall. Below 22.5rem their inline padding drops to `var(--space-3)` so the row still fits at 320. The open menu panel is unchanged.
+- `aria-current="page"` styling and focus rings unchanged.
+
+### V1.3 Hero (`Hero.razor`, `Home.razor`)
+
+New parameters on `Hero`: `Eyebrow` (exists), `EmphasiseLastLine` (bool). The headline text may contain line breaks; `Hero` renders each line as `<span class="hero__line">` (display block) separated by a space, and wraps the last line in `<em>` when `EmphasiseLastLine` is set. The home `h1` therefore reads, to assistive technology and to the existing tagline test after whitespace is normalised, "Every beautiful day begins with home."
+
+Home hero content:
+
+| Part | Value |
+| --- | --- |
+| Eyebrow | `Rooted in South Louisiana` (uppercased by CSS) |
+| `h1` | `Every beautiful` / `day begins` / *`with home.`* (third line italic) |
+| Body | `Local knowledge. Personal guidance. A real estate experience centered around you.` |
+| Primary button (black) | **Find Your Home** → the search home link when one can be built (S8 present and `SearchBaseUrl` not blank); otherwise `/buy`. In this slice it is always `/buy` |
+| Secondary button (outlined) | **Let’s Talk About Selling** → `/sell` |
+| Photograph | Slot H1 in `PHOTO_CREDITS.md`, `SitePage("home").HeroMediaId`, `loading="eager"`, `fetchpriority="high"`, `srcset` from the media pipeline, `sizes="(min-width: 48rem) 54vw, 100vw"`, alt text from the `Media` row |
+
+The former hero button "Let’s Talk" → `/contact` is removed (the header carries Contact).
+
+CSS for the split hero (`.hero--split`), which applies to every page that has a hero image:
+
+- The section is full-bleed: no `.container`, no `.section` padding. `display: grid; grid-template-columns: 46fr 54fr; min-height: clamp(600px, 42vw, 760px)` from 48rem up.
+- Text panel: ivory, `display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 72px clamp(32px, 6vw, 96px)`; between 48rem and 64rem `padding: 48px 32px`. Body paragraph `max-width: 470px`.
+- Photo panel: `position: relative; overflow: hidden; min-width: 0`; the `img` is `width: 100%; height: 100%; object-fit: cover` and touches the top, right and bottom edges of the section. No overlay, no text on the photo, no rounded corners, no caption.
+- Below 48rem: one column, text first, then the photo at `aspect-ratio: 4/3`; text panel `padding: 48px var(--gutter)`; both buttons full width, stacked, primary first.
+- All heroes: `h1 { font-size: clamp(3rem, 5.1vw, 5rem); letter-spacing: -.035em; }` (48–80 px), weight 600, line-height 1.08. Eyebrow: `font-size: .75rem; letter-spacing: .16em; font-weight: 600; color: var(--muted); margin-bottom: 22px`.
+- `.hero--text` (no image) is unchanged. On `/` that state is a defect (V1 acceptance and gate G9), not a design.
+
+### V1.4 Trust strip
+
+Replace the slim `ContentSection` on home with a `TrustStrip` component: `<div class="trust-strip surface-taupe"><p>…</p></div>`, one centred line from block `home.2.line`: `Locally Owned · Personal Service · South Louisiana Expertise`. `padding: 20px var(--gutter); font-size: .9375rem; text-align: center; margin: 0` giving 64–80 px tall on desktop; it may wrap to two lines at 390. It is a paragraph, not a heading. It sits directly under the hero with no gap.
+
+### V1.5 Service cards (`ImageTile`, `Home.razor`)
+
+- Section intro (new `SectionIntro` component, also used by S4, S5 and S7): centred, `max-width: 740px; margin: 0 auto 40px`, optional eyebrow, `h2`, optional paragraph. Home services intro is the `h2` **Your next chapter starts here.** only.
+- **Three** cards, in this order, each rendered only when its route is live **and** it has a photograph:
+
+  | Card | Title (`h3`) | Text | Link label | Target | Photo slot |
+  | --- | --- | --- | --- | --- | --- |
+  | Buy | Buying a Home | Find a place that feels like home. | Explore Buying | `/buy` | S1 |
+  | Sell | Selling Your Home | Make your next move with confidence. | Explore Selling | `/sell` | S2 |
+  | Relocate | Relocating Here | Get to know South Louisiana. | Explore Relocation | `/relocate` | S3 |
+
+  Rentals has no card on home; it stays in the header and footer.
+- `ImageTile` (replaces `ServiceCard` on home; `ServiceCard` is deleted if nothing else uses it): `<li class="tile">` containing the image, `h3`, paragraph and one underlined text link (`font-weight: 600; text-underline-offset: 4px`). Parameters: `Title`, `Text`, `LinkLabel`, `Href`, `Media`, `Ratio` (`4/5` default, `4/3`), `Centered` (team). The image is `object-fit: cover` in a box of the given `aspect-ratio`, `loading="lazy"`, with `width`/`height` attributes and `srcset`. The image is not a second link (one link per card; the link text names its destination).
+- No border, no radius, no shadow, no white card background: the `.card` class is not used here. `h3 { font-size: 1.875rem; margin: 20px 0 10px }`, paragraph `font-size: 1rem`.
+- Grid `.tile-grid`: `gap: 28px`; one column below 48rem with the photo box at `4/3`; three columns from 48rem with the box at `4/5`. A four-item variant (`.tile-grid--four`, used by S5): one column, two from 48rem, four from 64rem.
+- Section padding: `88px` block from 48rem, `56px` below (component value on `.section--v1`, applied to the home sections; inner pages keep `--section`).
+- Card photos come from `SitePage.CardMediaId` (new nullable column, migration) on the `buy`, `sell` and `relocate` pages, falling back to that page's `HeroMediaId`. Admin page editor gains a "Card image" picker beside the hero picker.
+
+### V1.6 Sections 4–8 of home, and the pages built later
+
+V1 delivers the shared pieces (`SectionIntro`, `ImageTile`, `.tile-grid`, `.split-feature`) and their CSS so that S4, S5 and S7 only compose them. In this slice home sections 4–8 still render only as marked drafts in Development (their data does not exist yet); give the drafts the new `SectionIntro` styling and nothing else. Layout these later slices must follow (they are amended below):
+
+- **Karly feature** (home 4, S4): taupe section; `.split-feature` two equal columns, `gap: 64px`, centred vertically, portrait left at `4/5`, text right: eyebrow `Meet your local broker`, `h2`, body, button **Meet Our Team**. One column below 48rem (`gap: 28px`, photo first).
+- **Agent cards** (home 5 and `/our-team`, S4): ivory section; intro with eyebrow `The people behind Beautiful Day` and `h2` `Real people.` / *`Real connections.`* (second line italic, line break as in the hero); three equal columns from 48rem, one below; each card centred: portrait at `3/4`, name (`h3`), role in `--muted` at `.9375rem`, outlined button **Meet {first name}** to the profile. `/our-team` is this section followed by the closing band.
+- **Community tiles** (home 6, S5): taupe section, `.tile-grid--four`, photo `4/3`, name, the community's own summary line, link **Explore {name}**.
+- **Guide tiles** (home 7, S7): ivory section, three columns, photo `4/3`, title, summary, link **Read Guide** with the guide title as visually hidden text.
+- **Testimonials** (home 8): unchanged rule; renders only with published, permitted reviews.
+
+### V1.7 Closing band (`ClosingBand`)
+
+Black, centred: `text-align: center; padding: 72px 24px`; content `max-width: 740px; margin-inline: auto`; `.actions { justify-content: center }`; ivory button. Copy stays the seeded `home.9.*` ("Let’s talk about what comes next." …) with **Contact Us** → `/contact`; the reference's closing headline is not used because it repeats the services heading. Applies on every page that has a closing band.
+
+### V1.8 Footer (`SiteFooter`)
+
+Black, `padding-block: 40px` top row, hairline top border in `--charcoal`. From 48rem a four-part grid `2fr 1fr 1fr 1fr`; one column below.
+
+1. Brand: logo (168 px, `alt=""`) and `NapBlock` (unchanged rules: blank or unverified facts render nothing).
+2. `<nav aria-label="Services">`, title **Services**: Buy, Sell, Relocate, Rentals.
+3. `<nav aria-label="Company">`, title **Company**: Our Team, Communities, Guides, Contact.
+4. **Follow**, only when a social address is set (unchanged).
+
+Bottom row (`.site-footer__legal`, hairline above, `--silver`, `font-size: var(--text-sm)`): Equal Housing statement and licence text when set, then `<nav aria-label="Legal">` with **Privacy Policy** and **Accessibility** inline. Every link obeys `LiveRoutes`; a column with no live link is not rendered. Footer links keep a 24 px minimum target height with spacing (WCAG 2.5.8).
+
+### V1.9 Copy and data
+
+Fresh databases: change `Data/Seed/content.json`:
+
+| Key | Change |
+| --- | --- |
+| `home.1.eyebrow` | new: `Rooted in South Louisiana` |
+| `home.1.headline` | `Every beautiful\nday begins\nwith home.` (line breaks only; same words) |
+| `home.1.body` | `Local knowledge. Personal guidance. A real estate experience centered around you.` |
+| `home.2.line` | new: `Locally Owned · Personal Service · South Louisiana Expertise` |
+| `home.2.headline`, `home.2.body`, `home.3.body` | removed (no longer rendered) |
+| `home.3.buy.title` / `.text` / `.link`, same for `sell` and `relocate` | new, values in V1.5 |
+
+Existing databases (production is already seeded, and the seeder only inserts missing keys): add **content update sets**. `Data/Seed/content-updates.json` holds ordered sets, each `{ "id": "content-2", "changes": [ { "key", "from", "to" } | { "key", "from", "delete": true } ] }`. At startup, after the normal seed, for each set whose id has no `SeedSet` row: apply each change **only if the stored text still equals `from`** (so an editor's wording is never overwritten or deleted), then record the `SeedSet` row. New keys need no entry (the normal seed inserts them). Set `content-2` carries the `home.1.headline` and `home.1.body` changes and the three deletions. The spec-comparison test from S2 gets an explicit, listed exception for the keys in the table above, citing `DESIGN_DECISIONS.md` V-1.
+
+Schema (one migration): `SitePage.CardMediaId`; provenance columns on `Media`: `Source` (`Unknown` = 0, `OwnerSupplied`, `Commissioned`, `Stock`), `Credit` (200), `SourceUrl` (500), `License` (100), `AcquiredOn` (date), `RightsNote` (500). Admin upload and edit: `Source` is required; `Stock` also requires `Credit`, an https `SourceUrl`, `License` and `AcquiredOn`. The dashboard lists any `Media` in use whose `Source` is `Unknown`.
+
+### V1.10 Photographs (approved downloads)
+
+The owner approved (2026-12-08) using free stock under the **Unsplash License** or **Pexels License** for every slot that does not show an agent, with credits recorded. In this slice the implementer downloads the four home photographs (slots H1, S1, S2, S3 in `PHOTO_CREDITS.md`), following the selection rules there, and:
+
+1. Saves each, resized to at most 2400 px on the long edge (JPEG, quality about 85, EXIF stripped), as `src/BeautifulDay.Web/Data/Seed/photos/{slot}-{short-name}.jpg`, copied to the output and publish folders.
+2. Describes each in `Data/Seed/photos.json`: `slot`, `file`, `alt`, `credit`, `sourceUrl` (the photo's page, not a CDN address), `license`, `acquiredOn`, `rightsNote`.
+3. Adds one row per photo to the ledger in `docs/PHOTO_CREDITS.md`.
+4. Extends the seeder with a **photo seed set** (`photos-1`, a `SeedSet` marker, same once-only behaviour as FAQs): for each entry it runs the S3 media pipeline on the file (derivatives into `Media:Path`), creates the `Media` row with `Source = Stock` and the provenance fields, and assigns it to its slot **only if that slot is empty**. A photo replaced or removed in admin does not come back.
+
+Nothing is fetched from another origin at run time; the photos are served from `/media/` like any upload. If a suitable photograph cannot be found for a slot, stop and report: a missing photograph is a blocker for this slice, not something to cover with a coloured block, an illustration or a generated image.
+
+### Tests
+
+- Home, fresh database with photo seed applied: exactly one `h1` whose normalised text is the tagline and whose last `span` is inside `em`; eyebrow text; the hero has one `img` with non-empty `alt`, `width`, `height` and `srcset`; buttons are exactly `Find Your Home → /buy` and `Let’s Talk About Selling → /sell`; trust line text; exactly three tiles with the titles, link labels and targets in V1.5, each with an `img`.
+- No empty image box: no element with class `tile` or `hero--split` lacks an `img`; the strings "Approved photography required" and "Visual reference only" appear nowhere in rendered pages or under `src/`.
+- With the home hero image cleared: home renders the text-only hero and the dashboard checklist shows gate G9 open. With a card image and hero image cleared on `/sell`: two tiles render.
+- Header: nav order and labels; no item for a route that is not live; `Explore` target follows the rule in V1.2 (three cases); no "Guides" or "Search Homes" in the header. Footer: Services and Company navs with the right members; Privacy and Accessibility appear only inside the Legal nav.
+- Content update set: applied once; a block edited by an admin is left alone; a second startup changes nothing.
+- Photo seed: every file under `Data/Seed/photos/` has a `photos.json` entry with all provenance fields non-blank and a row naming the file in `docs/PHOTO_CREDITS.md`; seeding twice creates no second `Media` row; a slot filled by an admin is not overwritten.
+- Fonts: three WOFF2 files, total at most 160 KB; `site.css` has an italic `@font-face` for Cormorant Garamond and `font-synthesis: none`.
+- All existing tests stay green (token equality, no colour literal outside `:root`, no off-origin request, no `@rendermode`, no phone or address literal, internal links return 200, one `h1`, ordered headings). Axe sweep over every public route: zero violations.
+
+### Acceptance
+
+- Build with zero warnings; all tests pass; the migration applies to an empty LocalDB and to a copy of a database seeded before this slice (copy changes arrive through `content-2`, photos through `photos-1`).
+- **Screenshot comparison.** Run the real site (Development, seeded) and serve the reference folder locally. Capture full-page screenshots of `/` at **1920, 1440, 768 and 390** CSS px and of `home-reference.html` at the same widths; put them side by side in the report. Also capture 1024 and 320 for the overflow check. Check and state each of: header height (96–104 px at 1440 and 1920) and logo size; nav on one row, right-aligned; hero split 46/54 (±1 %) with the photo touching the viewport's right edge and the hero's top and bottom; hero height at least 600 px; `h1` on three lines with the third italic at 1920, 1440 and 768, natural wrapping at 390; computed `h1` size between 48 and 80 px; both buttons, black then outlined; trust strip 64–80 px tall at 1440 and directly under the hero; three equal image-first cards with `4/5` photos and no border or shadow; centred closing band; footer columns and bottom legal row. List every remaining difference from the reference and why (expected ones are in `DESIGN_DECISIONS.md` V-9).
+- At 390: hero stacks text then photo (`4/3`); both buttons full width; header on one row with logo, Contact and Menu; menu opens by keyboard.
+- No horizontal scrolling at 1920, 1440, 1024, 768, 390 and 320, and at 200 % text size (`scrollWidth` equals `clientWidth`).
+- Fonts: the browser reports `Cormorant Garamond` normal and italic and `DM Sans` as loaded on `/`; the italic line is a true italic (not slanted roman); no request leaves the origin.
+- WCAG 2.2 AA: axe zero violations; text contrast at least 4.5:1 (3:1 for large text) in every state, including outlined buttons and the header links on black; focus ring visible on every control on ivory, taupe and black; targets at least 24 px; reading and tab order follow the visual order at all widths; reduced motion respected.
+- Performance: CSS at most 35 KB compressed; hero image at most 140 KB at mobile width; CLS at most 0.05 on `/` (image dimensions set, italic preloaded).
+- Inner pages (`/buy`, `/sell`, `/relocate`, `/rentals`, `/contact`, form pages, `/privacy`, `/accessibility`, 404) are checked at 1440 and 390 for regressions from the shared header, hero, closing band and footer changes (screenshots in the report).
+- The report lists changed files, the four photographs with their credits, the font source, deviations, and missing assets. **No deploy**; the owner reviews the screenshots first.
+
+Out of scope: `/our-team`, communities and guides pages (S4, S5, S7 build them to V1.6), the search link (S8), any new page, any animation.
+
+
 ## S4. Team
 
 Scope: `Agent` (+ migration); seeder reads the embedded `agents.json` per BD section 4; `/our-team` and `/our-team/{slug}` per the spec (the inquiry form section arrives in S6; until then the profile shows sections 1 and 2 and "Connect With {name}" links to `/contact?agent={slug}`); home sections 4 and 5; admin editor with photo, order, **approve** (with the confirmation screen) and **verify phone**; `AgentCard`; `LiveRoutes` and nav updated.
@@ -290,6 +451,8 @@ Acceptance:
 - No statistic field, column or section exists (test: the `Agent` entity has only the properties in BD section 4).
 - Unapproving an agent returns the profile to 404 and removes the card.
 
+**Amended by V1** (these replace anything above that disagrees): `/our-team`, the home Karly feature and the home agent cards follow V1.6 and `team-reference.html`, built from `SectionIntro`, `ImageTile` and `.split-feature`. Seed `home.4.eyebrow` ("Meet your local broker") and `home.5.eyebrow` ("The people behind Beautiful Day"). **An agent cannot be approved without a portrait** whose `Media.Source` is `OwnerSupplied` or `Commissioned` (never `Stock`); so the rule "an agent with no photo shows no image element" now applies only to drafts. The Karly feature uses her portrait at `4/5` (`object-position: center top`). Acceptance adds: screenshots of `/our-team` at 1920, 1440, 768 and 390 beside `team-reference.html` (centred two-line heading with italic second line, three `3/4` portraits from 768 up, names, roles, outlined buttons, black closing band), no horizontal overflow, axe clean. With one approved agent the grid shows one card, left-aligned in the three-column track; no empty placeholders.
+
 ## S5. Communities
 
 Scope: `Area` (+ migration); seed the four communities **unpublished** with the spec's copy (West End hero line per `DESIGN_DECISIONS.md`); `/communities`, `/communities/{slug}`; home section 6; shared blocks `community.2.*` and `community.3.*`; admin editor with the fair-housing reminder and image; `CommunityCard`.
@@ -300,6 +463,8 @@ Acceptance:
 - No search link appears on a community page in this slice.
 - Seeded community copy contains no school ranking, safety or demographic wording (banned-phrase test over the seed).
 - Slugs are the spec's and do not change when the name is edited.
+
+**Amended by V1:** community cards use `ImageTile` at `4/3` in `.tile-grid--four` (V1.6). A community cannot be published without an image (slots C1–C4 in `PHOTO_CREDITS.md`; stock allowed under its rules, downloaded in this slice through a `photos-2` seed set). The header item is labelled "Explore" (V1.2). Screenshot comparison of the home community section against the reference at 1920, 1440, 768 and 390.
 
 ## S6. Lead capture
 
@@ -327,6 +492,8 @@ Acceptance:
 - The newsletter section of `/guides` is absent (S11).
 - Seeded bodies contain no premium figures, percentages or "does not flood" statements (review noted in the report).
 
+**Amended by V1:** `Guide.CardMediaId`; guide cards use `ImageTile` at `4/3`, three columns (V1.6). A guide cannot be published without a card image (slots G1–G6; stock allowed, `photos-3` seed set). "Guides" is linked from the footer Company column and from "Explore" when no community is live, not from the header. Screenshot comparison of the home guides section at the four widths.
+
 ## S8. Search links
 
 Scope: `SearchContract/SearchLinkBuilder` and `SearchQueryWriter` written from the contract (version 1); **Search Homes** in the header, home hero, `/buy` hero and 404 page; **Search {Community} Homes** on community pages; admin: `SearchBaseUrl`, `SearchAccountKey`, `SearchSendReturnUrl` with a "Test link" anchor, and `Area.SearchQuery` (paste a query or URL, stored canonical). No search form, no redirect endpoint, no chips.
@@ -340,6 +507,8 @@ Acceptance:
 - No public page contains a `<form>` whose action is a search URL or an `<input type="search">` (test).
 - A fresh database created with the Production configuration has `SearchBaseUrl = https://search.beautifuldayrealty.com`; with the Development configuration it is blank (test of the seeder).
 - End to end (needs the search service): brokerage page → search → **Back to** link returns. If the service is not available this one check is recorded as deferred and becomes part of launch gate G8.
+
+**Amended by V1:** there is no "Search Homes" item in the header. The home hero primary button "Find Your Home" links to the search home when `SearchBaseUrl` is set and to `/buy` when it is blank (it is never hidden); the `/buy` hero and 404 page keep "Search Homes", hidden when blank. The page is never rendered with a server-side reachability probe. Before any deploy that contains S8, the owner confirms the search address answers or clears the setting in admin (gate G8); production is currently seeded with an address that does not answer.
 
 ## S9. Site notice (small)
 

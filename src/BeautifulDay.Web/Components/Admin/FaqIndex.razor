@@ -1,0 +1,48 @@
+@page "/admin/faqs"
+@layout AdminLayout
+@attribute [Authorize(Roles = AdminDefaults.Role)]
+@inherits AdminPageBase
+
+<PageTitle>FAQs | Admin</PageTitle>
+
+<h1>FAQs</h1>
+<p class="lede">Questions and answers shown at the foot of a page. Only published questions appear, in the order given.</p>
+<SavedNotice Show="JustSaved" />
+<p><a class="button" href="/admin/faqs/new">Add a question</a></p>
+
+@if (faqs.Count == 0)
+{
+    <p>There are no questions yet.</p>
+}
+else
+{
+    <div class="table-wrap">
+        <table class="admin-table">
+            <caption class="visually-hidden">Frequently asked questions</caption>
+            <thead>
+                <tr><th scope="col">Question</th><th scope="col">Page</th><th scope="col">Order</th><th scope="col">Status</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var faq in faqs)
+                {
+                    <tr>
+                        <th scope="row"><a href="/admin/faqs/@faq.Id">@faq.Question</a></th>
+                        <td>@faq.PageKey</td>
+                        <td>@faq.SortOrder</td>
+                        <td>@(faq.Published ? "Published" : "Not published")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private List<Faq> faqs = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await Factory.CreateDbContextAsync();
+        faqs = await db.Faqs.AsNoTracking().OrderBy(f => f.PageKey).ThenBy(f => f.SortOrder).ThenBy(f => f.Id).ToListAsync();
+    }
+}

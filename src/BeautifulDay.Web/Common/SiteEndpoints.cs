@@ -12,7 +12,7 @@ public static class SiteEndpoints
     public const string InternalTokenHeader = "X-Internal-Token";
 
     private static readonly string[] AdminHostExact = ["/healthz", "/robots.txt", "/favicon.ico", "/apple-touch-icon.png"];
-    private static readonly string[] AdminHostPrefixes = ["/admin", "/account", "/css/", "/fonts/", "/images/"];
+    private static readonly string[] AdminHostPrefixes = ["/admin", "/account", "/css/", "/fonts/", "/images/", "/media/"];
 
     /// <summary>301 (GET, HEAD) or 308 from a host in <c>Site:RedirectHosts</c> to the canonical origin, path and query kept (D1.2).</summary>
     public static IApplicationBuilder UseCanonicalRedirect(this IApplicationBuilder app, IConfiguration config) =>
@@ -47,13 +47,18 @@ public static class SiteEndpoints
             await next(context);
         });
 
-    /// <summary>On an admin-only host, a plain unbranded 404 for everything except health, robots, admin routes and static assets (D1.2).</summary>
+    /// <summary>On an admin-only host, <c>/</c> goes to <c>/admin</c> (S3) and a plain unbranded 404 for everything except health, robots, admin routes and static assets (D1.2).</summary>
     public static IApplicationBuilder UseAdminOnlyHostGate(this IApplicationBuilder app, IConfiguration config) =>
         app.Use(async (context, next) =>
         {
             if (IsAdminOnlyHost(config, context.Request.Host.Host))
             {
                 var path = context.Request.Path.Value ?? "/";
+                if (path == "/")
+                {
+                    context.Response.Redirect(AdminDefaults.Home);
+                    return;
+                }
                 var allowed = AdminHostExact.Contains(path, StringComparer.OrdinalIgnoreCase)
                     || AdminHostPrefixes.Any(p => path.StartsWith(p, StringComparison.OrdinalIgnoreCase));
                 if (!allowed)

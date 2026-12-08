@@ -1,10 +1,12 @@
 using BeautifulDay.Web.Common;
 using BeautifulDay.Web.Components;
 using BeautifulDay.Web.Data;
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.DataProtection.Repositories;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -23,6 +25,36 @@ builder.Services.AddSingleton<ILiveRoutes, LiveRoutes>();
 builder.Services.AddSingleton<DraftPreview>();
 builder.Services.AddSingleton<TrustedProxies>();
 builder.Services.AddSingleton<IndexingPolicy>();
+builder.Services.AddSingleton<MediaStore>();
+builder.Services.AddSingleton<MediaLibrary>();
+
+// Identity (S3): admin users only, role Admin, cookie sign-in, lockout on, no public registration.
+builder.Services.AddScoped(sp => sp.GetRequiredService<IDbContextFactory<SiteDbContext>>().CreateDbContext());
+builder.Services.AddIdentity<IdentityUser, IdentityRole>(o =>
+{
+    o.User.RequireUniqueEmail = true;
+    o.Password.RequiredLength = AdminDefaults.MinimumPasswordLength;
+    o.Password.RequireDigit = false;
+    o.Password.RequireLowercase = false;
+    o.Password.RequireUppercase = false;
+    o.Password.RequireNonAlphanumeric = false;
+    o.Lockout.AllowedForNewUsers = true;
+    o.Lockout.MaxFailedAccessAttempts = 5;
+    o.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+}).AddEntityFrameworkStores<SiteDbContext>();
+builder.Services.ConfigureApplicationCookie(o =>
+{
+    o.Cookie.Name = ".BeautifulDay.Admin";
+    o.Cookie.HttpOnly = true;
+    o.Cookie.SameSite = SameSiteMode.Lax;
+    o.Cookie.SecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+    o.LoginPath = AdminDefaults.LoginPath;
+    o.ReturnUrlParameter = "returnUrl";
+    o.AccessDeniedPath = AdminDefaults.LoginPath;
+    o.ExpireTimeSpan = TimeSpan.FromHours(8);
+    o.SlidingExpiration = true;
+});
+builder.Services.AddAuthorization();
 
 // Proxy trust (D1.3): nothing is trusted by default; only the configured networks and addresses.
 builder.Services.AddOptions<ForwardedHeadersOptions>().Configure<TrustedProxies>((o, trusted) =>
@@ -66,11 +98,13 @@ if (development)
 {
     // Only Development calls Migrate(); elsewhere the schema comes from the imported script (D1.1).
     await Seeder.MigrateAndSeedAsync(app.Services, config);
+    await AdminBootstrap.RunAsync(app.Services, config);
 }
 else
 {
     await StartupChecks.RunAsync(app.Services, config, app.Environment, app.Logger);
     await Seeder.SeedAsync(app.Services, config);
+    await AdminBootstrap.RunAsync(app.Services, config);
 }
 
 // Order: forwarded headers, canonical redirect, HTTPS redirection, HSTS, indexing header, admin-only host gate,
@@ -93,6 +127,10 @@ if (!development)
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
 }
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
+app.UseAdminPathRules(config);
+
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.UseAntiforgery();
 
@@ -100,6 +138,8 @@ app.MapStaticAssets();
 app.MapHealthChecks("/healthz");
 app.MapRobots();
 app.MapDiagnostics();
+app.MapMedia();
+app.MapAccountEndpoints();
 app.MapRazorComponents<App>();
 
 app.Run();

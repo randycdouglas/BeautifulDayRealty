@@ -1,0 +1,110 @@
+@page "/admin/settings"
+@layout AdminLayout
+@attribute [Authorize(Roles = AdminDefaults.Role)]
+@inherits AdminPageBase
+
+<PageTitle>Site settings | Admin</PageTitle>
+
+<h1>Site settings</h1>
+<p class="lede">Facts about the firm. A blank field hides the element it feeds; nothing is shown as a placeholder.</p>
+<SavedNotice Show="JustSaved" />
+<ErrorSummary Errors="Errors" />
+
+@if (m is not null)
+{
+    <form method="post" @onsubmit="SaveAsync" @formname="settings" class="admin-form">
+        <AntiforgeryToken />
+
+        <fieldset>
+            <legend>The firm</legend>
+            <Field Id="LegalName" Label="Legal name" Value="@m.LegalName" Error="@Err("LegalName")" Required="true" MaxLength="200" />
+            <Field Id="DisplayName" Label="Display name" Value="@m.DisplayName" Error="@Err("DisplayName")" Required="true" MaxLength="200" />
+            <Field Id="Tagline" Label="Tagline" Value="@m.Tagline" Error="@Err("Tagline")" MaxLength="300" />
+        </fieldset>
+
+        <fieldset>
+            <legend>Address</legend>
+            <Field Id="Street" Label="Street" Value="@m.Street" Error="@Err("Street")" MaxLength="200" Autocomplete="off" />
+            <Field Id="City" Label="City" Value="@m.City" Error="@Err("City")" MaxLength="100" />
+            <Field Id="State" Label="State" Value="@m.State" Error="@Err("State")" MaxLength="50" />
+            <Field Id="Postal" Label="Postal code" Value="@m.Postal" Error="@Err("Postal")" MaxLength="20" InputMode="numeric" />
+            <Field Id="AreasServedText" Label="Areas served" Value="@m.AreasServedText" Error="@Err("AreasServedText")" Rows="3" MaxLength="2000" Hint="One area per line." />
+        </fieldset>
+
+        <fieldset>
+            <legend>Contact</legend>
+            <Field Id="Phone" Label="Brokerage phone" Type="tel" Value="@m.Phone" Error="@Err("Phone")" MaxLength="50" InputMode="tel"
+                   Hint="Shown on the site only when it is marked verified." />
+            <CheckField Id="PhoneVerified" Label="This phone number has been confirmed by the broker" Value="m.PhoneVerified" Error="@Err("PhoneVerified")" />
+            <Field Id="Email" Label="Public email address" Type="email" Value="@m.Email" Error="@Err("Email")" MaxLength="200" />
+            <Field Id="HoursText" Label="Office hours" Value="@m.HoursText" Error="@Err("HoursText")" Rows="3" MaxLength="2000" Hint="Shown exactly as typed; use a line for each day or range." />
+            <Field Id="LicenseText" Label="Licence and disclosure line" Value="@m.LicenseText" Error="@Err("LicenseText")" MaxLength="500"
+                   Hint="Use the wording the Louisiana Real Estate Commission requires, as supplied by the broker." />
+            <Field Id="EqualHousingText" Label="Equal Housing statement" Value="@m.EqualHousingText" Error="@Err("EqualHousingText")" MaxLength="500" />
+        </fieldset>
+
+        <fieldset>
+            <legend>Inquiries and privacy</legend>
+            <Field Id="LeadNotifyEmails" Label="Send new inquiries to" Value="@m.LeadNotifyEmails" Error="@Err("LeadNotifyEmails")" MaxLength="1000"
+                   Hint="One or more email addresses, separated by commas." />
+            <Field Id="PrivacyVersion" Label="Privacy policy version" Value="@m.PrivacyVersion" Error="@Err("PrivacyVersion")" MaxLength="50"
+                   Hint="Leave blank until the broker has approved the privacy policy. Stored with each inquiry." />
+        </fieldset>
+
+        <fieldset>
+            <legend>Social links</legend>
+            <Field Id="FacebookUrl" Label="Facebook address" Type="url" Value="@m.FacebookUrl" Error="@Err("FacebookUrl")" MaxLength="300" Hint="Must start with https://." />
+            <Field Id="InstagramUrl" Label="Instagram address" Type="url" Value="@m.InstagramUrl" Error="@Err("InstagramUrl")" MaxLength="300" Hint="Must start with https://." />
+            <Field Id="GoogleBusinessProfileUrl" Label="Google Business Profile address" Type="url" Value="@m.GoogleBusinessProfileUrl" Error="@Err("GoogleBusinessProfileUrl")" MaxLength="300" Hint="Must start with https://." />
+        </fieldset>
+
+        <fieldset>
+            <legend>Listing search</legend>
+            <Field Id="SearchBaseUrl" Label="Search service address" Type="text" Value="@m.SearchBaseUrl" Error="@Err("SearchBaseUrl")" MaxLength="300"
+                   Hint="An https address with no path and no slash at the end. Leave blank to hide every search link." />
+            <Field Id="SearchAccountKey" Label="Search account key" Value="@m.SearchAccountKey" Error="@Err("SearchAccountKey")" MaxLength="100" Hint="Leave blank unless the search service gave you one." />
+            <CheckField Id="SearchSendReturnUrl" Label="Add a link back to this site on search links" Value="m.SearchSendReturnUrl" />
+        </fieldset>
+
+        <button class="button" type="submit">Save settings</button>
+    </form>
+}
+
+@code {
+    private SiteSettings? m;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await Factory.CreateDbContextAsync();
+        m = await db.SiteSettings.AsNoTracking().FirstAsync();
+    }
+
+    private async Task SaveAsync()
+    {
+        var edited = new SiteSettings
+        {
+            LegalName = F("LegalName"), DisplayName = F("DisplayName"), Tagline = F("Tagline"),
+            Street = F("Street"), City = F("City"), State = F("State"), Postal = F("Postal"), AreasServedText = FText("AreasServedText"),
+            Phone = F("Phone"), PhoneVerified = Checked("PhoneVerified"), Email = F("Email"), HoursText = FText("HoursText"),
+            LicenseText = F("LicenseText"), EqualHousingText = F("EqualHousingText"),
+            LeadNotifyEmails = F("LeadNotifyEmails"), PrivacyVersion = F("PrivacyVersion"),
+            FacebookUrl = F("FacebookUrl"), InstagramUrl = F("InstagramUrl"), GoogleBusinessProfileUrl = F("GoogleBusinessProfileUrl"),
+            SearchBaseUrl = F("SearchBaseUrl"), SearchAccountKey = F("SearchAccountKey"), SearchSendReturnUrl = Checked("SearchSendReturnUrl"),
+        };
+        foreach (var (field, message) in SettingsValidator.Validate(edited)) Errors[field] = message;
+        if (Errors.Count > 0) { m = edited; return; }
+
+        await using var db = await Factory.CreateDbContextAsync();
+        var row = await db.SiteSettings.FirstAsync();
+        row.LegalName = edited.LegalName; row.DisplayName = edited.DisplayName; row.Tagline = edited.Tagline;
+        row.Street = edited.Street; row.City = edited.City; row.State = edited.State; row.Postal = edited.Postal; row.AreasServedText = edited.AreasServedText;
+        row.Phone = edited.Phone; row.PhoneVerified = edited.PhoneVerified; row.Email = edited.Email; row.HoursText = edited.HoursText;
+        row.LicenseText = edited.LicenseText; row.EqualHousingText = edited.EqualHousingText;
+        row.LeadNotifyEmails = edited.LeadNotifyEmails; row.PrivacyVersion = edited.PrivacyVersion;
+        row.FacebookUrl = edited.FacebookUrl; row.InstagramUrl = edited.InstagramUrl; row.GoogleBusinessProfileUrl = edited.GoogleBusinessProfileUrl;
+        row.SearchBaseUrl = edited.SearchBaseUrl; row.SearchAccountKey = edited.SearchAccountKey; row.SearchSendReturnUrl = edited.SearchSendReturnUrl;
+        await db.SaveChangesAsync();
+        Content.Invalidate();
+        RedirectSaved("/admin/settings");
+    }
+}

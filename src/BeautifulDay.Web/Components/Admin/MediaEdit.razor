@@ -1,0 +1,63 @@
+@page "/admin/media/{Id:int}"
+@layout AdminLayout
+@attribute [Authorize(Roles = AdminDefaults.Role)]
+@inherits AdminPageBase
+
+<PageTitle>Photograph | Photos | Admin</PageTitle>
+
+@if (item is not null)
+{
+    var image = MediaImage.From(item);
+    <nav aria-label="Breadcrumb" class="admin-crumbs"><a href="/admin/media">Photos</a> / Photograph</nav>
+    <h1>Photograph</h1>
+    <img class="admin-preview" src="@image.Src" srcset="@image.SrcSet" sizes="(min-width: 48rem) 40rem, 100vw" width="@image.Width" height="@image.Height" alt="@image.Alt" />
+    <p>@item.Width x @item.Height pixels. Copies at @string.Join(", ", MediaWidths.For(item.Width)) pixels wide. @(usedBy.Count == 0 ? "Not used as a hero photograph." : "Used by: " + string.Join(", ", usedBy) + ".")</p>
+    <SavedNotice Show="JustSaved" />
+    <ErrorSummary Errors="Errors" />
+
+    <form method="post" @onsubmit="SaveAsync" @formname="media-edit" class="admin-form">
+        <AntiforgeryToken />
+        <Field Id="Alt" Label="Description of the photograph (alt text)" Value="@alt" Error="@Err("Alt")" MaxLength="500"
+               Hint="Describe what is shown, for someone who cannot see it. Describe the place or the home, not the people." />
+        <CheckField Id="IsDecorative" Label="Decorative: this photograph adds no information" Value="decorative" />
+        <div class="actions">
+            <button class="button" type="submit">Save description</button>
+            <a class="button button--secondary" href="/admin/media/@Id/delete">Delete this photograph</a>
+        </div>
+    </form>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private Media? item;
+    private string alt = "";
+    private bool decorative;
+    private List<string> usedBy = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await Factory.CreateDbContextAsync();
+        item = await db.Media.AsNoTracking().FirstOrDefaultAsync(m => m.Id == Id);
+        if (item is null) { Nav.NotFound(); return; }
+        (alt, decorative) = (item.Alt, item.IsDecorative);
+        usedBy = await db.SitePages.AsNoTracking().Where(p => p.HeroMediaId == Id).OrderBy(p => p.Key).Select(p => p.Key).ToListAsync();
+    }
+
+    private async Task SaveAsync()
+    {
+        alt = F("Alt");
+        decorative = Checked("IsDecorative");
+        if (decorative) alt = "";
+        if (!decorative && alt.Length == 0) Errors["Alt"] = "Describe the photograph, or tick \"decorative\" if it adds no information.";
+        else if (alt.Length > 500) Errors["Alt"] = "The description must be 500 characters or fewer.";
+        if (Errors.Count > 0) return;
+
+        await using var db = await Factory.CreateDbContextAsync();
+        var row = await db.Media.FirstAsync(m => m.Id == Id);
+        row.Alt = alt; row.IsDecorative = decorative;
+        await db.SaveChangesAsync();
+        Content.Invalidate();
+        RedirectSaved("/admin/media/" + Id);
+    }
+}

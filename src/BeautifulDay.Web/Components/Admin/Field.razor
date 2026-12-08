@@ -1,0 +1,46 @@
+@* A labelled form field: hint and error are tied to the control with aria-describedby; an error also sets aria-invalid. The id is the form field name. *@
+<div class="field">
+    <label for="@Id">@Label@if (Required) { <span class="field__required"> (required)</span> }</label>
+    @if (!string.IsNullOrEmpty(Hint))
+    {
+        <p class="field__hint" id="@Id-hint">@Hint</p>
+    }
+    @if (!string.IsNullOrEmpty(Error))
+    {
+        <p class="validation-message" id="@Id-error"><span class="visually-hidden">Error: </span>@Error</p>
+    }
+    @if (Rows > 0)
+    {
+        <textarea id="@Id" name="@Id" rows="@Rows" maxlength="@MaxLength" aria-invalid="@Invalid" aria-describedby="@Describedby">@Value</textarea>
+    }
+    else
+    {
+        <input id="@Id" name="@Id" type="@Type" value="@Value" maxlength="@MaxLength" inputmode="@InputMode" autocomplete="@Autocomplete" aria-invalid="@Invalid" aria-describedby="@Describedby" />
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public string? Hint { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public string Type { get; set; } = "text";
+    [Parameter] public int Rows { get; set; }
+    [Parameter] public int? MaxLength { get; set; }
+    [Parameter] public bool Required { get; set; }
+    [Parameter] public string? InputMode { get; set; }
+    [Parameter] public string? Autocomplete { get; set; } = "off";
+
+    private string? Invalid => string.IsNullOrEmpty(Error) ? null : "true";
+    private string? Describedby
+    {
+        get
+        {
+            var ids = new List<string>();
+            if (!string.IsNullOrEmpty(Hint)) ids.Add(Id + "-hint");
+            if (!string.IsNullOrEmpty(Error)) ids.Add(Id + "-error");
+            return ids.Count == 0 ? null : string.Join(' ', ids);
+        }
+    }
+}

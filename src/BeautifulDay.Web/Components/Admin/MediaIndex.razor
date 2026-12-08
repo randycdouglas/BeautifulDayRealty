@@ -1,0 +1,86 @@
+@page "/admin/media"
+@layout AdminLayout
+@attribute [Authorize(Roles = AdminDefaults.Role)]
+@inherits AdminPageBase
+@inject MediaLibrary Library
+
+<PageTitle>Photos | Admin</PageTitle>
+
+<h1>Photos</h1>
+<p class="lede">Upload a photograph, then choose it as a page's hero photograph under Pages. JPEG, PNG or WebP, up to 15 MB. Location data is removed and smaller copies are made automatically.</p>
+<SavedNotice Show="JustSaved" Message="Saved." />
+<ErrorSummary Errors="Errors" />
+
+<form method="post" enctype="multipart/form-data" @onsubmit="UploadAsync" @formname="media-upload" class="admin-form">
+    <AntiforgeryToken />
+    <div class="field">
+        <label for="File">Photograph <span class="field__required">(required)</span></label>
+        <p class="field__hint" id="File-hint">If the page reloads with a message, choose the file again.</p>
+        @if (Err("File") is { } fileError) { <p class="validation-message" id="File-error"><span class="visually-hidden">Error: </span>@fileError</p> }
+        <input id="File" name="File" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" aria-invalid="@(Err("File") is null ? null : "true")" aria-describedby="@(Err("File") is null ? "File-hint" : "File-hint File-error")" />
+    </div>
+    <Field Id="Alt" Label="Description of the photograph (alt text)" Value="@alt" Error="@Err("Alt")" MaxLength="500"
+           Hint="Describe what is shown, for someone who cannot see it. Describe the place or the home, not the people." />
+    <CheckField Id="IsDecorative" Label="Decorative: this photograph adds no information" Value="decorative" Error="@Err("IsDecorative")" />
+    <button class="button" type="submit">Upload photograph</button>
+</form>
+
+<h2>Uploaded photographs</h2>
+@if (items.Count == 0)
+{
+    <p>No photographs have been uploaded.</p>
+}
+else
+{
+    <ul class="media-grid">
+        @foreach (var item in items)
+        {
+            <li>
+                <img src="@MediaImage.Url(item.FileName, MediaWidths.For(item.Width)[0])" width="@ThumbWidth(item)" height="@ThumbHeight(item)" alt="@(item.IsDecorative ? "" : item.Alt)" loading="lazy" />
+                <p><a href="/admin/media/@item.Id">@(item.IsDecorative ? "Decorative photograph" : item.Alt)</a></p>
+                <p class="media-grid__meta">@item.Width x @item.Height, @(item.Bytes / 1024) KB</p>
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    private List<Media> items = [];
+    private string alt = "";
+    private bool decorative;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await Factory.CreateDbContextAsync();
+        items = await db.Media.AsNoTracking().OrderByDescending(m => m.Id).ToListAsync();
+    }
+
+    private static int ThumbWidth(Media m) => MediaWidths.For(m.Width)[0];
+    private static int ThumbHeight(Media m) => MediaWidths.HeightFor(ThumbWidth(m), m.Width, m.Height);
+
+    private async Task UploadAsync()
+    {
+        alt = F("Alt");
+        decorative = Checked("IsDecorative");
+        if (decorative) alt = "";
+        if (!decorative && alt.Length == 0) Errors["Alt"] = "Describe the photograph, or tick \"decorative\" if it adds no information.";
+        else if (alt.Length > 500) Errors["Alt"] = "The description must be 500 characters or fewer.";
+
+        var file = Http!.Request.HasFormContentType ? Http.Request.Form.Files.GetFile("File") : null;
+        byte[] data = [];
+        if (file is null || file.Length == 0) Errors["File"] = "Choose a photograph to upload.";
+        else if (file.Length > MediaProcessor.MaxBytes) Errors["File"] = "The file is larger than 15 MB.";
+        else
+        {
+            using var buffer = new MemoryStream((int)file.Length);
+            await file.CopyToAsync(buffer);
+            data = buffer.ToArray();
+            if (MediaProcessor.DetectType(data) is null) Errors["File"] = "The file is not a JPEG, PNG or WebP photograph.";
+        }
+        if (Errors.Count > 0) return;
+
+        var (media, error) = await Library.AddAsync(data, alt, decorative);
+        if (media is null) { Errors["File"] = error ?? "The photograph could not be processed."; return; }
+        RedirectSaved("/admin/media");
+    }
+}

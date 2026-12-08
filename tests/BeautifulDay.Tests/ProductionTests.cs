@@ -197,17 +197,15 @@ public class ProductionHostTests(ProductionSiteFactory factory) : IClassFixture<
     }
 
     [Theory]
-    [InlineData("/")]
     [InlineData("/buy")]
     [InlineData("/contact")]
-    [InlineData("/admin")]
-    [InlineData("/account/login")]
+    [InlineData("/sitemap.xml")]
     [InlineData("/internal/diag")]
-    public async Task Admin_only_host_answers_404_for_everything_else(string path)
+    public async Task Admin_only_host_answers_404_for_everything_that_is_not_admin_health_robots_or_assets(string path)
     {
         var response = await factory.GetAsync(Http.Admin + path, headers: (SiteEndpoints.InternalTokenHeader, ProductionSiteFactory.Token));
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        if (path is "/" or "/buy" or "/contact")
+        if (path is "/buy" or "/contact" or "/sitemap.xml")
         {
             var body = await response.BodyAsync();
             Assert.Equal("Not found", body);
@@ -469,7 +467,6 @@ public class ProductionIndexingTests(ProductionSiteFactory factory) : IClassFixt
     }
 
     [Theory]
-    [InlineData("/")]
     [InlineData("/buy")]
     [InlineData("/no-such-page")]
     public async Task Unlaunched_pages_have_exactly_one_robots_meta(string path)

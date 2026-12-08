@@ -21,12 +21,14 @@
         </div>
         @if (HasImage)
         {
-            <img class="hero-image" src="@ImageSrc" srcset="@ImageSrcSet" sizes="@ImageSizes" width="@ImageWidth" height="@ImageHeight" alt="@(ImageAlt ?? "")" />
+            <img class="hero-image" src="@src" srcset="@srcSet" sizes="@sizes" width="@width" height="@height" alt="@alt" />
         }
     </div>
 </section>
 
 @code {
+    /// <summary>The hero photograph chosen in admin for this page (<see cref="LivePageBase.HeroImage"/>). Without one, the hero is text only.</summary>
+    [Parameter] public MediaImage? Image { get; set; }
     [Parameter] public string? Eyebrow { get; set; }
     [Parameter] public string? Headline { get; set; }
     [Parameter] public string? Body { get; set; }
@@ -39,5 +41,18 @@
     /// <summary>Empty string marks the image decorative.</summary>
     [Parameter] public string? ImageAlt { get; set; }
 
-    private bool HasImage => !string.IsNullOrWhiteSpace(ImageSrc);
+    private string? src, srcSet, sizes;
+    private int? width, height;
+    private string alt = "";
+
+    private bool HasImage => !string.IsNullOrWhiteSpace(src);
+
+    protected override void OnParametersSet()
+    {
+        src = ImageSrc; srcSet = ImageSrcSet; sizes = ImageSizes; width = ImageWidth; height = ImageHeight; alt = ImageAlt ?? "";
+        if (Image is not null && string.IsNullOrWhiteSpace(src))
+        {
+            (src, srcSet, sizes, width, height, alt) = (Image.Src, Image.SrcSet, MediaImage.HeroSizes, Image.Width, Image.Height, Image.Alt);
+        }
+    }
 }

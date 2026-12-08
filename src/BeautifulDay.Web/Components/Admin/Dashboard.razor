@@ -1,0 +1,85 @@
+@page "/admin"
+@layout AdminLayout
+@attribute [Authorize(Roles = AdminDefaults.Role)]
+@inherits AdminPageBase
+@inject IConfiguration Config
+
+<PageTitle>Dashboard | Admin</PageTitle>
+
+<h1>Dashboard</h1>
+
+@if (loaded)
+{
+    var open = gates.Where(g => !g.Met).ToList();
+    <section aria-labelledby="launch-heading" class="admin-panel">
+        <h2 id="launch-heading">Launch gates</h2>
+        @if (open.Count > 0)
+        {
+            <p class="status status--open"><strong>Not ready to launch.</strong> @open.Count of @gates.Count gates are open.</p>
+        }
+        else
+        {
+            <p class="status status--done"><strong>Every launch gate is met.</strong> Launching is still the owner's decision.</p>
+        }
+        <ul class="checklist">
+            @foreach (var gate in gates)
+            {
+                <li class="@(gate.Met ? "checklist__item checklist__item--done" : "checklist__item checklist__item--open")">
+                    <span class="checklist__state">@(gate.Met ? "Met" : "Open")</span>
+                    <span class="checklist__body">
+                        <a href="@gate.Href">@gate.Id: @gate.Title</a>
+                        <span class="checklist__detail">@gate.Detail</span>
+                    </span>
+                </li>
+            }
+        </ul>
+    </section>
+
+    <section aria-labelledby="recommended-heading" class="admin-panel">
+        <h2 id="recommended-heading">Recommended</h2>
+        <ul class="checklist">
+            @foreach (var item in recommended)
+            {
+                <li class="@(item.Done ? "checklist__item checklist__item--done" : "checklist__item checklist__item--open")">
+                    <span class="checklist__state">@(item.Done ? "Done" : "To do")</span>
+                    <span class="checklist__body"><a href="@item.Href">@item.Title</a></span>
+                </li>
+            }
+        </ul>
+    </section>
+
+    <section aria-labelledby="drafts-heading" class="admin-panel">
+        <h2 id="drafts-heading">Pages switched off</h2>
+        @if (switchedOff.Count == 0)
+        {
+            <p>Every service page is published.</p>
+        }
+        else
+        {
+            <ul>
+                @foreach (var entry in switchedOff)
+                {
+                    <li><a href="/admin/pages/@entry.Key">@entry.Title</a> is not published, so it answers 404 and is not linked.</li>
+                }
+            </ul>
+        }
+    </section>
+}
+
+@code {
+    private bool loaded;
+    private IReadOnlyList<LaunchGate> gates = [];
+    private IReadOnlyList<Recommendation> recommended = [];
+    private List<SitePage> switchedOff = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await Factory.CreateDbContextAsync();
+        var settings = await db.SiteSettings.AsNoTracking().FirstOrDefaultAsync() ?? new SiteSettings();
+        var pages = await db.SitePages.AsNoTracking().ToDictionaryAsync(p => p.Key);
+        loaded = true;
+        gates = LaunchChecklist.Gates(settings, Config);
+        recommended = LaunchChecklist.Recommended(settings, pages, Config);
+        switchedOff = pages.Values.Where(p => !p.Published).OrderBy(p => p.Key).ToList();
+    }
+}

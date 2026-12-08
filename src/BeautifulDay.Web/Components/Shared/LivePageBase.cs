@@ -21,6 +21,9 @@ public abstract class LivePageBase : ComponentBase
     protected SiteSnapshot Snap { get; private set; } = SiteSnapshot.Empty;
     protected bool Found { get; private set; }
 
+    /// <summary>The hero photograph chosen in admin for this page, or null (text-only hero).</summary>
+    protected MediaImage? HeroImage { get; private set; }
+
     protected override async Task OnInitializedAsync()
     {
         Snap = await Content.GetAsync();
@@ -30,6 +33,7 @@ public abstract class LivePageBase : ComponentBase
             return;
         }
         Found = true;
+        HeroImage = Snap.Page(PageKey)?.HeroMedia is { } media ? MediaImage.From(media) : null;
         await OnLoadedAsync();
     }
 

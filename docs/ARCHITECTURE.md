@@ -92,7 +92,7 @@ The handoff names the faces and ships no files. Both are free under the SIL Open
 - Source (one-time download during S0, by the implementer, with the owner's OK): the Latin-subset variable WOFF2 that Google Fonts serves for each family, or the variable TTFs in the `google/fonts` GitHub repository (`ofl/cormorantgaramond`, `ofl/dmsans`) subset and converted with a throwaway tool that is not part of the solution. Each family's `OFL.txt` is saved beside the files as `OFL-CormorantGaramond.txt` and `OFL-DMSans.txt`.
 - The `@font-face` `font-weight` ranges in `site.css` are set to what the files actually contain. `font-synthesis-weight: none` is set on `html` so a missing weight shows up as visibly wrong instead of as faux bold.
 - **Fallback if a variable file cannot be obtained:** static WOFF2 files, Cormorant Garamond 500 and 600, DM Sans 400, 500, 600 and 700, with one `@font-face` rule per file. Record which path was taken in the S0 report.
-- Budget: fonts total at most 160 KB; only `dm-sans.woff2` is preloaded.
+- Budget: fonts total at most 160 KB; only `dm-sans.woff2` is preloaded. **Amended by slice V1:** a third file, `cormorant-garamond-italic.woff2` (variable italic, 300–700, Latin), is added for italic heading lines; the 160 KB budget now covers three files, the italic is preloaded on the home page only, and `font-synthesis: none` replaces `font-synthesis-weight: none`.
 - `font-display: swap`; fallbacks are the handoff's (`Georgia, serif` and `Arial, sans-serif`).
 
 ### 1.3 Small helpers: owned code, no shared package
@@ -167,7 +167,7 @@ The site builds, tests and runs without the search service. With `SearchBaseUrl`
 
 ## 7. Performance budgets
 
-Lighthouse mobile: Performance at least 95, Accessibility 100; LCP at most 2.0 s, CLS at most 0.05. CSS at most 35 KB compressed in one file; JavaScript 0; fonts at most 160 KB in two files; hero image at most 140 KB at mobile width; no third-party requests (one if Cloudflare Web Analytics is enabled).
+Lighthouse mobile: Performance at least 95, Accessibility 100; LCP at most 2.0 s, CLS at most 0.05. CSS at most 35 KB compressed in one file; JavaScript 0; fonts at most 160 KB in three files (two before slice V1); hero image at most 140 KB at mobile width; no third-party requests (one if Cloudflare Web Analytics is enabled).
 
 ## 8. Non-goals (v1)
 

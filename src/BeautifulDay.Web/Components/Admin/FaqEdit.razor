@@ -1,0 +1,92 @@
+@page "/admin/faqs/new"
+@page "/admin/faqs/{Id:int}"
+@layout AdminLayout
+@attribute [Authorize(Roles = AdminDefaults.Role)]
+@inherits AdminPageBase
+
+<PageTitle>@(Id is null ? "New question" : "Edit question") | FAQs | Admin</PageTitle>
+
+<nav aria-label="Breadcrumb" class="admin-crumbs"><a href="/admin/faqs">FAQs</a> / @(Id is null ? "New" : "Edit")</nav>
+<h1>@(Id is null ? "Add a question" : "Edit question")</h1>
+<SavedNotice Show="JustSaved" />
+<ErrorSummary Errors="Errors" />
+
+<form method="post" @onsubmit="SaveAsync" @formname="faq" class="admin-form">
+    <AntiforgeryToken />
+    <div class="field">
+        <label for="PageKey">Page</label>
+        <p class="field__hint" id="PageKey-hint">The page whose foot shows this question.</p>
+        @if (Err("PageKey") is { } pageError) { <p class="validation-message" id="PageKey-error"><span class="visually-hidden">Error: </span>@pageError</p> }
+        <select id="PageKey" name="PageKey" aria-describedby="@(Err("PageKey") is null ? "PageKey-hint" : "PageKey-hint PageKey-error")">
+            @foreach (var key in PageKeys)
+            {
+                <option value="@key" selected="@(key == pageKey)">@key</option>
+            }
+        </select>
+    </div>
+    <Field Id="Question" Label="Question" Value="@question" Error="@Err("Question")" Required="true" MaxLength="300" />
+    <Field Id="Answer" Label="Answer" Value="@answer" Error="@Err("Answer")" Required="true" Rows="8" MaxLength="20000" Hint="Plain text; a blank line starts a new paragraph." />
+    <Field Id="SortOrder" Label="Order" Type="number" Value="@sortOrder" Error="@Err("SortOrder")" InputMode="numeric" Hint="Lower numbers come first. Leave blank to add it last." />
+    <CheckField Id="Published" Label="Published" Value="published" />
+    <div class="actions">
+        <button class="button" type="submit">Save question</button>
+        @if (Id is not null)
+        {
+            <a class="button button--secondary" href="/admin/faqs/@Id/delete">Delete this question</a>
+        }
+    </div>
+</form>
+
+@code {
+    [Parameter] public int? Id { get; set; }
+
+    /// <summary>The pages that show a FAQ section. A later slice adds a key here when it adds a section.</summary>
+    public static readonly IReadOnlyList<string> PageKeys = ["sell"];
+
+    private string pageKey = PageKeys[0], question = "", answer = "", sortOrder = "";
+    private bool published = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Id is null) return;
+        await using var db = await Factory.CreateDbContextAsync();
+        var faq = await db.Faqs.AsNoTracking().FirstOrDefaultAsync(f => f.Id == Id);
+        if (faq is null) { Nav.NotFound(); return; }
+        (pageKey, question, answer, sortOrder, published) = (faq.PageKey, faq.Question, faq.Answer, faq.SortOrder.ToString(), faq.Published);
+    }
+
+    private async Task SaveAsync()
+    {
+        pageKey = F("PageKey"); question = F("Question"); answer = FText("Answer"); sortOrder = F("SortOrder"); published = Checked("Published");
+        if (!PageKeys.Contains(pageKey)) Errors["PageKey"] = "Choose one of the listed pages.";
+        if (question.Length == 0) Errors["Question"] = "Enter the question.";
+        else if (question.Length > 300) Errors["Question"] = "The question must be 300 characters or fewer.";
+        if (answer.Length == 0) Errors["Answer"] = "Enter the answer.";
+        else if (answer.Length > 20000) Errors["Answer"] = "The answer must be 20000 characters or fewer.";
+        int? order = null;
+        if (sortOrder.Length > 0)
+        {
+            if (int.TryParse(sortOrder, out var parsed) && parsed is >= 0 and <= 100000) order = parsed;
+            else Errors["SortOrder"] = "Enter a whole number from 0 to 100000, or leave it blank.";
+        }
+        if (Errors.Count > 0) return;
+
+        await using var db = await Factory.CreateDbContextAsync();
+        Faq faq;
+        if (Id is null)
+        {
+            faq = new Faq();
+            db.Faqs.Add(faq);
+            order ??= (await db.Faqs.AnyAsync() ? await db.Faqs.MaxAsync(f => f.SortOrder) + 1 : 0);
+        }
+        else
+        {
+            faq = await db.Faqs.FirstOrDefaultAsync(f => f.Id == Id) ?? throw new InvalidOperationException("The question no longer exists.");
+            order ??= faq.SortOrder;
+        }
+        faq.PageKey = pageKey; faq.Question = question; faq.Answer = answer; faq.SortOrder = order.Value; faq.Published = published;
+        await db.SaveChangesAsync();
+        Content.Invalidate();
+        RedirectSaved("/admin/faqs/" + faq.Id);
+    }
+}

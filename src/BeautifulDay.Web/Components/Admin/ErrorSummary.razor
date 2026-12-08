@@ -1,0 +1,16 @@
+@if (Errors.Count > 0)
+{
+    <div class="error-summary" role="alert">
+        <h2>There is a problem</h2>
+        <ul>
+            @foreach (var (field, message) in Errors)
+            {
+                <li><a href="#@field">@message</a></li>
+            }
+        </ul>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyDictionary<string, string> Errors { get; set; } = new Dictionary<string, string>();
+}

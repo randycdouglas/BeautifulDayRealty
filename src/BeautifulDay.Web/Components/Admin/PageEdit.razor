@@ -1,0 +1,92 @@
+@page "/admin/pages/{Key}"
+@layout AdminLayout
+@attribute [Authorize(Roles = AdminDefaults.Role)]
+@inherits AdminPageBase
+
+<PageTitle>@(sitePage?.Key ?? "Page") | Pages | Admin</PageTitle>
+
+@if (sitePage is not null)
+{
+    <nav aria-label="Breadcrumb" class="admin-crumbs"><a href="/admin/pages">Pages</a> / @sitePage.Key</nav>
+    <h1>Page: @sitePage.Key</h1>
+    @if (!LiveRoutes.Implemented.Contains(sitePage.Key))
+    {
+        <p class="notice">This page is not part of the site yet. Its settings are kept for when it arrives.</p>
+    }
+    <SavedNotice Show="JustSaved" />
+    <ErrorSummary Errors="Errors" />
+
+    <form method="post" @onsubmit="SaveAsync" @formname="page" class="admin-form">
+        <AntiforgeryToken />
+        <Field Id="Title" Label="Title" Value="@title" Error="@Err("Title")" Required="true" MaxLength="200" Hint="Shown in the browser tab and in search results." />
+        <Field Id="MetaDescription" Label="Search description" Value="@description" Error="@Err("MetaDescription")" Rows="3" MaxLength="500" />
+
+        <div class="field">
+            <label for="HeroMediaId">Hero photograph</label>
+            <p class="field__hint" id="HeroMediaId-hint">With a photograph the page opens with a split layout; with none it opens with text only. Upload photographs under Photos.</p>
+            @if (Err("HeroMediaId") is { } heroError) { <p class="validation-message" id="HeroMediaId-error"><span class="visually-hidden">Error: </span>@heroError</p> }
+            <select id="HeroMediaId" name="HeroMediaId" aria-describedby="@(Err("HeroMediaId") is null ? "HeroMediaId-hint" : "HeroMediaId-hint HeroMediaId-error")">
+                <option value="" selected="@(heroId is null)">None (text only)</option>
+                @foreach (var item in media)
+                {
+                    <option value="@item.Id" selected="@(heroId == item.Id)">@Describe(item)</option>
+                }
+            </select>
+        </div>
+
+        @if (CanSwitchOff)
+        {
+            <CheckField Id="Published" Label="Published" Value="published"
+                        Hint="When unticked the page answers 404 and is removed from the navigation, the footer and the home page." />
+        }
+
+        <button class="button" type="submit">Save page</button>
+    </form>
+}
+
+@code {
+    [Parameter] public string Key { get; set; } = "";
+
+    /// <summary>Only these pages can be switched off (BD section 4).</summary>
+    public static readonly IReadOnlySet<string> Switchable = new HashSet<string> { "buy", "sell", "relocate", "rentals" };
+
+    private SitePage? sitePage;
+    private List<Media> media = [];
+    private string title = "", description = "";
+    private int? heroId;
+    private bool published;
+
+    private bool CanSwitchOff => Switchable.Contains(Key);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await Factory.CreateDbContextAsync();
+        sitePage = await db.SitePages.AsNoTracking().FirstOrDefaultAsync(p => p.Key == Key);
+        if (sitePage is null) { Nav.NotFound(); return; }
+        media = await db.Media.AsNoTracking().OrderByDescending(m => m.Id).ToListAsync();
+        (title, description, heroId, published) = (sitePage.Title, sitePage.MetaDescription, sitePage.HeroMediaId, sitePage.Published);
+    }
+
+    private static string Describe(Media m) => (m.IsDecorative ? "Decorative photograph" : m.Alt) + $" ({m.Width} x {m.Height})";
+
+    private async Task SaveAsync()
+    {
+        title = F("Title");
+        description = FText("MetaDescription");
+        published = CanSwitchOff ? Checked("Published") : sitePage!.Published;
+        heroId = int.TryParse(F("HeroMediaId"), out var id) ? id : null;
+
+        if (title.Length == 0) Errors["Title"] = "Enter the page title.";
+        else if (title.Length > 200) Errors["Title"] = "The title must be 200 characters or fewer.";
+        if (description.Length > 500) Errors["MetaDescription"] = "The search description must be 500 characters or fewer.";
+        if (heroId is not null && !media.Any(m => m.Id == heroId)) Errors["HeroMediaId"] = "Choose one of the uploaded photographs, or none.";
+        if (Errors.Count > 0) return;
+
+        await using var db = await Factory.CreateDbContextAsync();
+        var row = await db.SitePages.FirstAsync(p => p.Key == Key);
+        row.Title = title; row.MetaDescription = description; row.HeroMediaId = heroId; row.Published = published;
+        await db.SaveChangesAsync();
+        Content.Invalidate();
+        RedirectSaved("/admin/pages/" + Key);
+    }
+}

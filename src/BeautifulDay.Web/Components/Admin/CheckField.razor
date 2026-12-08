@@ -1,0 +1,31 @@
+<div class="field field--check">
+    <input type="checkbox" id="@Id" name="@Id" checked="@Value" aria-invalid="@(string.IsNullOrEmpty(Error) ? null : "true")" aria-describedby="@Describedby" />
+    <label for="@Id">@Label</label>
+    @if (!string.IsNullOrEmpty(Hint))
+    {
+        <p class="field__hint" id="@Id-hint">@Hint</p>
+    }
+    @if (!string.IsNullOrEmpty(Error))
+    {
+        <p class="validation-message" id="@Id-error"><span class="visually-hidden">Error: </span>@Error</p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public bool Value { get; set; }
+    [Parameter] public string? Hint { get; set; }
+    [Parameter] public string? Error { get; set; }
+
+    private string? Describedby
+    {
+        get
+        {
+            var ids = new List<string>();
+            if (!string.IsNullOrEmpty(Hint)) ids.Add(Id + "-hint");
+            if (!string.IsNullOrEmpty(Error)) ids.Add(Id + "-error");
+            return ids.Count == 0 ? null : string.Join(' ', ids);
+        }
+    }
+}

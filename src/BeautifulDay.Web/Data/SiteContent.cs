@@ -33,7 +33,7 @@ public sealed class SiteContent(IDbContextFactory<SiteDbContext> factory, IMemor
 
         await using var db = await factory.CreateDbContextAsync(ct);
         var settings = await db.SiteSettings.AsNoTracking().FirstOrDefaultAsync(ct) ?? new SiteSettings();
-        var pages = await db.SitePages.AsNoTracking().ToDictionaryAsync(p => p.Key, ct);
+        var pages = await db.SitePages.AsNoTracking().Include(p => p.HeroMedia).ToDictionaryAsync(p => p.Key, ct);
         var blocks = await db.ContentBlocks.AsNoTracking().ToDictionaryAsync(c => c.Key, c => c.Text, ct);
         var faqs = await db.Faqs.AsNoTracking().Where(f => f.Published).OrderBy(f => f.SortOrder).ThenBy(f => f.Id).ToListAsync(ct);
         var snap = new SiteSnapshot(settings, pages, blocks, faqs);

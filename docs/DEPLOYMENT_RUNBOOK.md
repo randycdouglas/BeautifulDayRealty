@@ -13,7 +13,7 @@ Modelled on the Storefront.Design runbook, simplified: one site, one database, n
 1. **Admin host = a second binding on the same site, not a separate monsterasp site.** The architecture serves `/admin` and `/account` from the same application and gates them with `Admin:Hosts` (other hosts get 404 for those paths). A separate monsterasp "subdomain site" would be an independent, empty site with its own folder, so it cannot work. `admin.beautifuldayrealty.com` must be attached to the **same** site as `www`. **(verify)** that your monsterasp plan allows several domain bindings on one site and that a *third-level* name on your own domain can be added as a binding (the limit that counts "subdomain slots" is the one to check). If it cannot, fallback: serve admin from `www` at `/admin` by setting `Admin:Hosts` to `www.beautifuldayrealty.com` (weaker separation; an architecture decision, ask before doing it).
 2. **Apex redirect: the application does it** (slice D1, `Site:RedirectHosts`): `beautifuldayrealty.com` gets a 301 to the same path and query on `www`. **Leave monsterasp's "redirect all domains to one" disabled, permanently**: it would also redirect `admin.beautifuldayrealty.com` and the `siteasp.net` test address. A Cloudflare redirect rule is optional; if you add one it must match the apex host only (section 1.3).
 3. **DNS provider: Cloudflare** (decided; see the appendix). Path A in section 1.3 is kept only for reference.
-4. **Key and media folders.** From D1 the app persists data-protection keys to `DataProtection:KeyPath` and checks `Media:Path` (used from S3). Defaults in `appsettings.Production.json`: `App_Data/keys` and `App_Data/media` under the site folder. Outside Development the app refuses to start when either is missing or not writable (section 1.6).
+4. **Key and media folders.** From D1 the app persists data-protection keys to `DataProtection:KeyPath` and checks `Media:Path` (uploaded photographs, from S3). Defaults in `appsettings.Production.json`: `App_Data/keys` and `App_Data/media` under the site folder. Outside Development the app refuses to start when either is missing or not writable (section 1.6).
 5. **Content.** Production content comes from the application, not from SQL: at every start the seeder inserts rows that are missing and never changes or deletes an existing row. The imported script carries schema only. Nothing edited in admin is ever overwritten by a redeploy.
 6. **Proxy trust.** The app trusts `X-Forwarded-Proto` and `CF-Connecting-IP` only from the networks in `ForwardedHeaders:KnownNetworks` (Cloudflare's published ranges, shipped in `appsettings.Production.json`). Review the list against `https://www.cloudflare.com/ips/` about once a year; a stale list fails safe (a new Cloudflare range is simply not trusted, so visitors through it share one rate-limit bucket).
 
@@ -35,7 +35,7 @@ What each host serves (from D1):
 | --- | --- |
 | `www.beautifuldayrealty.com` | The public site. The only host that can ever be indexable |
 | `beautifuldayrealty.com` | 301 to `https://www.beautifuldayrealty.com` + same path and query |
-| `admin.beautifuldayrealty.com` | Before S3: plain 404 `Not found` for every page; only `/healthz`, `/robots.txt` and static files answer. From S3: `/admin` and `/account`. Never indexable |
+| `admin.beautifuldayrealty.com` | Before S3: plain 404 `Not found` for every page; only `/healthz`, `/robots.txt` and static files answer. From S3: `/` redirects to `/admin`, which redirects to sign-in (`/account/login`); `/admin`, `/account`, `/media/` and static files answer; every other path is still the plain 404. Never indexable. `/admin` and `/account` are 404 on `www` and on `siteasp.net` |
 | `site115684.siteasp.net` | The public site, reached directly (not through Cloudflare), for checking a deploy. Never redirected, never indexable |
 
 Keep the panel's **"redirect all domains to one" disabled** (decision 2).
@@ -95,14 +95,15 @@ In the panel enable the free certificate (or Let's Encrypt) for each of the thre
 }
 ```
 
-For the early deploy (before S3 and S6) only `ConnectionStrings` and `Internal` are read; leave `Admin` and `Email` out until those slices are deployed. **The connection string, with its password, belongs in this file and nowhere else**: never in `appsettings.json` or `appsettings.Production.json`, which are tracked by git and published (a test fails the build if one appears there). Do not put `Site:LaunchApproved` in this file; launch is a commit (section 5).
+Before S3 only `ConnectionStrings` and `Internal` are read. **From the S3 release `Admin:Email` and `Admin:Password` are read too** (section 2.1); leave `Email` out until the mail slice (S6) is deployed. `Admin:Password` must be at least 12 characters; if it is shorter, or `Admin` is missing, the site still starts but nobody can sign in, and the log says so (never with the value). **The connection string, with its password, belongs in this file and nowhere else**: never in `appsettings.json` or `appsettings.Production.json`, which are tracked by git and published (a test fails the build if one appears there). Do not put `Site:LaunchApproved` in this file; launch is a commit (section 5).
 
 The `Email:*` sub-key names above are a guess until the mail slice defines them; match whatever that slice documents. `appsettings.Local.json` is loaded after every other source. Alternative: environment variables with double underscores (`ConnectionStrings__Default`), if the panel offers them (**verify**). Remove `Admin:Password` after the first admin exists. The file is safe from Web Deploy because the profile uses `SkipExtraFilesOnServer`; because it lives in the site folder, also keep a copy in your password manager.
 
 ### 1.6 Key folder and media folder
 
-- `DataProtection:KeyPath` (default `App_Data/keys`): protects antiforgery tokens and, from S3, sign-in cookies. Losing it signs everyone out; back it up.
-- `Media:Path` (default `App_Data/media`): uploaded photographs from S3 (the database stores file names only). Back it up together with the database; restore both together.
+- `DataProtection:KeyPath` (default `App_Data/keys`): protects antiforgery tokens and, from S3, the admin sign-in cookie. Losing it signs everyone out; back it up.
+- `Media:Path` (default `App_Data/media`): uploaded photographs (S3; the database stores file names and sizes only). Each upload is stored only as WebP copies (`{random}-{width}.webp`; the original is not kept) and served by the app at `/media/{name}`. Back it up together with the database; restore both together. Uploads need the image library SkiaSharp: its native file (`libSkiaSharp.dll`) is part of the publish output under `runtimeswin-x64
+ative` (and x86/arm64); if the host runs the app pool as 32-bit or blocks loading native DLLs, an upload answers "Photograph processing is not available on this server" and nothing else breaks. The request size limit must allow 15 MB (IIS default `maxAllowedContentLength` is 30,000,000 bytes, enough; Cloudflare Free allows 100 MB).
 
 The defaults are relative to the site folder; the app creates them at first start. They survive a redeploy **only because** the publish profile sets `SkipExtraFilesOnServer` and the publish output contains no `App_Data` folder. Never publish with "remove additional files at destination" ticked, and never use a profile without that setting (section 1.7). Nothing under `App_Data` is served over HTTP. The Storefront project runs the same way on this host.
 
@@ -145,6 +146,25 @@ First deploy order: create the server's `appsettings.Local.json` (1.5) → impor
 
 If step 4 is skipped or incomplete, the app refuses to start and names the missing migrations; import the script and the next request starts it. No data script is ever imported: content arrives through the seeder (decision 5).
 
+### 2.1 The S3 release (admin, settings, content and media)
+
+What is new on the server in this release, and nothing else:
+
+1. **Schema.** One new migration, `AddIdentityAndMedia`: the sign-in tables (`AspNetUsers`, `AspNetRoles`, `AspNetUserRoles`, `AspNetUserClaims`, `AspNetUserLogins`, `AspNetUserTokens`, `AspNetRoleClaims`) and a unique index on `Media.FileName`. Back up, run `pwsh scripts\make-schema.ps1`, import `.local\schema.sql` (idempotent; it applies only this migration to the existing database), and confirm `__EFMigrationsHistory` lists `AddIdentityAndMedia`. Do this **before** publishing: the new build refuses to start while the migration is missing.
+2. **Settings to add** to the server's `appsettings.Local.json` (first admin only; nothing else changes):
+   ```json
+   "Admin": {
+     "Email": "REPLACE_FIRST_ADMIN_EMAIL",
+     "Password": "REPLACE_12+_CHAR_PASSWORD"
+   }
+   ```
+   `Admin:Hosts` (`admin.beautifuldayrealty.com`) and `Media:Path` (`App_Data/media`) are already in `appsettings.Production.json`. No new folder: `App_Data/media` is created at first start (the same startup check that already covers it), next to `App_Data/keys`. Generate the password in the password manager; do not reuse another password and do not write it in chat.
+3. **Publish** as usual (section 2, step 5). The first start creates the role `Admin` and the first admin from the two settings, because no admin exists yet. Nothing is written to the log except that it happened.
+4. **First sign-in.** Open `https://admin.beautifuldayrealty.com/` (it redirects to `/admin`, then to the sign-in page). Sign in with `Admin:Email` and the password. Five wrong passwords lock the account for 15 minutes. Then open **Password** and change it to one only you know.
+5. **Remove `Admin:Password`** from the server's `appsettings.Local.json` (keep `Admin:Email` or remove both). It is only read when no admin exists, so removing it changes nothing about the account. Do not remove the account's row.
+6. **Smoke test** (section 3.1, including the three admin lines), then in admin: edit a headline under Content, redeploy, confirm it survived; upload a test photograph under Photos, confirm it shows at `/media/...` and that the files are in `Media:Path` and not beside the binaries; set it as a page's hero photograph and check the page; sign in, redeploy once, and confirm you are still signed in (the key ring is persisted).
+7. **Open items this release does not close:** the dashboard will say "Not ready to launch" until the gates in section 5 are met. Nothing here changes `Site:LaunchApproved`, the apex redirect, DNS or Cloudflare.
+
 ## 3. Smoke test after deploy
 
 ### 3.1 Every deploy, including the early (unlaunched) one
@@ -158,7 +178,9 @@ curl.exe -s  https://www.beautifuldayrealty.com/robots.txt            # User-age
 curl.exe -sI "https://beautifuldayrealty.com/buy?x=1"                 # 301, Location: https://www.beautifuldayrealty.com/buy?x=1
 curl.exe -sI "http://beautifuldayrealty.com/buy?x=1"                  # a redirect; following it ends at the same www URL
 curl.exe -sI http://www.beautifuldayrealty.com/buy                    # redirect to https, same path
-curl.exe -sI https://admin.beautifuldayrealty.com/                    # 404 (before S3)
+curl.exe -sI https://admin.beautifuldayrealty.com/                    # before S3: 404; from S3: 302, Location: /admin
+curl.exe -sI https://admin.beautifuldayrealty.com/admin               # from S3: 302 to /account/login?returnUrl=%2Fadmin
+curl.exe -sI https://www.beautifuldayrealty.com/admin                 # from S3: 404 (admin is not served on www)
 curl.exe -s  https://admin.beautifuldayrealty.com/healthz             # Healthy
 curl.exe -sI https://site115684.siteasp.net/                          # 200, not redirected, X-Robots-Tag present
 curl.exe -s -H "X-Internal-Token: <Internal:JobToken>" https://www.beautifuldayrealty.com/internal/diag
@@ -172,14 +194,14 @@ curl.exe -s -H "X-Internal-Token: <Internal:JobToken>" https://www.beautifuldayr
   - `client address` through `www` must be your own public IP address.
   - `pending: 0`; both folders `writable`.
 - Redeploy the same build once and repeat: content unchanged, key folder still holds the same key file (nothing was wiped).
-- From S3: edit one headline in admin, redeploy, confirm the edit survived.
+- From S3: sign in on `admin.beautifuldayrealty.com`, edit one headline in admin, redeploy, confirm the edit survived (section 2.1, step 6).
 
 ### 3.2 Additional checks once launched (and as each slice arrives)
 
 - `https://www.beautifuldayrealty.com/` loads over HTTPS with the logo, no console errors, no request to any other origin.
 - `/healthz` answers `Healthy`.
 - `http://` and `https://beautifuldayrealty.com/` (apex) 301 to `https://www.beautifuldayrealty.com/` with the path kept.
-- `https://www.beautifuldayrealty.com/admin` returns 404 (admin is not served on www). `https://admin.beautifuldayrealty.com/admin` redirects to sign-in. Sign in as the first admin.
+- `https://www.beautifuldayrealty.com/admin` returns 404 (admin is not served on www). `https://admin.beautifuldayrealty.com/admin` redirects to sign-in. Sign in as the first admin (section 2.1).
 - Response headers: `Strict-Transport-Security`, `X-Content-Type-Options`, `Referrer-Policy`, CSP with no script sources.
 - `view-source` of the home page: canonical is `https://www.beautifuldayrealty.com/...`, **no `noindex`** (production only), JSON-LD present with no empty fields. `/sitemap.xml` and `/robots.txt` list the live routes and disallow `/thanks/`, `/admin`, `/account`, `/internal`.
 - A made-up URL shows the branded not-found page with a 404 status.

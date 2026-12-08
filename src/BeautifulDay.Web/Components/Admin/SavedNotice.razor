@@ -1,0 +1,9 @@
+@if (Show)
+{
+    <p class="notice" role="status">@Message</p>
+}
+
+@code {
+    [Parameter] public bool Show { get; set; }
+    [Parameter] public string Message { get; set; } = "Saved. The change is live on the site.";
+}

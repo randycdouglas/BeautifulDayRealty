@@ -1,8 +1,11 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace BeautifulDay.Web.Data;
 
-public class SiteDbContext(DbContextOptions<SiteDbContext> options) : DbContext(options)
+/// <summary>Site content plus ASP.NET Core Identity (admin users only; role <c>Admin</c>).</summary>
+public class SiteDbContext(DbContextOptions<SiteDbContext> options) : IdentityDbContext<IdentityUser>(options)
 {
     public DbSet<SiteSettings> SiteSettings => Set<SiteSettings>();
     public DbSet<SitePage> SitePages => Set<SitePage>();
@@ -13,6 +16,8 @@ public class SiteDbContext(DbContextOptions<SiteDbContext> options) : DbContext(
 
     protected override void OnModelCreating(ModelBuilder b)
     {
+        base.OnModelCreating(b);
+        b.Entity<Media>().HasIndex(m => m.FileName).IsUnique();
         b.Entity<SitePage>().HasIndex(p => p.Key).IsUnique();
         b.Entity<SitePage>().HasOne(p => p.HeroMedia).WithMany().HasForeignKey(p => p.HeroMediaId).OnDelete(DeleteBehavior.SetNull);
         b.Entity<ContentBlock>().HasIndex(c => c.Key).IsUnique();

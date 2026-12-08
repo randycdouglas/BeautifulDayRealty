@@ -1,0 +1,47 @@
+@page "/admin/faqs/{Id:int}/delete"
+@layout AdminLayout
+@attribute [Authorize(Roles = AdminDefaults.Role)]
+@inherits AdminPageBase
+
+<PageTitle>Delete question | FAQs | Admin</PageTitle>
+
+@if (faq is not null)
+{
+    <nav aria-label="Breadcrumb" class="admin-crumbs"><a href="/admin/faqs">FAQs</a> / Delete</nav>
+    <h1>Delete this question?</h1>
+    <p>This removes the question and its answer permanently. It will not come back when the site is redeployed.</p>
+    <blockquote class="admin-quote">@faq.Question</blockquote>
+    <form method="post" @onsubmit="DeleteAsync" @formname="faq-delete" class="admin-form">
+        <AntiforgeryToken />
+        <div class="actions">
+            <button class="button" type="submit">Delete the question</button>
+            <a class="button button--secondary" href="/admin/faqs/@Id">Keep it</a>
+        </div>
+    </form>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private Faq? faq;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await Factory.CreateDbContextAsync();
+        faq = await db.Faqs.AsNoTracking().FirstOrDefaultAsync(f => f.Id == Id);
+        if (faq is null) Nav.NotFound();
+    }
+
+    private async Task DeleteAsync()
+    {
+        await using var db = await Factory.CreateDbContextAsync();
+        var row = await db.Faqs.FirstOrDefaultAsync(f => f.Id == Id);
+        if (row is not null)
+        {
+            db.Faqs.Remove(row);
+            await db.SaveChangesAsync();
+            Content.Invalidate();
+        }
+        RedirectSaved("/admin/faqs");
+    }
+}

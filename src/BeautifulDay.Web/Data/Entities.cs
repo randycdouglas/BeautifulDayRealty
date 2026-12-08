@@ -55,7 +55,12 @@ public class ContentBlock : Entity
     public string Text { get; set; } = "";
 }
 
-/// <summary>Table only in S1; uploads and derivatives arrive in S3.</summary>
+/// <summary>
+/// An uploaded photograph. <see cref="FileName"/> is the random base name (32 hex characters); the derivatives are
+/// <c>{FileName}-{width}.webp</c> in the media folder, at the widths <c>MediaWidths.For(Width)</c> gives.
+/// <see cref="Width"/> and <see cref="Height"/> are those of the original after orientation. <see cref="Bytes"/> is the
+/// size of the upload; <see cref="ContentType"/> is the detected type of the upload.
+/// </summary>
 public class Media : Entity
 {
     [MaxLength(200)] public string FileName { get; set; } = "";

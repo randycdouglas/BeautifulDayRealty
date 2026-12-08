@@ -1,0 +1,53 @@
+@page "/account/login"
+@layout AdminLayout
+@inject SignInManager<IdentityUser> SignIn
+@inject NavigationManager Nav
+
+<PageTitle>Sign in | Admin</PageTitle>
+
+<h1>Sign in</h1>
+
+@if (failed)
+{
+    <div class="error-summary" role="alert">
+        <h2>Sign-in failed</h2>
+        <p>The email address or password was not accepted. After 5 failed attempts the account is locked for 15 minutes.</p>
+    </div>
+}
+
+<form method="post" @onsubmit="SignInAsync" @formname="login" class="admin-form">
+    <AntiforgeryToken />
+    <Field Id="Email" Label="Email address" Type="email" Value="@email" Required="true" Autocomplete="username" />
+    <div class="field">
+        <label for="Password">Password <span class="field__required">(required)</span></label>
+        <input id="Password" name="Password" type="password" autocomplete="current-password" />
+    </div>
+    <button class="button" type="submit">Sign in</button>
+</form>
+
+@code {
+    [SupplyParameterFromQuery(Name = "returnUrl")] public string? ReturnUrl { get; set; }
+    [CascadingParameter] private HttpContext? Http { get; set; }
+
+    private bool failed;
+    private string email = "";
+
+    private async Task SignInAsync()
+    {
+        var form = Http!.Request.Form;
+        email = form["Email"].ToString().Trim();
+        var password = form["Password"].ToString();
+        if (email.Length == 0 || password.Length == 0) { failed = true; return; }
+
+        var user = await SignIn.UserManager.FindByNameAsync(email);
+        var result = user is not null && await SignIn.UserManager.IsInRoleAsync(user, AdminDefaults.Role)
+            ? await SignIn.PasswordSignInAsync(user, password, isPersistent: false, lockoutOnFailure: true)
+            : Microsoft.AspNetCore.Identity.SignInResult.Failed;
+        if (result.Succeeded)
+        {
+            Nav.NavigateTo(AdminHostRules.SafeReturnUrl(ReturnUrl));
+            return;
+        }
+        failed = true;
+    }
+}
