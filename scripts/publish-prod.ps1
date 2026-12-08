@@ -22,7 +22,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $project = Join-Path $root 'src/BeautifulDay.Web/BeautifulDay.Web.csproj'
 if (-not (Test-Path $project)) { throw "Project not found: $project" }
-if (-not (Test-Path (Join-Path $root 'srcBeautifulDay.Webppsettings.Production.json'))) { throw 'appsettings.Production.json is missing; it is published from your machine.' }
+if (-not (Test-Path (Join-Path $root 'src/BeautifulDay.Web/appsettings.Production.json'))) { throw 'appsettings.Production.json is missing; it is published from your machine.' }
 
 $saved = Join-Path $env:LOCALAPPDATA 'BeautifulDayRealty\deploy.cred'
 if (-not $Prompt -and (Test-Path $saved)) {
