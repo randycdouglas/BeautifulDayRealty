@@ -288,7 +288,7 @@ public sealed record MediaProvenance(MediaSource Source, string Credit = "", str
             if (Credit.Length == 0) errors.TryAdd("Credit", "Enter the photographer, as shown on the stock library page.");
             if (SourceUrl.Length == 0) errors.TryAdd("SourceUrl", "Enter the address of the photograph's own page on the stock library.");
             else if (!SettingsValidator.IsHttpsUrl(SourceUrl)) errors.TryAdd("SourceUrl", "The source address must start with https://.");
-            if (License.Length == 0) errors.TryAdd("License", "Enter the licence, for example Unsplash License.");
+            else if (License.Length == 0) errors.TryAdd("SourceUrl", "Use the photograph's own page on unsplash.com or pexels.com.");
             if (AcquiredOn is null) errors.TryAdd("AcquiredOn", "Enter the date the photograph was downloaded, as year-month-day.");
         }
         return errors;
@@ -299,6 +299,24 @@ public sealed record MediaProvenance(MediaSource Source, string Credit = "", str
     {
         var source = Enum.TryParse<MediaSource>(field("Source"), out var s) && Enum.IsDefined(s) ? s : MediaSource.Unknown;
         DateOnly? acquired = DateOnly.TryParseExact(field("AcquiredOn"), "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var d) ? d : null;
-        return new MediaProvenance(source, field("Credit"), field("SourceUrl"), field("License"), acquired, field("RightsNote"));
+        var url = field("SourceUrl").Trim();
+        var license = field("License").Trim();
+        if (source == MediaSource.Stock)
+        {
+            // The form no longer asks for the licence or the date: both follow from the library page and the day of entry.
+            if (license.Length == 0) license = LicenseFor(url);
+            acquired ??= DateOnly.FromDateTime(DateTime.UtcNow);
+        }
+        return new MediaProvenance(source, field("Credit").Trim(), url, license, acquired, field("RightsNote"));
+    }
+
+    /// <summary>The licence implied by a stock library page address; empty when the library is not recognised.</summary>
+    public static string LicenseFor(string url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) return "";
+        var host = uri.Host.ToLowerInvariant();
+        if (host == "unsplash.com" || host.EndsWith(".unsplash.com")) return "Unsplash License";
+        if (host == "pexels.com" || host.EndsWith(".pexels.com")) return "Pexels License";
+        return "";
     }
 }

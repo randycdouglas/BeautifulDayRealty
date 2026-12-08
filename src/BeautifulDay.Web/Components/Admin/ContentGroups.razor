@@ -22,6 +22,37 @@
 
     public static string GroupOf(string key) => key.Split('.')[0];
 
+    /// <summary>A plain-English label for a block key such as "showing.1.body": "Section 1 (top of page) – Paragraph text".</summary>
+    public static string Describe(string key, string? sectionHeadline = null)
+    {
+        var parts = key.Split('.');
+        if (parts.Length != 3 || parts[1].Length == 0 || parts[2].Length == 0) return key;
+        var section = parts[1] switch
+        {
+            var n when int.TryParse(n, out var i) => i == 1 ? "Section 1 (top of page)" : $"Section {i}",
+            "panel" => "Side panel",
+            var other => char.ToUpperInvariant(other[0]) + other[1..],
+        };
+        var field = parts[2] switch
+        {
+            "headline" => "Heading",
+            "body" => "Paragraph text",
+            "eyebrow" => "Small line above the heading",
+            "line" => "One-line statement",
+            "subject" => "Email subject",
+            var other => char.ToUpperInvariant(other[0]) + other[1..],
+        };
+        var context = parts[2] != "headline" && !string.IsNullOrWhiteSpace(sectionHeadline)
+            ? $" (under \"{Shorten(sectionHeadline)}\")" : "";
+        return $"{section} – {field}{context}";
+    }
+
+    private static string Shorten(string s)
+    {
+        s = s.Trim().Split('\n')[0].Trim();
+        return s.Length > 50 ? s[..47] + "..." : s;
+    }
+
     protected override async Task OnInitializedAsync()
     {
         await using var db = await Factory.CreateDbContextAsync();

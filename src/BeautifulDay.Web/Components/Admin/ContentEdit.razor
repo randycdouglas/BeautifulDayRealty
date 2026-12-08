@@ -27,7 +27,7 @@
         @for (var i = 0; i < blocks.Count; i++)
         {
             var block = blocks[i];
-            <Field Id="@FieldId(i)" Label="@block.Key" Value="@values[block.Key]" Error="@Err(FieldId(i))"
+            <Field Id="@FieldId(i)" Label="@ContentGroups.Describe(block.Key, HeadlineFor(block.Key))" Hint="@("Block " + block.Key)" Value="@values[block.Key]" Error="@Err(FieldId(i))"
                    Rows="@(block.Key.EndsWith(".headline") || block.Key.EndsWith(".subject") ? 2 : 7)" MaxLength="@MaxLength" />
         }
         <button class="button" type="submit">Save content</button>
@@ -45,6 +45,12 @@
     /// <summary>The block key is the field name, so a post stays correct even if the set of blocks changes between the page load and the save.</summary>
     private string FieldId(int index) => blocks[index].Key;
 
+    private string? HeadlineFor(string key)
+    {
+        var dot = key.LastIndexOf('.');
+        return dot > 0 && values.TryGetValue(key[..dot] + ".headline", out var h) ? h : null;
+    }
+
     protected override async Task OnInitializedAsync()
     {
         await using var db = await Factory.CreateDbContextAsync();
@@ -59,7 +65,7 @@
         {
             var text = FText(FieldId(i));
             values[blocks[i].Key] = text;
-            if (text.Length > MaxLength) Errors[FieldId(i)] = $"{blocks[i].Key} must be {MaxLength} characters or fewer.";
+            if (text.Length > MaxLength) Errors[FieldId(i)] = $"{ContentGroups.Describe(blocks[i].Key)} must be {MaxLength} characters or fewer.";
         }
         if (Errors.Count > 0) return;
 
