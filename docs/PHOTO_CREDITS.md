@@ -24,6 +24,7 @@ Sizes are the smallest acceptable upload in pixels; larger is better up to about
 | S1 | Home card "Buying a Home" | 4:5 upright; 4:3 on phones | 1200 × 1500, upright | Southern home entrance: front door, porch steps, lantern or planters. Subject centred vertically | Stock allowed | V1 (required, G9) |
 | S2 | Home card "Selling Your Home" | 4:5; 4:3 on phones | 1200 × 1500 | Warm, neutral, lived-in living room or kitchen in natural light; no people, no visible brand names | Stock allowed | V1 (required, G9) |
 | S3 | Home card "Relocating Here" | 4:5; 4:3 on phones | 1200 × 1500 | Bayou or waterfront: cypress, still water, dock or shrimp boat at rest | Stock allowed (prefer one located in Terrebonne or Lafourche by its source) | V1 (required, G9) |
+| S4 | Home card "Short-term rentals" | 4:3 (four-up grid) | 1200 × 800 | Calm, lived-in home interior, no people, no brand names | Stock allowed | V3-R1 (owner request) |
 | K1 | Home "Meet Karly Rodrigue" feature | 4:5 upright | 1600 × 2000 | Karly, waist-up, natural light, room above the head for cropping | **Karly must supply.** May be the same photograph as P1 if it crops well | S4 (required for her approval) |
 | P1 | Team card and profile: Karly Rodrigue | 3:4 upright | 1200 × 1600 | Individual portrait; the three portraits share light, distance and background | **Owner supplies** | S4 |
 | P2 | Team card and profile: Angela Fanguy | 3:4 | 1200 × 1600 | As P1 | **Owner supplies** | S4 |
@@ -50,6 +51,7 @@ One row per photograph in the repository or uploaded to the site from a stock li
 | S1 | `S1-buying-porch-steps.jpg` | Painted front steps and white railings leading up to the porch of a yellow cottage (New Orleans, LA per the source page) | Gower Brown (@gbnl) | https://unsplash.com/photos/icewU3_OkhE | Unsplash License | 2026-12-08, V1 implementation | Resized to 1602 x 2400 px, JPEG q85, metadata stripped; no crop | Private home porch; no people, house number or sign visible | |
 | S2 | `S2-selling-kitchen.jpg` | Warm, bright kitchen with white cabinets opening to a living room with a brick fireplace (Baton Rouge, LA per the source page) | Ronnie George (@realestateron) | https://unsplash.com/photos/IF3KIQ5PZh8 | Unsplash License | 2026-12-08, V1 implementation | Resized to 2400 x 1600 px, JPEG q85, metadata stripped; no crop (the 4:5 card crops the centre) | Private home interior; no people or brand names visible | |
 | S3 | `S3-relocating-cypress.jpg` | Bald cypress trunks rising from still water in a bayou (Lafayette, LA per the source page) | Kyle Glenn | https://unsplash.com/photos/DjNM2Bvg9Jg | Unsplash License | 2026-12-08, V1 implementation | Resized to 1600 x 2400 px, JPEG q85, metadata stripped; no crop | None; landscape only | |
+| S4 | `S4-rentals-dining-room.jpg` | Sunlit dining room with a wooden table, wood floors and tall windows (location not stated by the source) | Ronnie George | https://unsplash.com/photos/4I5BrO15Eeg | Unsplash License | 2026-12-08, V3-R1 | Resized to 2000 x 1333 px, JPEG, metadata stripped; no crop | Private home interior; no people. Not a listing, rental or client home | |
 
 Licence texts, for reference: Unsplash License, `https://unsplash.com/license`; Pexels License, `https://www.pexels.com/license/`. Read the licence shown on the photograph's own page at download time; if it says anything else, do not use the photograph.
 
@@ -67,4 +69,4 @@ These are not in the repository; they are uploaded in admin. This table tracks w
 
 - The H1 row for H1-home-hero-oaks.jpg is provisional. Candidates considered are listed in .local/v3-hero-candidates/candidates.md (not committed). None matched the brief fully (house on the right, calm dark left); a commissioned or owner photograph would. The earlier porch photograph (Courtney Sargent) is retired from the hero but stays in the repository and library.
 - K1 (Karly's story photograph) is the owner-supplied fishing photograph, uploaded through admin, never committed.
-- Slots now: S1 to S3 are 4:3 tiles, K1 is 5:4, P1 to P3 are 4:5, C0 (Bayou living tile) is added; G1 to G6 are not shown on the home page.
+- Slots now: S1 to S4 are 4:3 tiles (S4 is the Rentals card, V3-R1), K1 is 5:4, P1 to P3 are 4:5, C0 (Bayou living tile) is added; G1 to G6 are not shown on the home page.

@@ -166,6 +166,9 @@ main:focus { outline: none; }
 .surface-ink .tile__role { color: var(--eyebrow-on-dark); }
 .tile__link { display: inline-flex; align-items: center; min-height: 44px; font-size: .875rem; font-weight: 600; }
 @media (min-width: 40.6875rem) { .tile-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* Home services: four cards (Buy, Sell, Relocate, Rentals), two by two on tablets, one row from 64rem. */
+@media (min-width: 40.6875rem) { .tile-grid--services { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 64rem) { .tile-grid--services { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .rental-line { margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--rule); }
 .rental-line a { display: inline-flex; align-items: center; min-height: 44px; font-size: .875rem; font-weight: 600; }
 .link-rule-list { list-style: none; padding: 0; }

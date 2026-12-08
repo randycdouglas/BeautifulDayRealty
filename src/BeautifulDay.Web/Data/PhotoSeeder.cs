@@ -20,13 +20,14 @@ public static class PhotoSeeder
     }
     public sealed record SeedPhotos(List<SeedPhoto> Photos);
 
-    /// <summary>The page and column each slot fills: H1 is the home hero, S1 to S3 are the card photographs of Buy, Sell and Relocate.</summary>
+    /// <summary>The page and column each slot fills: H1 is the home hero, S1 to S4 are the card photographs of Buy, Sell, Relocate and Rentals.</summary>
     public static (string PageKey, bool Hero) SlotTarget(string slot) => slot switch
     {
         "H1" => ("home", true),
         "S1" => ("buy", false),
         "S2" => ("sell", false),
         "S3" => ("relocate", false),
+        "S4" => ("rentals", false),
         _ => throw new InvalidOperationException($"Unknown photo slot {slot}."),
     };
 

@@ -51,7 +51,7 @@ internal static class Spec
         // S4 (S4_TEAM_DESIGN.md 3.4): eyebrows from the visual reference, and the home.5 and our-team headings set on two lines.
         "home.4.eyebrow", "home.5.eyebrow", "our-team.1.eyebrow",
         // V3 (V3_IMPLEMENTATION_PLAN.md 3.4): the reference wording for the home page.
-        "home.3.eyebrow", "home.3.headline", "home.3.rentals.text", "home.3.rentals.link", "home.4.headline", "home.6.eyebrow", "home.6.headline", "home.7.eyebrow", "home.7.headline", "home.9.headline", "home.9.body",
+        "home.3.eyebrow", "home.3.headline", "home.3.rentals.title", "home.3.rentals.text", "home.3.rentals.link", "home.4.headline", "home.6.eyebrow", "home.6.headline", "home.7.eyebrow", "home.7.headline", "home.9.headline", "home.9.body",
     };
 
     public static string MainText(IHtmlDocument doc) => Norm(doc.QuerySelector("main")!.TextContent);
@@ -218,7 +218,7 @@ public class CorePagesTests(SiteFactory factory) : IClassFixture<SiteFactory>
         var h2s = doc.QuerySelectorAll("main h2").Select(h => h.TextContent.Trim()).ToArray();
         var b = Spec.SeedBlocks();
         Assert.Equal(new[] { Spec.Norm(b["home.3.headline"]), Spec.Norm(b["home.9.headline"]) }, h2s.Select(Spec.Norm).ToArray());
-        Assert.Equal(3, doc.QuerySelectorAll("main .tile").Length);
+        Assert.Equal(4, doc.QuerySelectorAll("main .tile").Length);
     }
 
     [Fact]
@@ -226,7 +226,7 @@ public class CorePagesTests(SiteFactory factory) : IClassFixture<SiteFactory>
     {
         string[] Links(IHtmlDocument d) => d.QuerySelectorAll("main a").Select(a => $"{Spec.Norm(a.TextContent)}>{a.GetAttribute("href")}").ToArray();
         Assert.Contains("Explore properties>/buy", Links(await factory.GetDocAsync("/")));
-        Assert.Contains("Explore short-term rentals →>/rentals", Links(await factory.GetDocAsync("/")));
+        Assert.Contains("Explore rentals →>/rentals", Links(await factory.GetDocAsync("/")));
         Assert.Contains("Let’s talk →>/contact", Links(await factory.GetDocAsync("/")));
         var buy = Links(await factory.GetDocAsync("/buy"));
         Assert.Contains("Request a Showing>/showing", buy);
@@ -308,8 +308,8 @@ public class ServicePageUnpublishTests(SiteFactory factory) : IClassFixture<Site
     public async Task Unpublishing_a_service_page_removes_it_from_nav_footer_and_home_and_returns_404()
     {
         var before = await factory.GetDocAsync("/");
-        Assert.Contains(before.QuerySelectorAll("main .rental-line a"), a => a.GetAttribute("href") == "/rentals");
-        Assert.Equal(3, before.QuerySelectorAll("main .tile").Length); // Rentals has no card on home (V-2)
+        Assert.Contains(before.QuerySelectorAll("main .tile a"), a => a.GetAttribute("href") == "/rentals");
+        Assert.Equal(4, before.QuerySelectorAll("main .tile").Length); // Rentals is the fourth service card (V3-R1)
         await factory.UpdatePageAsync("rentals", p => p.Published = false);
         try
         {

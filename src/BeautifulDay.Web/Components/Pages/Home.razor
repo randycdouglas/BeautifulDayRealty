@@ -27,16 +27,12 @@
         <section class="section">
             <div class="container">
                 <SectionIntro Eyebrow="@B("home.3.eyebrow")" Headline="@B("home.3.headline")" />
-                <TileGrid>
+                <TileGrid Class="tile-grid--services">
                     @foreach (var tile in tiles)
                     {
                         <ImageTile Title="@tile.Title" Text="@tile.Text" LinkLabel="@tile.Link" Href="@tile.Href" Media="tile.Image" Ratio="4/3" />
                     }
                 </TileGrid>
-                @if (rentalsLive && B("home.3.rentals.text") is { } rentalText && B("home.3.rentals.link") is { } rentalLink)
-                {
-                    <p class="rental-line">@rentalText <a href="/rentals">@rentalLink<span aria-hidden="true">&nbsp;→</span></a></p>
-                }
             </div>
         </section>
     }
@@ -111,15 +107,13 @@
     private readonly List<Tile> tiles = [];
     private MediaImage? brokerPortrait;
     private string? searchHome;
-    private bool rentalsLive;
 
-    /// <summary>Buy, Sell, Relocate in that order; a card shows only when its page is live and has a photograph (V-6).</summary>
+    /// <summary>Buy, Sell, Relocate, Rentals in that order; a card shows only when its page is live and has a photograph (V-6).</summary>
     protected override async Task OnLoadedAsync()
     {
         searchHome = SearchLinks.Home(Snap.Settings);
-        rentalsLive = await Routes.IsLiveAsync("rentals");
         brokerPortrait = Snap.Broker?.FeaturePortrait() is { } feature ? MediaImage.From(feature) : null;
-        foreach (var (key, href) in new[] { ("buy", "/buy"), ("sell", "/sell"), ("relocate", "/relocate") })
+        foreach (var (key, href) in new[] { ("buy", "/buy"), ("sell", "/sell"), ("relocate", "/relocate"), ("rentals", "/rentals") })
         {
             if (!await Routes.IsLiveAsync(key)) continue;
             var page = Snap.Page(key);

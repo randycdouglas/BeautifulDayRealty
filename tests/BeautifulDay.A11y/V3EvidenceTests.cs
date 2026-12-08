@@ -146,7 +146,7 @@ public class V3EvidenceTests(Site<SiteFactory> site) : IClassFixture<Site<SiteFa
     {
         var page = await OpenAsync(Base + "/", 390, 844);
         await page.Locator("summary").ClickAsync();
-        var small = await page.EvaluateAsync<string[]>(@"() => [...document.querySelectorAll('header a, header summary, .hero a, .tile a, .rental-line a, .closing-band a, footer a')]
+        var small = await page.EvaluateAsync<string[]>(@"() => [...document.querySelectorAll('header a, header summary, .hero a, .tile a, .closing-band a, footer a')]
             .filter(e => e.getClientRects().length > 0 && e.getBoundingClientRect().height < 43.5).map(e => e.textContent.trim() + ' ' + Math.round(e.getBoundingClientRect().height))");
         Assert.True(small.Length == 0, "targets under 44px: " + string.Join("; ", small));
         foreach (var selector in new[] { ".hero--home .button", ".tile__link", "footer a" })

@@ -143,7 +143,7 @@ Source: `docs/BDR-v3/` (reference, brief) and `docs/V3_IMPLEMENTATION_PLAN.md`. 
 | --- | --- | --- |
 | V3-C1 | Communities and guides sections | Styling and markup contract built; sections render only when S5 and S7 supply content. Interim home page: hero, trust strip, services, story, agents, closing |
 | V3-C2 | "Explore" in the header | Omitted until a community or guide is published (V-3 kept) |
-| V3-C3 | Relocate and Rentals | Removed from the header; kept in the footer; Relocate is a service tile, Rentals the line under the tiles |
+| V3-C3 | Relocate and Rentals | Removed from the header; kept in the footer; Relocate is a service tile, Rentals the line under the tiles (Rentals later became a tile: V3-R1) |
 | V3-C4 | Story and agent sections | Unchanged gates: broker public for the story, two or more agents for the grid |
 | V3-C5 | Text-only agent cards | Not built (S4 rule: no portrait, no approval) |
 | V3-C6 | Sarah's phone | Owner-verified; shown |
@@ -156,3 +156,4 @@ Source: `docs/BDR-v3/` (reference, brief) and `docs/V3_IMPLEMENTATION_PLAN.md`. 
 | V3-H1 | Hero photograph | PROVISIONAL stock photograph, pending owner approval (`PHOTO_CREDITS.md`); seeded by set `photos-2`, replacing the retired porch photograph only where it is still the hero |
 | V3-S1 | Mobile hero scrim (deviation from the reference) | Reference mobile scrim is 94% at the bottom to 33% at the top. Over the provisional photograph the eyebrow failed the measured 4.5:1 check at 33% | Mobile scrim runs 80% (bottom) to 68% (top) (`--scrim-m1`, `--scrim-m2`); the house stays visible in the lower right at 390 px. Desktop and tablet use the reference scrim unchanged. Tablet (900 px and below) anchors the photograph to its left edge and caps the lede at 420 px so text clears the house. Re-measure (`hero-contrast.txt`) whenever the hero photograph changes |
 | V3-F1 | Footer grid | Reference footer is a logo and an address | Brand column plus only the link columns that have content (Services, Company, optional Follow), so no empty column |
+| V3-R1 | Rentals card in the services grid | Owner asked for a fourth service card, Short-term rentals, replacing the rental line under the tiles. The services grid is 4-up from 64rem (2 columns on tablet), via 	ile-grid--services. Copy: home.3.rentals.title/text/link (set content-5); photograph S4 (set photos-3) |

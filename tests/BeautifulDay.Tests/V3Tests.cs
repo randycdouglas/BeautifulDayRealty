@@ -41,7 +41,7 @@ public class V1HomeTests(SiteFactory factory) : IClassFixture<SiteFactory>
     }
 
     [Fact]
-    public async Task Home_has_the_trust_line_and_exactly_three_image_tiles()
+    public async Task Home_has_the_trust_line_and_exactly_four_image_tiles()
     {
         var doc = await factory.GetDocAsync("/");
         var strip = doc.QuerySelector(".trust-strip")!;
@@ -50,14 +50,15 @@ public class V1HomeTests(SiteFactory factory) : IClassFixture<SiteFactory>
         Assert.True(strip.PreviousElementSibling!.ClassList.Contains("hero--photo"));
 
         var tiles = doc.QuerySelectorAll("main .tile");
-        Assert.Equal(3, tiles.Length);
+        Assert.Equal(4, tiles.Length);
         var expected = new[]
         {
             ("Buying a home", "Explore buying →", "/buy"),
             ("Selling your home", "Explore selling →", "/sell"),
             ("Relocating here", "Explore relocation →", "/relocate"),
+            ("Short-term rentals", "Explore rentals →", "/rentals"),
         };
-        for (var i = 0; i < 3; i++)
+        for (var i = 0; i < expected.Length; i++)
         {
             Assert.Equal(expected[i].Item1, tiles[i].QuerySelector("h3")!.TextContent.Trim());
             var link = Assert.Single(tiles[i].QuerySelectorAll("a"));
@@ -70,9 +71,7 @@ public class V1HomeTests(SiteFactory factory) : IClassFixture<SiteFactory>
         }
         Assert.Equal("A place to call your own.", Norm(doc.QuerySelector("main .section-intro h2")!.TextContent));
         Assert.Equal("Your next chapter", doc.QuerySelector("main .section-intro .eyebrow")!.TextContent.Trim());
-        var rental = doc.QuerySelector("main .rental-line")!;
-        Assert.Equal("Planning a shorter stay? Explore short-term rentals →", Norm(rental.TextContent));
-        Assert.Equal("/rentals", rental.QuerySelector("a")!.GetAttribute("href"));
+        Assert.Null(doc.QuerySelector("main .rental-line"));
     }
 
     [Fact]
@@ -169,13 +168,13 @@ public class V1MissingPhotoTests(SiteFactory factory) : IClassFixture<SiteFactor
     }
 
     [Fact]
-    public async Task With_a_card_image_and_hero_image_cleared_on_sell_two_tiles_render()
+    public async Task With_a_card_image_and_hero_image_cleared_on_sell_three_tiles_render()
     {
         var before = await SetAsync("sell", _ => (null, null));
         try
         {
             var doc = await factory.GetDocAsync("/");
-            Assert.Equal(new[] { "Buying a home", "Relocating here" }, doc.QuerySelectorAll("main .tile h3").Select(h => h.TextContent.Trim()).ToArray());
+            Assert.Equal(new[] { "Buying a home", "Relocating here", "Short-term rentals" }, doc.QuerySelectorAll("main .tile h3").Select(h => h.TextContent.Trim()).ToArray());
             Assert.False(await PhotographyReadyAsync());
         }
         finally
@@ -191,7 +190,7 @@ public class V1MissingPhotoTests(SiteFactory factory) : IClassFixture<SiteFactor
         var before = await SetAsync("buy", p => (media, null));
         try
         {
-            Assert.Equal(3, (await factory.GetDocAsync("/")).QuerySelectorAll("main .tile").Length);
+            Assert.Equal(4, (await factory.GetDocAsync("/")).QuerySelectorAll("main .tile").Length);
         }
         finally
         {
@@ -339,7 +338,7 @@ public class V1PhotoTests(SiteFactory factory) : IClassFixture<SiteFactory>
             Assert.Contains(file!, ledger);
             Assert.Contains(entry.SourceUrl, ledger);
         }
-        Assert.Equal(new[] { "H1", "H1", "S1", "S2", "S3" }, entries.Select(e => e.Slot).Order().ToArray()); // two H1 files: the retired porch photograph and its V3 replacement (photos-2)
+        Assert.Equal(new[] { "H1", "H1", "S1", "S2", "S3", "S4" }, entries.Select(e => e.Slot).Order().ToArray()); // two H1 files: the retired porch photograph and its V3 replacement (photos-2)
     }
 
     [Fact]

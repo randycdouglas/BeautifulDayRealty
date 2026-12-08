@@ -1,6 +1,13 @@
 {
   "sets": [
     {
+      "id": "content-5",
+      "changes": [
+        { "key": "home.3.rentals.text", "from": "Planning a shorter stay?", "to": "Settle in for a shorter stay." },
+        { "key": "home.3.rentals.link", "from": "Explore short-term rentals", "to": "Explore rentals" }
+      ]
+    },
+    {
       "id": "content-2",
       "changes": [
         { "key": "home.1.headline", "from": "Every beautiful day begins with home.", "to": "Every beautiful\nday begins\nwith home." },

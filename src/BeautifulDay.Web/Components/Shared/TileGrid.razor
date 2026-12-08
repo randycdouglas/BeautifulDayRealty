@@ -1,5 +1,7 @@
-<ul class="tile-grid">@ChildContent</ul>
+<ul class="@(string.IsNullOrEmpty(Class) ? "tile-grid" : "tile-grid " + Class)">@ChildContent</ul>
 
 @code {
     [Parameter] public RenderFragment? ChildContent { get; set; }
+    /// <summary>An extra class, such as tile-grid--services for the four service cards on home.</summary>
+    [Parameter] public string? Class { get; set; }
 }

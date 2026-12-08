@@ -1,6 +1,17 @@
 {
   "photos": [
     {
+      "slot": "S4",
+      "file": "S4-rentals-dining-room.jpg",
+      "set": "photos-3",
+      "alt": "Sunlit dining room with a wooden table, wood floors and tall windows",
+      "credit": "Ronnie George",
+      "sourceUrl": "https://unsplash.com/photos/4I5BrO15Eeg",
+      "license": "Unsplash License",
+      "acquiredOn": "2026-12-08",
+      "rightsNote": "Free stock under the Unsplash License; no model or property release. Interior of a private home, no people. Location not stated by the source. Not a listing, rental or client home."
+    },
+    {
       "slot": "H1",
       "file": "H1-home-hero-oaks.jpg",
       "set": "photos-2",

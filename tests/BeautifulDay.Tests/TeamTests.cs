@@ -136,7 +136,7 @@ public class TeamPublicTests(SiteFactory factory) : IClassFixture<SiteFactory>
         var home = await factory.GetDocAsync("/");
         Assert.NotNull(home.QuerySelector("main .split-feature img.split-feature__media"));
         Assert.Contains(home.QuerySelectorAll("main a"), a => a.TextContent.Trim().StartsWith("Get to know us") && a.GetAttribute("href") == "/our-team");
-        Assert.Equal(3, home.QuerySelectorAll("main .tile").Length); // the three service cards only; no agent cards with one agent
+        Assert.Equal(4, home.QuerySelectorAll("main .tile").Length); // the four service cards only; no agent cards with one agent
         Assert.Contains(home.QuerySelectorAll("header a"), a => a.GetAttribute("href") == "/our-team");
         Assert.Contains(home.QuerySelectorAll("footer a"), a => a.GetAttribute("href") == "/our-team");
 
@@ -184,7 +184,7 @@ public class TeamPublicTests(SiteFactory factory) : IClassFixture<SiteFactory>
         Assert.Equal("Meet Karly Rodrigue, Angela Fanguy and Sarah Smith at Beautiful Day Realty in Houma.", team.QuerySelector("meta[name=description]")!.GetAttribute("content"));
 
         var home = await factory.GetDocAsync("/");
-        Assert.Equal(6, home.QuerySelectorAll("main .tile").Length);
+        Assert.Equal(7, home.QuerySelectorAll("main .tile").Length);
         Assert.Equal("The people behind Beautiful Day", home.QuerySelectorAll("main .eyebrow").Last().TextContent.Trim());
     }
 
