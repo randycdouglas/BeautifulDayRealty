@@ -19,7 +19,9 @@ Ordered vertical slices for the implementer (Sonnet), built **one at a time**. R
 
 ## Order
 
-`S0` scaffold and handoff assets → `S1` design system, shell and settings → `S2` core public pages → **`D1` deploy readiness** → `S3` admin → **`V1` visual fidelity** → `S4` team → `S5` communities → `S6` lead capture → `S7` guides → `S8` search links → `S9` site notice → `S10` SEO, hardening and publish package. `S11` (newsletter) is optional and waits on the owner.
+`S0` scaffold and handoff assets → `S1` design system, shell and settings → `S2` core public pages → **`D1` deploy readiness** → `S3` admin → **`V1` visual fidelity** → `S4` team → **`V3` restyle** → `S6` lead capture → `S5` communities → `S7` guides → `S8` search links → `S9` site notice → `S10` SEO, hardening and publish package. **`S11` (newsletter) is deferred by the owner (2026-12-08) and is not scheduled.**
+
+**Remaining slices (2026-12-08):** S6, S5, S7, S8, S9, S10 are built in that order, each from its own design document (`S6_LEAD_CAPTURE_DESIGN.md`, `S5_COMMUNITIES_DESIGN.md`, `S7_GUIDES_DESIGN.md`, `S8_SEARCH_LINKS_DESIGN.md`, `S9_SITE_NOTICE_DESIGN.md`, `S10_SEO_HARDENING_DESIGN.md`). Where a design document and the entry below disagree, the design document wins. `REMAINING_SLICES_RELEASE_PLAN.md` covers the schema import (one migration in total, `AddLeads`, which does not stop the site from starting) and the single release at the end. New UI text, comments and identifiers use American English.
 
 Deployment is not a slice. The owner decided (2026-12-08) to put the site on the production host early, **unlaunched**: reachable, but closed to search engines until `Site:LaunchApproved` is set (D1). D1 makes the application safe to deploy at any point from then on; it does not deploy. Each deploy is a runbook operation (`DEPLOYMENT_RUNBOOK.md`) done on the owner's instruction. Going live (launch gates, BD section 10) is a separate, later decision.
 
@@ -457,6 +459,8 @@ Acceptance:
 
 ## S5. Communities
 
+**Detailed design: `S5_COMMUNITIES_DESIGN.md` (2026-12-08). Build from it; where it and the text below disagree, it wins.** What it changes here: **no migration and no `Area` table** (a community is a `SitePage` row `community-{slug}` plus content blocks); **text-first**: no photograph is required to publish, text tiles replace photo tiles until verified local photographs exist, and nothing is downloaded (the `photos-2` / C1–C4 stock step is withdrawn); Houma, Bayou Cane and Thibodaux are seeded **published**, West End unpublished; the home band is photo tiles only when Houma, Thibodaux and the region photograph all exist, otherwise text entries; built after S6.
+
 Scope: `Area` (+ migration); seed the four communities **unpublished** with the spec's copy (West End hero line per `DESIGN_DECISIONS.md`); `/communities`, `/communities/{slug}`; home section 6; shared blocks `community.2.*` and `community.3.*`; admin editor with the fair-housing reminder and image; `CommunityCard`.
 
 Acceptance:
@@ -469,6 +473,8 @@ Acceptance:
 **Amended by V1:** community cards use `ImageTile` at `4/3` in `.tile-grid--four` (V1.6). A community cannot be published without an image (slots C1–C4 in `PHOTO_CREDITS.md`; stock allowed under its rules, downloaded in this slice through a `photos-2` seed set). The header item is labelled "Explore" (V1.2). Screenshot comparison of the home community section against the reference at 1920, 1440, 768 and 390.
 
 ## S6. Lead capture
+
+**Detailed design: `S6_LEAD_CAPTURE_DESIGN.md` (2026-12-08). Build from it; where it and the text below disagree, it wins.** What it changes here: built **first** of the remaining slices; the only migration that remains (`AddLeads`: `Leads`, `OutboxEmails`), **optional at startup** so the release starts before the import (forms stay off until then); **four forms** (no separate agent-profile form: "Connect" links to `/contact?agent={slug}`); no IP hash is stored; outbox rows hold no message text; no outbox row is created while mail is not configured; suspected spam is stored, never discarded; rate limit 10 posts per address per 10 minutes; one shared acknowledgement text, off by default; the privacy draft is replaced by update set `content-7`.
 
 Scope: `LeadGuard`, email senders and outbox in `Common/`; the rate limiter partitions by `ClientAddress` (D1) and `/internal/run/outbox` uses D1's `X-Internal-Token` check; `Lead`, `OutboxEmail` (+ migration); outbox background service and `/internal/run/outbox`; shared `LeadForm` parts and `ErrorSummary`; the five forms in BD section 5 (not newsletter) on `/contact`, `/home-valuation`, `/showing`, `/relocation-guide` and agent profiles; `?interest=` and `?agent=` preselection; `/thanks/{kind}` with the spec's success copy; acknowledgement emails (off by default); rate limiter; admin leads inbox, CSV export and dashboard counts.
 
@@ -485,6 +491,8 @@ Acceptance:
 
 ## S7. Guides
 
+**Detailed design: `S7_GUIDES_DESIGN.md` (2026-12-08). Build from it; where it and the text below disagree, it wins.** What it changes here: **no migration and no `Guide` / `GuideSource` tables** (a guide is a `SitePage` row `guide-{slug}` plus content blocks); the six article drafts, with candidate official source addresses, are in the design document and are seeded **unpublished**; a guide is public only when published, reviewed (date) and every source has an https address; every guide page carries a "general information, not advice" notice; no photographs (text entries on the index and on home); an admin preview page; author seeded as the firm.
+
 Scope: `Guide`, `GuideSource` (+ migration); seed the six guides unpublished (spec sections 6 and 9); `/guides`, `/guides/{slug}` (70ch article column, author and reviewed date, sources panel, related guides, CTA); home section 7 and the "Read Our Guides" CTAs; admin editor; `GuideCard`; print stylesheet for guide pages.
 
 Acceptance:
@@ -497,6 +505,8 @@ Acceptance:
 **Amended by V1:** `Guide.CardMediaId`; guide cards use `ImageTile` at `4/3`, three columns (V1.6). A guide cannot be published without a card image (slots G1–G6; stock allowed, `photos-3` seed set). "Guides" is linked from the footer Company column and from "Explore" when no community is live, not from the header. Screenshot comparison of the home guides section at the four widths.
 
 ## S8. Search links
+
+**Detailed design: `S8_SEARCH_LINKS_DESIGN.md` (2026-12-08). Build from it; where it and the text below disagree, it wins.** What it changes here: no migration; `docs/contracts/SEARCH_URL_CONTRACT.md` is now the frozen version 1; `Search:DefaultBaseUrl` for Production becomes **blank** (the search service is not live), so a fresh production database has no search link; a community's query lives in block `community-{slug}.search` and is re-validated on every read; `returnUrl` carries the page path only; `Common/SearchLinks.cs` is replaced by `SearchContract/`; the end-to-end check is deferred to gate G8.
 
 Scope: `SearchContract/SearchLinkBuilder` and `SearchQueryWriter` written from the contract (version 1); **Search Homes** in the header, home hero, `/buy` hero and 404 page; **Search {Community} Homes** on community pages; admin: `SearchBaseUrl`, `SearchAccountKey`, `SearchSendReturnUrl` with a "Test link" anchor, and `Area.SearchQuery` (paste a query or URL, stored canonical). No search form, no redirect endpoint, no chips.
 
@@ -514,6 +524,8 @@ Acceptance:
 
 ## S9. Site notice (small)
 
+**Detailed design: `S9_SITE_NOTICE_DESIGN.md` (2026-12-08). Build from it; where it and the text below disagree, it wins.** What it changes here: **no migration and no `SiteNotice` table** (five content blocks); an expiry is required (at most 60 days ahead, entered in Central time); the storm pointer to the hurricane guide sits under the home hero, not above it.
+
 Scope: `SiteNotice` (+ migration), admin screen usable at phone width, `NoticeBar` above the header (plain text, optional link, tokens only); `Storm` tone adds a hurricane-guide callout at the top of home when that guide is published.
 
 Acceptance:
@@ -523,6 +535,8 @@ Acceptance:
 - Axe and contrast checks pass with the bar present.
 
 ## S10. SEO, hardening, performance, publish package
+
+**Detailed design: `S10_SEO_HARDENING_DESIGN.md` (2026-12-08). Build from it; where it and the text below disagree, it wins.** What it changes here: no migration; **no custom `web.config`**; Lighthouse is an owner step on the live address, and the measurable budgets are tests; `scripts/release-check.ps1` (never uploads) joins the existing `scripts/publish-prod.ps1`; breadcrumb structured data comes from the `Breadcrumbs` component; HTML responses carry `no-transform`; `Security:HstsDays` setting; **`Site:LaunchApproved` stays false**, pinned by a guard test that only the launch commit may change.
 
 Already delivered by D1 and only extended here: apex-to-`www` redirect, forwarded headers, HTTPS/HSTS, `robots.txt` and the indexing policy (`Site:LaunchApproved`).
 
@@ -537,7 +551,9 @@ Acceptance:
 - Lighthouse mobile on home, a community, a guide and `/home-valuation`: Performance at least 95, Accessibility 100, LCP at most 2.0 s, CLS at most 0.05; budgets in `ARCHITECTURE.md` section 7 met (figures in the report).
 - The publish script produces a folder that runs under IIS in-process hosting on the development machine. Nothing is uploaded anywhere.
 
-## S11. Newsletter (optional; only when Karly commits to a cadence)
+## S11. Newsletter (DEFERRED by the owner, 2026-12-08)
+
+**Deferred. Not scheduled, not designed, not part of the remaining-slices release.** No newsletter form, table or setting is built by S5 to S10; `SiteSettings.NewsletterEnabled` stays false and unused, and the newsletter section of `/guides` is not rendered. The outline below is kept only as a record for when the owner asks for it.
 
 Scope: subscriber table, the `/guides` form, double opt-in confirmation email with a signed link, signed unsubscribe link, export of confirmed addresses, privacy-page wording; `NewsletterEnabled` switch.
 
