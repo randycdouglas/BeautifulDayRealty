@@ -24,7 +24,7 @@ Sizes are the smallest acceptable upload in pixels; larger is better up to about
 | S1 | Home card "Buying a Home" | 4:5 upright; 4:3 on phones | 1200 × 1500, upright | Southern home entrance: front door, porch steps, lantern or planters. Subject centred vertically | Stock allowed | V1 (required, G9) |
 | S2 | Home card "Selling Your Home" | 4:5; 4:3 on phones | 1200 × 1500 | Warm, neutral, lived-in living room or kitchen in natural light; no people, no visible brand names | Stock allowed | V1 (required, G9) |
 | S3 | Home card "Relocating Here" | 4:5; 4:3 on phones | 1200 × 1500 | Bayou or waterfront: cypress, still water, dock or shrimp boat at rest | Stock allowed (prefer one located in Terrebonne or Lafourche by its source) | V1 (required, G9) |
-| S4 | Home card "Short-term rentals" | 4:3 (four-up grid) | 1200 × 800 | Calm, lived-in home interior, no people, no brand names | Stock allowed | V3-R1 (owner request) |
+| S4 | Home card "Rentals" | 4:3 (four-up grid) | 1200 × 800 | Calm, lived-in home interior, no people, no brand names | Stock allowed | V3-R1 (owner request) |
 | K1 | Home "Meet Karly Rodrigue" feature | 4:5 upright | 1600 × 2000 | Karly, waist-up, natural light, room above the head for cropping | **Karly must supply.** May be the same photograph as P1 if it crops well | S4 (required for her approval) |
 | P1 | Team card and profile: Karly Rodrigue | 3:4 upright | 1200 × 1600 | Individual portrait; the three portraits share light, distance and background | **Owner supplies** | S4 |
 | P2 | Team card and profile: Angela Fanguy | 3:4 | 1200 × 1600 | As P1 | **Owner supplies** | S4 |

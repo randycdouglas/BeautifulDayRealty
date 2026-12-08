@@ -1,6 +1,13 @@
 {
   "sets": [
     {
+      "id": "content-6",
+      "changes": [
+        { "key": "home.3.rentals.title", "from": "Short-term rentals", "to": "Rentals" },
+        { "key": "home.3.rentals.text", "from": "Settle in for a shorter stay.", "to": "Find the right place to rent." }
+      ]
+    },
+    {
       "id": "content-5",
       "changes": [
         { "key": "home.3.rentals.text", "from": "Planning a shorter stay?", "to": "Settle in for a shorter stay." },

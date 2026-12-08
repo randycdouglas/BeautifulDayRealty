@@ -56,7 +56,7 @@ public class V1HomeTests(SiteFactory factory) : IClassFixture<SiteFactory>
             ("Buying a home", "Explore buying →", "/buy"),
             ("Selling your home", "Explore selling →", "/sell"),
             ("Relocating here", "Explore relocation →", "/relocate"),
-            ("Short-term rentals", "Explore rentals →", "/rentals"),
+            ("Rentals", "Explore rentals →", "/rentals"),
         };
         for (var i = 0; i < expected.Length; i++)
         {
@@ -174,7 +174,7 @@ public class V1MissingPhotoTests(SiteFactory factory) : IClassFixture<SiteFactor
         try
         {
             var doc = await factory.GetDocAsync("/");
-            Assert.Equal(new[] { "Buying a home", "Relocating here", "Short-term rentals" }, doc.QuerySelectorAll("main .tile h3").Select(h => h.TextContent.Trim()).ToArray());
+            Assert.Equal(new[] { "Buying a home", "Relocating here", "Rentals" }, doc.QuerySelectorAll("main .tile h3").Select(h => h.TextContent.Trim()).ToArray());
             Assert.False(await PhotographyReadyAsync());
         }
         finally
