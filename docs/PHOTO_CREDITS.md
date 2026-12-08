@@ -58,6 +58,6 @@ These are not in the repository; they are uploaded in admin. This table tracks w
 
 | Slot | Asked | Received | Photographer and permission note | Uploaded |
 | --- | --- | --- | --- | --- |
-| P1 / K1 Karly Rodrigue | 2026-12-08 | | | |
-| P2 Angela Fanguy | 2026-12-08 | | | |
-| P3 Sarah Smith | 2026-12-08 | | | |
+| P1 / K1 Karly Rodrigue | 2026-12-08 | 2026-12-08 (`karly-rodrigue-headshot.jpg`, 960 x 960, below the slot minimum; two candid fishing photographs also received, not used unless the owner asks) | Photographer not recorded. Supplied by the owner; digitally retouched image, used on the owner's decision (`S4_TEAM_DESIGN.md` T-11) | |
+| P2 Angela Fanguy | 2026-12-08 | 2026-12-08 (`angela-fanguy-headshot.jpg`, 2273 x 2576) | Photographer not recorded; permission to confirm (`S4_TEAM_DESIGN.md` section 10) | |
+| P3 Sarah Smith | 2026-12-08 | 2026-12-08 (`sarah-smith-1.jpg` card, `sarah-smith-2.jpg` profile; 1717 x 2576 each) | Photographer not recorded; permission to confirm | |

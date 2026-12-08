@@ -441,6 +441,8 @@ Out of scope: `/our-team`, communities and guides pages (S4, S5, S7 build them t
 
 ## S4. Team
 
+**Detailed design: `S4_TEAM_DESIGN.md` (2026-12-08). Build from it; where it and the text below disagree, it wins.** What it changes here: `Agent.Bio` is seeded blank (the `bio` text in `agents.json` is not imported; a blank bio renders nothing); `Agent` gains `ProfilePhotoMedia` (optional larger portrait) and `Media` gains a focal point (`FocusX`, `FocusY`); portraits are uploaded in admin and are never committed or seeded; the profile carries `Person` and `BreadcrumbList` JSON-LD from this slice (S10 extends the same builder); the `/our-team` meta description never names an agent who is not public; the draft preview keeps the text-only home drafts and does not render unapproved agents.
+
 Scope: `Agent` (+ migration); seeder reads the embedded `agents.json` per BD section 4; `/our-team` and `/our-team/{slug}` per the spec (the inquiry form section arrives in S6; until then the profile shows sections 1 and 2 and "Connect With {name}" links to `/contact?agent={slug}`); home sections 4 and 5; admin editor with photo, order, **approve** (with the confirmation screen) and **verify phone**; `AgentCard`; `LiveRoutes` and nav updated.
 
 Acceptance:
