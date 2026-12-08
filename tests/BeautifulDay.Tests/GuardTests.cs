@@ -61,11 +61,14 @@ public partial class GuardTests
         var source = File.ReadAllText(R($"{Handoff}/beautiful-day.css")).ReplaceLineEndings().TrimEnd();
         var copy = File.ReadAllText(R($"{Web}/wwwroot/css/site.css")).ReplaceLineEndings();
         var normalized = copy
-            .Replace(Environment.NewLine + "html { font-synthesis-weight: none; }", "")
+            .Replace(Environment.NewLine + "html { font-synthesis: none; }", "")
+            .Replace(" font-style: normal;", "")
+            .Replace("@font-face { font-family: 'Cormorant Garamond'; font-style: italic; src: url('/fonts/cormorant-garamond-italic.woff2') format('woff2'); font-weight: 300 700; font-display: swap; }" + Environment.NewLine, "")
             .Replace("font-weight: 300 700;", "font-weight: 400 700;")
             .Replace("font-weight: 100 1000;", "font-weight: 400 700;");
         Assert.StartsWith(source, normalized);
-        Assert.Contains("html { font-synthesis-weight: none; }", copy);
+        Assert.Contains("html { font-synthesis: none; }", copy);
+        Assert.DoesNotContain("font-synthesis-weight", copy);
     }
 
     private static readonly string[] NamedColours = ["white", "black", "red", "blue", "green", "gray", "grey", "silver", "gold", "transparent"];
@@ -94,7 +97,7 @@ public partial class GuardTests
     {
         var css = File.ReadAllText(R($"{Web}/wwwroot/css/site.css"));
         var handoff = File.ReadAllText(R($"{Handoff}/beautiful-day.css"));
-        Assert.Equal(Regex.Matches(handoff, @"font-family\s*:").Count, Regex.Matches(css, @"font-family\s*:").Count);
+        Assert.Equal(Regex.Matches(handoff, @"font-family\s*:").Count + 1 /* the V1 italic face */, Regex.Matches(css, @"font-family\s*:").Count);
     }
 
     private static IEnumerable<string> RazorFiles() =>
@@ -147,7 +150,7 @@ public partial class GuardTests
     {
         var dir = R($"{Web}/wwwroot/fonts");
         long total = 0;
-        foreach (var name in new[] { "cormorant-garamond.woff2", "dm-sans.woff2" })
+        foreach (var name in new[] { "cormorant-garamond.woff2", "cormorant-garamond-italic.woff2", "dm-sans.woff2" })
         {
             var path = Path.Combine(dir, name);
             Assert.True(File.Exists(path), name);

@@ -20,6 +20,7 @@ public class SiteDbContext(DbContextOptions<SiteDbContext> options) : IdentityDb
         b.Entity<Media>().HasIndex(m => m.FileName).IsUnique();
         b.Entity<SitePage>().HasIndex(p => p.Key).IsUnique();
         b.Entity<SitePage>().HasOne(p => p.HeroMedia).WithMany().HasForeignKey(p => p.HeroMediaId).OnDelete(DeleteBehavior.SetNull);
+        b.Entity<SitePage>().HasOne(p => p.CardMedia).WithMany().HasForeignKey(p => p.CardMediaId).OnDelete(DeleteBehavior.NoAction);
         b.Entity<ContentBlock>().HasIndex(c => c.Key).IsUnique();
         b.Entity<SeedSet>().HasIndex(s => s.Name).IsUnique();
         b.Entity<Faq>().HasIndex(f => new { f.PageKey, f.SortOrder });

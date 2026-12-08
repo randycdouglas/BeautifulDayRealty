@@ -59,7 +59,7 @@ C:\Users\rdouglas\source\repos\
         Seo\                       JsonLdBuilder, PageMeta
         wwwroot\
           css\site.css             starts as a copy of the handoff CSS
-          fonts\                   two WOFF2 files + their OFL licence texts
+          fonts\                   three WOFF2 files + their OFL licence texts
           images\BeautifulDayRealty_logo.webp   byte-identical copy of the handoff logo
     tests\
       BeautifulDay.Tests\          unit + integration (Fixtures\brokerage.schema.template.json)
@@ -92,7 +92,7 @@ The handoff names the faces and ships no files. Both are free under the SIL Open
 - Source (one-time download during S0, by the implementer, with the owner's OK): the Latin-subset variable WOFF2 that Google Fonts serves for each family, or the variable TTFs in the `google/fonts` GitHub repository (`ofl/cormorantgaramond`, `ofl/dmsans`) subset and converted with a throwaway tool that is not part of the solution. Each family's `OFL.txt` is saved beside the files as `OFL-CormorantGaramond.txt` and `OFL-DMSans.txt`.
 - The `@font-face` `font-weight` ranges in `site.css` are set to what the files actually contain. `font-synthesis-weight: none` is set on `html` so a missing weight shows up as visibly wrong instead of as faux bold.
 - **Fallback if a variable file cannot be obtained:** static WOFF2 files, Cormorant Garamond 500 and 600, DM Sans 400, 500, 600 and 700, with one `@font-face` rule per file. Record which path was taken in the S0 report.
-- Budget: fonts total at most 160 KB; only `dm-sans.woff2` is preloaded. **Amended by slice V1:** a third file, `cormorant-garamond-italic.woff2` (variable italic, 300–700, Latin), is added for italic heading lines; the 160 KB budget now covers three files, the italic is preloaded on the home page only, and `font-synthesis: none` replaces `font-synthesis-weight: none`.
+- Budget: fonts total at most 160 KB; only `dm-sans.woff2` is preloaded. **Amended by slice V1:** a third file, `cormorant-garamond-italic.woff2` (variable italic, 300–700, Latin), is added for italic heading lines; the 160 KB budget now covers three files, the italic is preloaded on the home page only, and `font-synthesis: none` replaces `font-synthesis-weight: none`. The italic file is the Latin block Google Fonts serves for Cormorant Garamond italic (`ital,wght@1,300..700`, file `co3ZmX5slCNuHLi8bLeY9MK7whWMhyjYrEtImSo.woff2`, 39,260 bytes, variable `wght` 300 to 700), downloaded 2026-12-08; the existing OFL text covers it.
 - `font-display: swap`; fallbacks are the handoff's (`Georgia, serif` and `Arial, sans-serif`).
 
 ### 1.3 Small helpers: owned code, no shared package

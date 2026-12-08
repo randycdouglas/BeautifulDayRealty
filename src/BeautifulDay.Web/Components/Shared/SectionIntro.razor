@@ -1,0 +1,25 @@
+@* Centred intro of a section: optional eyebrow, heading, optional paragraph (V1.5). Also used by the team, communities and guides sections. *@
+@if (!string.IsNullOrWhiteSpace(Headline) || !string.IsNullOrWhiteSpace(Body))
+{
+    <div class="section-intro">
+        @if (!string.IsNullOrWhiteSpace(Eyebrow))
+        {
+            <p class="eyebrow">@Eyebrow</p>
+        }
+        @if (!string.IsNullOrWhiteSpace(Headline))
+        {
+            <h2><HeadlineText Text="@Headline" EmphasiseLastLine="EmphasiseLastLine" /></h2>
+        }
+        @if (!string.IsNullOrWhiteSpace(Body))
+        {
+            <RichText Text="@Body" />
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public string? Eyebrow { get; set; }
+    [Parameter] public string? Headline { get; set; }
+    [Parameter] public string? Body { get; set; }
+    [Parameter] public bool EmphasiseLastLine { get; set; }
+}

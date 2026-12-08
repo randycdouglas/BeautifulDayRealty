@@ -10,6 +10,11 @@
         <meta name="robots" content="noindex" />
     }
     <link rel="preload" href="@Assets["fonts/dm-sans.woff2"]" as="font" type="font/woff2" crossorigin />
+    @if (HttpContext?.Request.Path == "/")
+    {
+        @* The home page headline ends in the italic face; preload it there only. *@
+        <link rel="preload" href="@Assets["fonts/cormorant-garamond-italic.woff2"]" as="font" type="font/woff2" crossorigin />
+    }
     <link rel="stylesheet" href="@Assets["css/site.css"]" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />

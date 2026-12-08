@@ -45,10 +45,10 @@ One row per photograph in the repository or uploaded to the site from a stock li
 
 | Slot | File (`Data/Seed/photos/`) | Description (also the basis of the alt text) | Photographer | Source page URL | Licence | Downloaded (date, by) | Edits | People or private property visible? | Retired |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| H1 | _to be added in V1_ | | | | | | | | |
-| S1 | _to be added in V1_ | | | | | | | | |
-| S2 | _to be added in V1_ | | | | | | | | |
-| S3 | _to be added in V1_ | | | | | | | | |
+| H1 | `H1-home-hero-porch.jpg` | White porch-front home with vine-covered columns, two porch swings, a carved wooden door and a green lawn with a stone path (location not stated by the photographer) | Courtney Sargent | https://www.pexels.com/photo/white-house-with-wooden-door-and-plants-on-frontage-8109514/ | Pexels License | 2026-12-08, V1 hero replacement | Original 5857 x 3905 px; fetched from the Pexels image CDN at 2700 x 1800 px (3:2), JPEG; no crop beyond the 3:2 resize. The hero crops it with `object-fit: cover` | Private home exterior; no people, house number or sign visible. Replaces the earlier Unsplash hero (Ronnie George, UmqzalI5oIE), which was removed | |
+| S1 | `S1-buying-porch-steps.jpg` | Painted front steps and white railings leading up to the porch of a yellow cottage (New Orleans, LA per the source page) | Gower Brown (@gbnl) | https://unsplash.com/photos/icewU3_OkhE | Unsplash License | 2026-12-08, V1 implementation | Resized to 1602 x 2400 px, JPEG q85, metadata stripped; no crop | Private home porch; no people, house number or sign visible | |
+| S2 | `S2-selling-kitchen.jpg` | Warm, bright kitchen with white cabinets opening to a living room with a brick fireplace (Baton Rouge, LA per the source page) | Ronnie George (@realestateron) | https://unsplash.com/photos/IF3KIQ5PZh8 | Unsplash License | 2026-12-08, V1 implementation | Resized to 2400 x 1600 px, JPEG q85, metadata stripped; no crop (the 4:5 card crops the centre) | Private home interior; no people or brand names visible | |
+| S3 | `S3-relocating-cypress.jpg` | Bald cypress trunks rising from still water in a bayou (Lafayette, LA per the source page) | Kyle Glenn | https://unsplash.com/photos/DjNM2Bvg9Jg | Unsplash License | 2026-12-08, V1 implementation | Resized to 1600 x 2400 px, JPEG q85, metadata stripped; no crop | None; landscape only | |
 
 Licence texts, for reference: Unsplash License, `https://unsplash.com/license`; Pexels License, `https://www.pexels.com/license/`. Read the licence shown on the photograph's own page at download time; if it says anything else, do not use the photograph.
 

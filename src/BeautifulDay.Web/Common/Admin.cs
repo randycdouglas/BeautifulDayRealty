@@ -174,7 +174,15 @@ public sealed record Recommendation(string Title, bool Done, string Href);
 /// </summary>
 public static class LaunchChecklist
 {
-    public static IReadOnlyList<LaunchGate> Gates(SiteSettings s, IConfiguration config, bool agentApproved = false)
+    /// <summary>Gate G9 (V-5, V-6): the home hero and the three home cards each have a photograph whose <see cref="Media.Source"/> is recorded.</summary>
+    public static bool PhotographyReady(IReadOnlyDictionary<string, SitePage> pages)
+    {
+        bool Known(Media? m) => m is not null && m.Source != MediaSource.Unknown;
+        if (!pages.TryGetValue("home", out var home) || !Known(home.HeroMedia)) return false;
+        return LiveRoutes.CardPages.All(key => pages.TryGetValue(key, out var page) && Known(page.CardMedia ?? page.HeroMedia));
+    }
+
+    public static IReadOnlyList<LaunchGate> Gates(SiteSettings s, IConfiguration config, bool agentApproved = false, bool photographyReady = false)
     {
         var canonical = (config["Site:CanonicalOrigin"] ?? "").Trim();
         var canonicalOk = SettingsValidator.IsHttpsOrigin(canonical.TrimEnd('/')) && !canonical.Contains("localhost", StringComparison.OrdinalIgnoreCase);
@@ -202,6 +210,8 @@ public static class LaunchChecklist
                 "Set by the launch commit (Site:LaunchApproved), never in admin. Do this last.", "/admin"),
             new("G8", "Search address answers, or is cleared", searchOk,
                 s.SearchBaseUrl.Length == 0 ? "No search address is set, so no search link shows." : "Open the address and confirm it shows the firm's search before launch.", "/admin/settings#SearchBaseUrl"),
+            new("G9", "Home photographs in place, with their origin recorded", photographyReady,
+                "The home hero and the Buy, Sell and Relocate cards each need a photograph whose source is recorded (not Unknown). Choose them under Pages; record the source under Photos.", "/admin/pages/home"),
         ];
     }
 

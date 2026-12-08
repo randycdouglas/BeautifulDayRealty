@@ -5,13 +5,14 @@
         <a class="brand" href="/" aria-label="Beautiful Day Realty, home">
             <img class="brand-logo" src="/images/BeautifulDayRealty_logo.webp" width="2000" height="990" alt="Beautiful Day Realty, LLC" />
         </a>
-        <SiteNav />
-        @if (contactLive)
-        {
-            <div class="site-header__actions">
-                <a class="button" href="/contact">Contact</a>
-            </div>
-        }
+        <div class="site-header__right">
+            @if (contactLive)
+            {
+                @* Below 64rem the button sits beside the Menu control; from 64rem the same link is the last item of the list (the other is display:none). *@
+                <a class="button site-header__contact" href="/contact">Contact</a>
+            }
+            <SiteNav ShowContact="contactLive" />
+        </div>
     </div>
 </header>
 

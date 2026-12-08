@@ -21,7 +21,7 @@
                     <th scope="row"><a href="/admin/pages/@entry.Key">@entry.Key</a></th>
                     <td>@entry.Title</td>
                     <td>@Status(entry)</td>
-                    <td>@(entry.HeroMediaId is null ? "None" : "Set")</td>
+                    <td>@(entry.HeroMediaId is null ? "None" : "Set")@(entry.CardMediaId is null ? "" : ", card set")</td>
                 </tr>
             }
         </tbody>

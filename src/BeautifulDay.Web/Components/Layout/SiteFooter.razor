@@ -7,12 +7,24 @@
             <img class="brand-logo" src="/images/BeautifulDayRealty_logo.webp" width="2000" height="990" alt="" />
             <NapBlock Settings="settings" />
         </div>
-        @if (links.Count > 0)
+        @if (services.Count > 0)
         {
-            <nav aria-label="Footer">
-                <p class="footer-title">Explore</p>
+            <nav aria-label="Services">
+                <p class="footer-title">Services</p>
                 <ul class="footer-list">
-                    @foreach (var item in links)
+                    @foreach (var item in services)
+                    {
+                        <li><a href="@item.Href">@item.Label</a></li>
+                    }
+                </ul>
+            </nav>
+        }
+        @if (company.Count > 0)
+        {
+            <nav aria-label="Company">
+                <p class="footer-title">Company</p>
+                <ul class="footer-list">
+                    @foreach (var item in company)
                     {
                         <li><a href="@item.Href">@item.Label</a></li>
                     }
@@ -32,16 +44,29 @@
             </div>
         }
     </div>
-    @if (!string.IsNullOrWhiteSpace(settings.EqualHousingText) || !string.IsNullOrWhiteSpace(settings.LicenseText))
+    @if (!string.IsNullOrWhiteSpace(settings.EqualHousingText) || !string.IsNullOrWhiteSpace(settings.LicenseText) || legal.Count > 0)
     {
         <div class="container site-footer__legal">
-            @if (!string.IsNullOrWhiteSpace(settings.EqualHousingText))
+            <div class="site-footer__legal-text">
+                @if (!string.IsNullOrWhiteSpace(settings.EqualHousingText))
+                {
+                    <p>@settings.EqualHousingText</p>
+                }
+                @if (!string.IsNullOrWhiteSpace(settings.LicenseText))
+                {
+                    <p>@settings.LicenseText</p>
+                }
+            </div>
+            @if (legal.Count > 0)
             {
-                <p>@settings.EqualHousingText</p>
-            }
-            @if (!string.IsNullOrWhiteSpace(settings.LicenseText))
-            {
-                <p>@settings.LicenseText</p>
+                <nav aria-label="Legal">
+                    <ul class="footer-list footer-list--inline">
+                        @foreach (var item in legal)
+                        {
+                            <li><a href="@item.Href">@item.Label</a></li>
+                        }
+                    </ul>
+                </nav>
             }
         </div>
     }
@@ -49,16 +74,15 @@
 
 @code {
     private SiteSettings settings = new();
-    private readonly List<NavItem> links = [];
+    private List<NavItem> services = [], company = [], legal = [];
     private readonly List<(string Label, string Url)> social = [];
 
     protected override async Task OnInitializedAsync()
     {
         settings = (await Content.GetAsync()).Settings;
-        foreach (var item in SiteNavItems.Primary.Concat(SiteNavItems.Legal))
-        {
-            if (await Routes.IsLiveAsync(item.Key)) links.Add(item);
-        }
+        services = await SiteNavItems.LiveAsync(SiteNavItems.Services, Routes);
+        company = await SiteNavItems.LiveAsync(SiteNavItems.Company, Routes);
+        legal = await SiteNavItems.LiveAsync(SiteNavItems.Legal, Routes);
         if (!string.IsNullOrWhiteSpace(settings.FacebookUrl)) social.Add(("Facebook", settings.FacebookUrl));
         if (!string.IsNullOrWhiteSpace(settings.InstagramUrl)) social.Add(("Instagram", settings.InstagramUrl));
         if (!string.IsNullOrWhiteSpace(settings.GoogleBusinessProfileUrl)) social.Add(("Google Business Profile", settings.GoogleBusinessProfileUrl));

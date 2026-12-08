@@ -140,7 +140,7 @@ public class NavigationMenuTests(Site<AllLiveSiteFactory> site) : IClassFixture<
     {
         var page = await site.OpenAsync("/", 1280);
         Assert.False(await page.Locator("header summary").IsVisibleAsync());
-        Assert.True(await page.Locator("header .site-nav__link", new() { HasText = "Guides" }).IsVisibleAsync());
+        Assert.True(await page.Locator("header .site-nav__link", new() { HasText = "Explore" }).IsVisibleAsync());
         await page.Locator("header").ScreenshotAsync(new() { Path = DefaultSiteTests.Shot("nav-1280.png") });
     }
 
@@ -151,6 +151,7 @@ public class NavigationMenuTests(Site<AllLiveSiteFactory> site) : IClassFixture<
         Assert.False(await page.Locator("header .site-nav__link").First.IsVisibleAsync());
         await page.Keyboard.PressAsync("Tab"); // skip link
         await page.Keyboard.PressAsync("Tab"); // home link
+        await page.Keyboard.PressAsync("Tab"); // Contact button (V1.2: beside the menu control)
         await page.Keyboard.PressAsync("Tab"); // menu summary
         Assert.True(await page.Locator("summary").EvaluateAsync<bool>("e => e === document.activeElement"));
         await page.Keyboard.PressAsync("Enter");

@@ -39,6 +39,19 @@ public static class Seeder
 
     public const string FaqSetName = "faq-1";
 
+    public sealed record ContentChange(string Key, string From, string? To = null, bool Delete = false);
+    public sealed record ContentUpdateSet(string Id, List<ContentChange> Changes);
+    public sealed record ContentUpdates(List<ContentUpdateSet> Sets);
+
+    /// <summary>The ordered content update sets (<c>Data/Seed/content-updates.json</c>, V1.9).</summary>
+    public static ContentUpdates LoadUpdates()
+    {
+        using var stream = typeof(Seeder).Assembly.GetManifestResourceStream("BeautifulDay.Web.Data.Seed.content-updates.json")
+            ?? throw new InvalidOperationException("content-updates.json is not embedded.");
+        return System.Text.Json.JsonSerializer.Deserialize<ContentUpdates>(stream, new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true })
+            ?? throw new InvalidOperationException("content-updates.json is empty.");
+    }
+
     /// <summary>Development only: applies migrations, then seeds. Any other environment gets its schema from the imported script (D1.1).</summary>
     public static async Task MigrateAndSeedAsync(IServiceProvider services, IConfiguration config)
     {
@@ -51,6 +64,7 @@ public static class Seeder
         await using var db = await factory.CreateDbContextAsync();
         await db.Database.MigrateAsync();
         await SeedAsync(db, config["Search:DefaultBaseUrl"] ?? "", logger: scope.ServiceProvider.GetService<ILoggerFactory>()?.CreateLogger(typeof(Seeder)));
+        await PhotoSeeder.SeedAsync(scope.ServiceProvider);
     }
 
     /// <summary>Seeds an already-migrated database (every environment).</summary>
@@ -60,6 +74,7 @@ public static class Seeder
         var factory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<SiteDbContext>>();
         await using var db = await factory.CreateDbContextAsync();
         await SeedAsync(db, config["Search:DefaultBaseUrl"] ?? "", logger: scope.ServiceProvider.GetService<ILoggerFactory>()?.CreateLogger(typeof(Seeder)));
+        await PhotoSeeder.SeedAsync(scope.ServiceProvider);
     }
 
     /// <summary>
@@ -67,7 +82,7 @@ public static class Seeder
     /// List sets are offered once: when no <see cref="SeedSet"/> row has the set's name, rows go in only if the table is empty,
     /// and the SeedSet row is recorded in the same save. One save is one transaction.
     /// </summary>
-    public static async Task SeedAsync(SiteDbContext db, string searchDefaultBaseUrl, SeedContent? content = null, ILogger? logger = null)
+    public static async Task SeedAsync(SiteDbContext db, string searchDefaultBaseUrl, SeedContent? content = null, ILogger? logger = null, ContentUpdates? updates = null)
     {
         if (!await db.SiteSettings.AnyAsync())
         {
@@ -118,6 +133,8 @@ public static class Seeder
             db.SeedSets.Add(new SeedSet { Name = FaqSetName, AppliedUtc = DateTime.UtcNow });
         }
 
+        await ApplyContentUpdatesAsync(db, updates ?? LoadUpdates());
+
         try
         {
             await db.SaveChangesAsync();
@@ -127,6 +144,27 @@ public static class Seeder
             // A second instance starting at the same moment won the race; its rows are the same rows.
             logger?.LogWarning("Seed skipped: another instance inserted the same rows first.");
             db.ChangeTracker.Clear();
+        }
+    }
+
+    /// <summary>
+    /// Content update sets (V-12): for each set whose id has no <see cref="SeedSet"/> row, every change applies only where the stored text
+    /// still equals the old seeded text (<c>from</c>), so an editor's wording is never overwritten or deleted; then the set is recorded.
+    /// Staged on the context; the caller's save commits it together with the rest of the seed.
+    /// </summary>
+    private static async Task ApplyContentUpdatesAsync(SiteDbContext db, ContentUpdates updates)
+    {
+        foreach (var set in updates.Sets)
+        {
+            if (await db.SeedSets.AnyAsync(s => s.Name == set.Id) || db.SeedSets.Local.Any(s => s.Name == set.Id)) continue;
+            foreach (var change in set.Changes)
+            {
+                var block = await db.ContentBlocks.FirstOrDefaultAsync(c => c.Key == change.Key);
+                if (block is null || block.Text != change.From) continue;
+                if (change.Delete) db.ContentBlocks.Remove(block);
+                else if (change.To is not null) block.Text = change.To;
+            }
+            db.SeedSets.Add(new SeedSet { Name = set.Id, AppliedUtc = DateTime.UtcNow });
         }
     }
 }

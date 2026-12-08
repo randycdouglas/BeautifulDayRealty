@@ -47,7 +47,7 @@ public class ProductionSeedingTests(ProductionSiteFactory factory) : IClassFixtu
     {
         var home = await factory.GetAsync(Http.Www + "/");
         Assert.Equal(HttpStatusCode.OK, home.StatusCode);
-        Assert.Contains(Spec.Norm(Spec.SeedBlocks()["home.1.headline"]), Spec.Norm(await home.BodyAsync()).Replace("&#xA0;", " "), StringComparison.Ordinal);
+        Assert.Contains(Spec.Norm(Spec.SeedBlocks()["home.1.headline"]), Spec.Norm(System.Text.RegularExpressions.Regex.Replace(await home.BodyAsync(), "<[^>]+>", " ")).Replace("&#xA0;", " "), StringComparison.Ordinal);
         foreach (var route in Spec.Routes)
         {
             Assert.Equal(HttpStatusCode.OK, (await factory.GetAsync(Http.Www + route)).StatusCode);

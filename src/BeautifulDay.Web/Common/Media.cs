@@ -33,7 +33,7 @@ public static class MediaWidths
 /// <summary>What a page needs to render a photograph: <c>src</c>, <c>srcset</c> and dimensions that match the files.</summary>
 public sealed record MediaImage(string Src, string SrcSet, int Width, int Height, string Alt)
 {
-    public const string HeroSizes = "(min-width: 64rem) 50vw, 100vw";
+    public const string HeroSizes = "(min-width: 48rem) 54vw, 100vw";
 
     public static string Url(string fileName, int width) => $"/media/{fileName}-{width}.webp";
 
@@ -231,7 +231,7 @@ public static class MediaEndpoints
 /// </summary>
 public sealed class MediaLibrary(IDbContextFactory<SiteDbContext> factory, MediaStore store, SiteContent content, ILogger<MediaLibrary> logger)
 {
-    public async Task<(Media? Media, string? Error)> AddAsync(byte[] data, string alt, bool decorative, CancellationToken ct = default)
+    public async Task<(Media? Media, string? Error)> AddAsync(byte[] data, string alt, bool decorative, MediaProvenance provenance, CancellationToken ct = default)
     {
         var (image, error) = await Task.Run(() => MediaProcessor.Process(data), ct);
         if (image is null) return (null, error ?? "The photograph could not be processed.");
@@ -254,6 +254,8 @@ public sealed class MediaLibrary(IDbContextFactory<SiteDbContext> factory, Media
             {
                 FileName = name, ContentType = image.ContentType, Bytes = data.Length, Width = image.Width, Height = image.Height,
                 Alt = decorative ? "" : alt, IsDecorative = decorative,
+                Source = provenance.Source, Credit = provenance.Credit, SourceUrl = provenance.SourceUrl, License = provenance.License,
+                AcquiredOn = provenance.AcquiredOn, RightsNote = provenance.RightsNote,
             };
             db.Media.Add(media);
             await db.SaveChangesAsync(ct);
@@ -266,5 +268,37 @@ public sealed class MediaLibrary(IDbContextFactory<SiteDbContext> factory, Media
             logger.LogError(ex, "A photograph row could not be saved; its files were removed.");
             return (null, "The photograph could not be saved. Nothing was uploaded.");
         }
+    }
+}
+
+/// <summary>Where a photograph came from (V1.9). A stock photograph also needs its credit, its own page address, its licence and the date it was taken from the library.</summary>
+public sealed record MediaProvenance(MediaSource Source, string Credit = "", string SourceUrl = "", string License = "", DateOnly? AcquiredOn = null, string RightsNote = "")
+{
+    /// <summary>Form field name to message; empty when the provenance is acceptable.</summary>
+    public Dictionary<string, string> Validate()
+    {
+        var errors = new Dictionary<string, string>();
+        if (Source == MediaSource.Unknown) errors["Source"] = "Choose where the photograph came from.";
+        if (Credit.Length > 200) errors["Credit"] = "The credit must be 200 characters or fewer.";
+        if (SourceUrl.Length > 500) errors["SourceUrl"] = "The source address must be 500 characters or fewer.";
+        if (License.Length > 100) errors["License"] = "The licence must be 100 characters or fewer.";
+        if (RightsNote.Length > 500) errors["RightsNote"] = "The rights note must be 500 characters or fewer.";
+        if (Source == MediaSource.Stock)
+        {
+            if (Credit.Length == 0) errors.TryAdd("Credit", "Enter the photographer, as shown on the stock library page.");
+            if (SourceUrl.Length == 0) errors.TryAdd("SourceUrl", "Enter the address of the photograph's own page on the stock library.");
+            else if (!SettingsValidator.IsHttpsUrl(SourceUrl)) errors.TryAdd("SourceUrl", "The source address must start with https://.");
+            if (License.Length == 0) errors.TryAdd("License", "Enter the licence, for example Unsplash License.");
+            if (AcquiredOn is null) errors.TryAdd("AcquiredOn", "Enter the date the photograph was downloaded, as year-month-day.");
+        }
+        return errors;
+    }
+
+    /// <summary>Reads the provenance fields of a posted form (field names equal the property names).</summary>
+    public static MediaProvenance FromForm(Func<string, string> field)
+    {
+        var source = Enum.TryParse<MediaSource>(field("Source"), out var s) && Enum.IsDefined(s) ? s : MediaSource.Unknown;
+        DateOnly? acquired = DateOnly.TryParseExact(field("AcquiredOn"), "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var d) ? d : null;
+        return new MediaProvenance(source, field("Credit"), field("SourceUrl"), field("License"), acquired, field("RightsNote"));
     }
 }

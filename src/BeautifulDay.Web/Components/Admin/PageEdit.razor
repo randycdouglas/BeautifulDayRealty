@@ -34,6 +34,22 @@
             </select>
         </div>
 
+        @if (LiveRoutes.CardPages.Contains(Key))
+        {
+            <div class="field">
+                <label for="CardMediaId">Card photograph</label>
+                <p class="field__hint" id="CardMediaId-hint">Shown on this page's card on the home page. With none, the hero photograph is used; with neither, the card is not shown.</p>
+                @if (Err("CardMediaId") is { } cardError) { <p class="validation-message" id="CardMediaId-error"><span class="visually-hidden">Error: </span>@cardError</p> }
+                <select id="CardMediaId" name="CardMediaId" aria-describedby="@(Err("CardMediaId") is null ? "CardMediaId-hint" : "CardMediaId-hint CardMediaId-error")">
+                    <option value="" selected="@(cardId is null)">None (use the hero photograph)</option>
+                    @foreach (var item in media)
+                    {
+                        <option value="@item.Id" selected="@(cardId == item.Id)">@Describe(item)</option>
+                    }
+                </select>
+            </div>
+        }
+
         @if (CanSwitchOff)
         {
             <CheckField Id="Published" Label="Published" Value="published"
@@ -53,7 +69,7 @@
     private SitePage? sitePage;
     private List<Media> media = [];
     private string title = "", description = "";
-    private int? heroId;
+    private int? heroId, cardId;
     private bool published;
 
     private bool CanSwitchOff => Switchable.Contains(Key);
@@ -65,6 +81,7 @@
         if (sitePage is null) { Nav.NotFound(); return; }
         media = await db.Media.AsNoTracking().OrderByDescending(m => m.Id).ToListAsync();
         (title, description, heroId, published) = (sitePage.Title, sitePage.MetaDescription, sitePage.HeroMediaId, sitePage.Published);
+        cardId = sitePage.CardMediaId;
     }
 
     private static string Describe(Media m) => (m.IsDecorative ? "Decorative photograph" : m.Alt) + $" ({m.Width} x {m.Height})";
@@ -75,16 +92,18 @@
         description = FText("MetaDescription");
         published = CanSwitchOff ? Checked("Published") : sitePage!.Published;
         heroId = int.TryParse(F("HeroMediaId"), out var id) ? id : null;
+        cardId = LiveRoutes.CardPages.Contains(Key) && int.TryParse(F("CardMediaId"), out var cid) ? cid : null;
 
         if (title.Length == 0) Errors["Title"] = "Enter the page title.";
         else if (title.Length > 200) Errors["Title"] = "The title must be 200 characters or fewer.";
         if (description.Length > 500) Errors["MetaDescription"] = "The search description must be 500 characters or fewer.";
         if (heroId is not null && !media.Any(m => m.Id == heroId)) Errors["HeroMediaId"] = "Choose one of the uploaded photographs, or none.";
+        if (cardId is not null && !media.Any(m => m.Id == cardId)) Errors["CardMediaId"] = "Choose one of the uploaded photographs, or none.";
         if (Errors.Count > 0) return;
 
         await using var db = await Factory.CreateDbContextAsync();
         var row = await db.SitePages.FirstAsync(p => p.Key == Key);
-        row.Title = title; row.MetaDescription = description; row.HeroMediaId = heroId; row.Published = published;
+        row.Title = title; row.MetaDescription = description; row.HeroMediaId = heroId; row.CardMediaId = cardId; row.Published = published;
         await db.SaveChangesAsync();
         Content.Invalidate();
         RedirectSaved("/admin/pages/" + Key);

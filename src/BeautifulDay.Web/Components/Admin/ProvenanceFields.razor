@@ -1,0 +1,24 @@
+@* The provenance fields of a photograph (V1.9): where it came from, and for stock the credit, page address, licence and date. *@
+<div class="field">
+    <label for="Source">Source of the photograph <span class="field__required">(required)</span></label>
+    <p class="field__hint" id="Source-hint">Photographs of agents must come from the owner or be commissioned, never stock.</p>
+    @if (Err("Source") is { } sourceError) { <p class="validation-message" id="Source-error"><span class="visually-hidden">Error: </span>@sourceError</p> }
+    <select id="Source" name="Source" aria-invalid="@(Err("Source") is null ? null : "true")" aria-describedby="@(Err("Source") is null ? "Source-hint" : "Source-hint Source-error")">
+        <option value="" selected="@(Value.Source == MediaSource.Unknown)">Choose...</option>
+        <option value="OwnerSupplied" selected="@(Value.Source == MediaSource.OwnerSupplied)">Supplied by the owner</option>
+        <option value="Commissioned" selected="@(Value.Source == MediaSource.Commissioned)">Commissioned photographer</option>
+        <option value="Stock" selected="@(Value.Source == MediaSource.Stock)">Free stock library (Unsplash or Pexels)</option>
+    </select>
+</div>
+<Field Id="Credit" Label="Photographer" Value="@Value.Credit" Error="@Err("Credit")" MaxLength="200" Hint="Required for stock photographs." />
+<Field Id="SourceUrl" Label="Source page address" Value="@Value.SourceUrl" Error="@Err("SourceUrl")" MaxLength="500" Type="url" Hint="Stock only: the photograph's own page, starting with https://." />
+<Field Id="License" Label="Licence" Value="@Value.License" Error="@Err("License")" MaxLength="100" Hint="Stock only, for example Unsplash License or Pexels License." />
+<Field Id="AcquiredOn" Label="Date downloaded" Value="@(Value.AcquiredOn?.ToString("yyyy-MM-dd"))" Error="@Err("AcquiredOn")" MaxLength="10" Hint="Stock only, as year-month-day, for example 2026-12-08." />
+<Field Id="RightsNote" Label="Rights note" Value="@Value.RightsNote" Error="@Err("RightsNote")" MaxLength="500" Hint="Who gave permission, and for a private home or a recognisable person, that they agreed." />
+
+@code {
+    [Parameter, EditorRequired] public MediaProvenance Value { get; set; } = new(MediaSource.Unknown);
+    [Parameter, EditorRequired] public IReadOnlyDictionary<string, string> Errors { get; set; } = new Dictionary<string, string>();
+
+    private string? Err(string field) => Errors.GetValueOrDefault(field);
+}

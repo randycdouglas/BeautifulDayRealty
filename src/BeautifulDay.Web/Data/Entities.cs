@@ -46,6 +46,9 @@ public class SitePage : Entity
     [MaxLength(500)] public string MetaDescription { get; set; } = "";
     public int? HeroMediaId { get; set; }
     public Media? HeroMedia { get; set; }
+    /// <summary>Photograph for this page's card on the home page (V1.5); falls back to <see cref="HeroMediaId"/>.</summary>
+    public int? CardMediaId { get; set; }
+    public Media? CardMedia { get; set; }
     public bool Published { get; set; } = true;
 }
 
@@ -70,6 +73,22 @@ public class Media : Entity
     public int Height { get; set; }
     [MaxLength(500)] public string Alt { get; set; } = "";
     public bool IsDecorative { get; set; }
+
+    /// <summary>Where the photograph came from (V1.9). <see cref="MediaSource.Unknown"/> is shown on the dashboard when the photograph is in use.</summary>
+    public MediaSource Source { get; set; } = MediaSource.Unknown;
+    [MaxLength(200)] public string Credit { get; set; } = "";
+    [MaxLength(500)] public string SourceUrl { get; set; } = "";
+    [MaxLength(100)] public string License { get; set; } = "";
+    public DateOnly? AcquiredOn { get; set; }
+    [MaxLength(500)] public string RightsNote { get; set; } = "";
+}
+
+public enum MediaSource
+{
+    Unknown = 0,
+    OwnerSupplied = 1,
+    Commissioned = 2,
+    Stock = 3,
 }
 
 /// <summary>A question and answer shown on one page (BD section 4). Only published rows render.</summary>

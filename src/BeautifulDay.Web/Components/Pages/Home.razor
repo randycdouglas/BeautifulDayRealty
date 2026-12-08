@@ -5,41 +5,46 @@
 
 @if (Found)
 {
-    <Hero Image="HeroImage" Headline="@B("home.1.headline")" Body="@B("home.1.body")">
+    <Hero Image="HeroImage" Eyebrow="@B("home.1.eyebrow")" Headline="@B("home.1.headline")" EmphasiseLastLine="true" Body="@B("home.1.body")">
         <Actions>
-            <Cta Href="/contact">Let’s Talk</Cta>
+            @* The search link arrives with S8; until then, and whenever it cannot be built, the primary button goes to /buy (V-8). *@
+            <Cta Href="/buy">Find Your Home</Cta>
+            <Cta Href="/sell" Secondary="true">Let’s Talk About Selling</Cta>
         </Actions>
     </Hero>
 
-    <ContentSection Slim="true" Surface="taupe" Headline="@B("home.2.headline")" Body="@B("home.2.body")" />
+    <TrustStrip Line="@B("home.2.line")" />
 
-    @if (services.Count > 0)
+    @if (tiles.Count > 0)
     {
-        <ContentSection Headline="@B("home.3.headline")" Body="@B("home.3.body")">
-            <CardGrid>
-                @foreach (var service in services)
-                {
-                    <ServiceCard Title="@service.Label" Href="@service.Href" />
-                }
-            </CardGrid>
-        </ContentSection>
+        <section class="section section--v1">
+            <div class="container">
+                <SectionIntro Headline="@B("home.3.headline")" />
+                <TileGrid>
+                    @foreach (var tile in tiles)
+                    {
+                        <ImageTile Title="@tile.Title" Text="@tile.Text" LinkLabel="@tile.Link" Href="@tile.Href" Media="tile.Image" Ratio="4/5" />
+                    }
+                </TileGrid>
+            </div>
+        </section>
     }
 
     @* Sections 4 to 8 need an approved agent, a published community or guide, or a published review (BD 3.2 rule 2).
        None of those exist yet, so they appear only as marked drafts when Content:ShowDrafts is on in Development. *@
     @if (Drafts.Enabled)
     {
-        <ContentSection Draft="true" Surface="taupe" Headline="@B("home.4.headline")" Body="@B("home.4.body")">
+        <ContentSection Draft="true" Intro="true" Surface="taupe" Headline="@B("home.4.headline")" Body="@B("home.4.body")">
             <Actions><Cta Href="/our-team">Meet Our Team</Cta></Actions>
         </ContentSection>
-        <ContentSection Draft="true" Headline="@B("home.5.headline")" Body="@B("home.5.body")" />
-        <ContentSection Draft="true" Surface="taupe" Headline="@B("home.6.headline")" Body="@B("home.6.body")">
+        <ContentSection Draft="true" Intro="true" Headline="@B("home.5.headline")" Body="@B("home.5.body")" />
+        <ContentSection Draft="true" Intro="true" Surface="taupe" Headline="@B("home.6.headline")" Body="@B("home.6.body")">
             <Actions><Cta Href="/communities">Explore Communities</Cta></Actions>
         </ContentSection>
-        <ContentSection Draft="true" Headline="@B("home.7.headline")" Body="@B("home.7.body")">
+        <ContentSection Draft="true" Intro="true" Headline="@B("home.7.headline")" Body="@B("home.7.body")">
             <Actions><Cta Href="/guides">Read Our Guides</Cta></Actions>
         </ContentSection>
-        <ContentSection Draft="true" Surface="taupe" Headline="@B("home.8.headline")" />
+        <ContentSection Draft="true" Intro="true" Surface="taupe" Headline="@B("home.8.headline")" />
     }
 
     <ClosingBand Headline="@B("home.9.headline")" Body="@B("home.9.body")">
@@ -50,13 +55,22 @@
 @code {
     protected override string PageKey => "home";
 
-    private readonly List<(string Key, string Label, string Href)> services = [];
+    private sealed record Tile(string Title, string? Text, string Link, string Href, MediaImage Image);
 
+    private readonly List<Tile> tiles = [];
+
+    /// <summary>Buy, Sell, Relocate in that order; a card shows only when its page is live and has a photograph (V-6).</summary>
     protected override async Task OnLoadedAsync()
     {
-        foreach (var item in SiteNavItems.Primary.Where(i => i.Key is "buy" or "sell" or "relocate" or "rentals"))
+        foreach (var (key, href) in new[] { ("buy", "/buy"), ("sell", "/sell"), ("relocate", "/relocate") })
         {
-            if (await Routes.IsLiveAsync(item.Key)) services.Add((item.Key, item.Label, item.Href));
+            if (!await Routes.IsLiveAsync(key)) continue;
+            var page = Snap.Page(key);
+            var media = page?.CardMedia ?? page?.HeroMedia;
+            var title = B($"home.3.{key}.title");
+            var link = B($"home.3.{key}.link");
+            if (media is null || title is null || link is null) continue;
+            tiles.Add(new Tile(title, B($"home.3.{key}.text"), link, href, MediaImage.From(media)));
         }
     }
 }

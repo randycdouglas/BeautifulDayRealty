@@ -17,7 +17,7 @@ public class HomePageTests(SiteFactory factory) : IClassFixture<SiteFactory>
         var doc = await GetHomeAsync();
         var h1s = doc.QuerySelectorAll("h1");
         Assert.Single(h1s);
-        Assert.Equal("Every beautiful day begins with home.", h1s[0].TextContent.Trim());
+        Assert.Equal("Every beautiful day begins with home.", System.Text.RegularExpressions.Regex.Replace(h1s[0].TextContent, @"\s+", " ").Trim());
         Assert.Equal("en", doc.DocumentElement.GetAttribute("lang"));
         Assert.Equal("Beautiful Day Realty | Houma & South Louisiana Real Estate", doc.Title);
     }

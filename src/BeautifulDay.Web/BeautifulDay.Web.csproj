@@ -15,6 +15,10 @@
     <EmbeddedResource Remove="App_Data**" />
     <EmbeddedResource Include="Data\Seed\agents.json" />
     <EmbeddedResource Include="Data\Seed\content.json" />
+    <EmbeddedResource Include="Data\Seed\content-updates.json" />
+    <EmbeddedResource Include="Data\Seed\photos.json" />
+    <!-- The four V1 stock photographs, loaded once by the photo seed set (photos-1); copied to the output and publish folders. -->
+    <Content Include="Data\Seed\photos\*.jpg" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

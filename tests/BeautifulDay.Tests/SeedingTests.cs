@@ -88,7 +88,7 @@ public sealed class SeedingTests : IDisposable
         await Seeder.SeedAsync(db, "");
         var faq = Assert.Single(db.Faqs);
         Assert.Equal("Existing?", faq.Question);
-        Assert.Equal(Seeder.FaqSetName, Assert.Single(db.SeedSets).Name);
+        Assert.Contains(db.SeedSets, s => s.Name == Seeder.FaqSetName);
     }
 
     [Fact]

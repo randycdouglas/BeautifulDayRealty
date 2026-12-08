@@ -102,6 +102,9 @@ namespace BeautifulDay.Web.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<DateOnly?>("AcquiredOn")
+                        .HasColumnType("date");
+
                     b.Property<string>("Alt")
                         .IsRequired()
                         .HasMaxLength(500)
@@ -118,6 +121,11 @@ namespace BeautifulDay.Web.Data.Migrations
                     b.Property<DateTime>("CreatedUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("Credit")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<string>("FileName")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -128,6 +136,24 @@ namespace BeautifulDay.Web.Data.Migrations
 
                     b.Property<bool>("IsDecorative")
                         .HasColumnType("bit");
+
+                    b.Property<string>("License")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("RightsNote")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("Source")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SourceUrl")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<DateTime>("UpdatedUtc")
                         .HasColumnType("datetime2");
@@ -175,6 +201,9 @@ namespace BeautifulDay.Web.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("CardMediaId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("CreatedUtc")
                         .HasColumnType("datetime2");
 
@@ -203,6 +232,8 @@ namespace BeautifulDay.Web.Data.Migrations
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CardMediaId");
 
                     b.HasIndex("HeroMediaId");
 
@@ -544,10 +575,17 @@ namespace BeautifulDay.Web.Data.Migrations
 
             modelBuilder.Entity("BeautifulDay.Web.Data.SitePage", b =>
                 {
+                    b.HasOne("BeautifulDay.Web.Data.Media", "CardMedia")
+                        .WithMany()
+                        .HasForeignKey("CardMediaId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("BeautifulDay.Web.Data.Media", "HeroMedia")
                         .WithMany()
                         .HasForeignKey("HeroMediaId")
                         .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("CardMedia");
 
                     b.Navigation("HeroMedia");
                 });

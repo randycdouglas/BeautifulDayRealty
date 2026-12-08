@@ -1,0 +1,14 @@
+{
+  "sets": [
+    {
+      "id": "content-2",
+      "changes": [
+        { "key": "home.1.headline", "from": "Every beautiful day begins with home.", "to": "Every beautiful\nday begins\nwith home." },
+        { "key": "home.1.body", "from": "Buying, selling or starting a new chapter in South Louisiana? Beautiful Day Realty brings local knowledge and personal guidance to every step of your move.", "to": "Local knowledge. Personal guidance. A real estate experience centered around you." },
+        { "key": "home.2.headline", "from": "Locally owned. Personally invested.", "delete": true },
+        { "key": "home.2.body", "from": "Serving Houma and communities across Terrebonne and Lafourche parishes.", "delete": true },
+        { "key": "home.3.body", "from": "Find a home that feels right, prepare to sell, explore a new community or plan a short-term stay.", "delete": true }
+      ]
+    }
+  ]
+}

@@ -95,10 +95,11 @@ public class ProductionAdminTests(AdminProductionSiteFactory factory) : IClassFi
     {
         var admin = AdminHostSession();
         await admin.SubmitAsync("/account/login", "login", new() { ["Email"] = SiteFactory.AdminEmail, ["Password"] = SiteFactory.AdminPassword });
-        var upload = await admin.SubmitAsync("/admin/media", "media-upload", new() { ["Alt"] = "A production test photograph.", ["IsDecorative"] = null }, ("File", "p.jpg", TestImages.Make(900, 600)));
+        var seeded = Directory.GetFiles(factory.MediaFolder, "*.webp"); // the V1 stock photographs
+        var upload = await admin.SubmitAsync("/admin/media", "media-upload", new() { ["Alt"] = "A production test photograph.", ["Source"] = "OwnerSupplied", ["IsDecorative"] = null }, ("File", "p.jpg", TestImages.Make(900, 600)));
         Assert.Equal(HttpStatusCode.Redirect, upload.StatusCode);
 
-        var files = Directory.GetFiles(factory.MediaFolder, "*.webp");
+        var files = Directory.GetFiles(factory.MediaFolder, "*.webp").Except(seeded).ToArray();
         Assert.Equal(3, files.Length); // 480, 800, 900
         var name = Path.GetFileName(files[0]);
 

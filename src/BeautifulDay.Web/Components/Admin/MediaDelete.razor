@@ -13,7 +13,7 @@
     <p>The photograph and all its smaller copies are removed permanently.
         @if (usedBy.Count > 0)
         {
-            <text> It is the hero photograph of @string.Join(", ", usedBy); those pages go back to the text-only layout.</text>
+            <text> It is used by @string.Join(", ", usedBy); a page that loses its hero photograph goes back to the text-only layout and a card without a photograph is not shown.</text>
         }
     </p>
     <blockquote class="admin-quote">@(item.IsDecorative ? "Decorative photograph" : item.Alt)</blockquote>
@@ -37,7 +37,7 @@
         await using var db = await Factory.CreateDbContextAsync();
         item = await db.Media.AsNoTracking().FirstOrDefaultAsync(m => m.Id == Id);
         if (item is null) { Nav.NotFound(); return; }
-        usedBy = await db.SitePages.AsNoTracking().Where(p => p.HeroMediaId == Id).OrderBy(p => p.Key).Select(p => p.Key).ToListAsync();
+        usedBy = await db.SitePages.AsNoTracking().Where(p => p.HeroMediaId == Id || p.CardMediaId == Id).OrderBy(p => p.Key).Select(p => p.Key).ToListAsync();
     }
 
     private async Task DeleteAsync()
@@ -47,6 +47,8 @@
         if (row is not null)
         {
             var name = row.FileName;
+            // The card-photo link has no cascade (two set-null paths to one table are refused by SQL Server), so clear it here.
+            foreach (var page in await db.SitePages.Where(p => p.CardMediaId == Id).ToListAsync()) page.CardMediaId = null;
             db.Media.Remove(row);
             await db.SaveChangesAsync();
             Store.Delete(name);

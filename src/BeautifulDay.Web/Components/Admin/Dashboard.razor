@@ -48,6 +48,20 @@
         </ul>
     </section>
 
+    @if (unknownSource.Count > 0)
+    {
+        <section aria-labelledby="source-heading" class="admin-panel">
+            <h2 id="source-heading">Photographs with no recorded source</h2>
+            <p>These photographs are on the site. Record where each one came from.</p>
+            <ul>
+                @foreach (var item in unknownSource)
+                {
+                    <li><a href="/admin/media/@item.Id">@(item.IsDecorative ? "Decorative photograph" : item.Alt)</a></li>
+                }
+            </ul>
+        </section>
+    }
+
     <section aria-labelledby="drafts-heading" class="admin-panel">
         <h2 id="drafts-heading">Pages switched off</h2>
         @if (switchedOff.Count == 0)
@@ -71,14 +85,18 @@
     private IReadOnlyList<LaunchGate> gates = [];
     private IReadOnlyList<Recommendation> recommended = [];
     private List<SitePage> switchedOff = [];
+    private List<Media> unknownSource = [];
 
     protected override async Task OnInitializedAsync()
     {
         await using var db = await Factory.CreateDbContextAsync();
         var settings = await db.SiteSettings.AsNoTracking().FirstOrDefaultAsync() ?? new SiteSettings();
-        var pages = await db.SitePages.AsNoTracking().ToDictionaryAsync(p => p.Key);
+        var pages = await db.SitePages.AsNoTracking().Include(p => p.HeroMedia).Include(p => p.CardMedia).ToDictionaryAsync(p => p.Key);
+        unknownSource = await db.Media.AsNoTracking()
+            .Where(m => m.Source == MediaSource.Unknown && (db.SitePages.Any(p => p.HeroMediaId == m.Id || p.CardMediaId == m.Id)))
+            .OrderBy(m => m.Id).ToListAsync();
         loaded = true;
-        gates = LaunchChecklist.Gates(settings, Config);
+        gates = LaunchChecklist.Gates(settings, Config, photographyReady: LaunchChecklist.PhotographyReady(pages));
         recommended = LaunchChecklist.Recommended(settings, pages, Config);
         switchedOff = pages.Values.Where(p => !p.Published).OrderBy(p => p.Key).ToList();
     }

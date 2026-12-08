@@ -132,10 +132,11 @@ public class NavigationShellTests(AllLiveSiteFactory factory) : IClassFixture<Al
         Assert.Equal("summary", menu!.FirstElementChild!.LocalName);
         Assert.NotNull(menu.QuerySelector("nav[aria-label=Primary] ul"));
         var labels = menu.QuerySelectorAll("a").Select(a => a.TextContent.Trim()).ToArray();
-        Assert.Equal(new[] { "Buy", "Sell", "Relocate", "Rentals", "Communities", "Our Team", "Guides" }, labels);
+        Assert.Equal(new[] { "Buy", "Sell", "Relocate", "Rentals", "Explore", "Our Team", "Contact" }, labels); // the last is the Contact button (V1.2)
+        Assert.Equal("/communities", menu.QuerySelectorAll("a").First(a => a.TextContent.Trim() == "Explore").GetAttribute("href"));
         Assert.Empty(menu.QuerySelectorAll("a[aria-current]")); // "/" is not a nav item
         Assert.Empty(doc.QuerySelectorAll("script"));
         Assert.NotNull(doc.QuerySelector("header a.button[href='/contact']"));
-        Assert.Equal(2, doc.QuerySelectorAll("nav").Length); // primary + footer
+        Assert.Equal(4, doc.QuerySelectorAll("nav").Length); // primary + footer Services, Company and Legal
     }
 }

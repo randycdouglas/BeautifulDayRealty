@@ -32,6 +32,7 @@ public class AdminAccessibilityTests(Site<SiteFactory> site) : IClassFixture<Sit
         await page.GotoAsync(site.BaseUrl + "/admin/media");
         await page.Locator("#File").SetInputFilesAsync(new FilePayload { Name = "a.jpg", MimeType = "image/jpeg", Buffer = TestImages.Make(width, height) });
         await page.Locator("#Alt").FillAsync(alt);
+        await page.Locator("#Source").SelectOptionAsync("OwnerSupplied");
         await page.Locator("main button[type=submit]").ClickAsync();
         await page.WaitForURLAsync(site.BaseUrl + "/admin/media?saved=1");
     }

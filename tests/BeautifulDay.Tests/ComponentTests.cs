@@ -25,7 +25,7 @@ public class ComponentTests
         var html = await RenderAsync<Hero>(new() { ["Headline"] = "Hello", ["Body"] = "World" });
         Assert.Contains("hero--text", html);
         Assert.DoesNotContain("<img", html);
-        Assert.Contains("<h1>Hello</h1>", html);
+        Assert.Contains("<h1><span class=\"hero__line\">Hello</span></h1>", html);
         Assert.DoesNotContain("actions", html);
     }
 

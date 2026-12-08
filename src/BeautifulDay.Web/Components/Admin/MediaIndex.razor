@@ -22,6 +22,7 @@
     <Field Id="Alt" Label="Description of the photograph (alt text)" Value="@alt" Error="@Err("Alt")" MaxLength="500"
            Hint="Describe what is shown, for someone who cannot see it. Describe the place or the home, not the people." />
     <CheckField Id="IsDecorative" Label="Decorative: this photograph adds no information" Value="decorative" Error="@Err("IsDecorative")" />
+    <ProvenanceFields Value="provenance" Errors="Errors" />
     <button class="button" type="submit">Upload photograph</button>
 </form>
 
@@ -48,6 +49,7 @@ else
     private List<Media> items = [];
     private string alt = "";
     private bool decorative;
+    private MediaProvenance provenance = new(MediaSource.Unknown);
 
     protected override async Task OnInitializedAsync()
     {
@@ -65,6 +67,8 @@ else
         if (decorative) alt = "";
         if (!decorative && alt.Length == 0) Errors["Alt"] = "Describe the photograph, or tick \"decorative\" if it adds no information.";
         else if (alt.Length > 500) Errors["Alt"] = "The description must be 500 characters or fewer.";
+        provenance = MediaProvenance.FromForm(F);
+        foreach (var (field, message) in provenance.Validate()) Errors[field] = message;
 
         var file = Http!.Request.HasFormContentType ? Http.Request.Form.Files.GetFile("File") : null;
         byte[] data = [];
@@ -79,7 +83,7 @@ else
         }
         if (Errors.Count > 0) return;
 
-        var (media, error) = await Library.AddAsync(data, alt, decorative);
+        var (media, error) = await Library.AddAsync(data, alt, decorative, provenance);
         if (media is null) { Errors["File"] = error ?? "The photograph could not be processed."; return; }
         RedirectSaved("/admin/media");
     }

@@ -1,37 +1,54 @@
-@* Split hero when an image is supplied, text-only otherwise. Never a placeholder image. *@
-<section class="hero section @(HasImage ? "hero--split" : "hero--text")">
-    <div class="container @(HasImage ? "split" : null)">
-        <div class="hero__text @(HasImage ? null : "reading")">
-            @if (!string.IsNullOrWhiteSpace(Eyebrow))
-            {
-                <p class="eyebrow">@Eyebrow</p>
-            }
-            @if (!string.IsNullOrWhiteSpace(Headline))
-            {
-                <h1>@Headline</h1>
-            }
-            @if (!string.IsNullOrWhiteSpace(Body))
-            {
-                <div class="hero__lede"><RichText Text="@Body" /></div>
-            }
-            @if (Actions is not null)
-            {
-                <div class="actions">@Actions</div>
-            }
+@* Split hero (full-bleed, text panel then photograph) when an image is supplied, text-only otherwise. Never a placeholder image. *@
+@if (HasImage)
+{
+    <section class="hero hero--split">
+        <div class="hero__text">
+            @HeroText
         </div>
-        @if (HasImage)
-        {
-            <img class="hero-image" src="@src" srcset="@srcSet" sizes="@sizes" width="@width" height="@height" alt="@alt" />
-        }
-    </div>
-</section>
+        <div class="hero__photo">
+            <img class="hero-image" src="@src" srcset="@srcSet" sizes="@sizes" width="@width" height="@height" alt="@alt" loading="eager" fetchpriority="high" />
+        </div>
+    </section>
+}
+else
+{
+    <section class="hero section hero--text">
+        <div class="container">
+            <div class="hero__text reading">
+                @HeroText
+            </div>
+        </div>
+    </section>
+}
 
 @code {
+    private RenderFragment HeroText => @<text>
+        @if (!string.IsNullOrWhiteSpace(Eyebrow))
+        {
+            <p class="eyebrow">@Eyebrow</p>
+        }
+        @if (!string.IsNullOrWhiteSpace(Headline))
+        {
+            <h1><HeadlineText Text="@Headline" EmphasiseLastLine="EmphasiseLastLine" /></h1>
+        }
+        @if (!string.IsNullOrWhiteSpace(Body))
+        {
+            <div class="hero__lede"><RichText Text="@Body" /></div>
+        }
+        @if (Actions is not null)
+        {
+            <div class="actions">@Actions</div>
+        }
+    </text>;
+
+
     /// <summary>The hero photograph chosen in admin for this page (<see cref="LivePageBase.HeroImage"/>). Without one, the hero is text only.</summary>
     [Parameter] public MediaImage? Image { get; set; }
     [Parameter] public string? Eyebrow { get; set; }
     [Parameter] public string? Headline { get; set; }
     [Parameter] public string? Body { get; set; }
+    /// <summary>Set the last line of the headline in the italic face (V1.3).</summary>
+    [Parameter] public bool EmphasiseLastLine { get; set; }
     [Parameter] public RenderFragment? Actions { get; set; }
     [Parameter] public string? ImageSrc { get; set; }
     [Parameter] public string? ImageSrcSet { get; set; }

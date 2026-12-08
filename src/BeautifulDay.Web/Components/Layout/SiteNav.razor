@@ -1,7 +1,7 @@
 @inject ILiveRoutes Routes
 @inject NavigationManager Navigation
 
-@if (items.Count > 0)
+@if (items.Count > 0 || ShowContact)
 {
     <details class="site-nav-menu">
         <summary>Menu</summary>
@@ -13,21 +13,22 @@
                         <a class="site-nav__link" href="@item.Href" aria-current="@(IsCurrent(item) ? "page" : null)">@item.Label</a>
                     </li>
                 }
+                @if (ShowContact)
+                {
+                    <li class="site-nav__cta"><a class="button" href="/contact">Contact</a></li>
+                }
             </ul>
         </nav>
     </details>
 }
 
 @code {
+    /// <summary>Render the Contact button as the last list item (shown from 64rem; below it the header carries its own copy).</summary>
+    [Parameter] public bool ShowContact { get; set; }
+
     private List<NavItem> items = [];
 
-    protected override async Task OnInitializedAsync()
-    {
-        foreach (var item in SiteNavItems.Primary)
-        {
-            if (await Routes.IsLiveAsync(item.Key)) items.Add(item);
-        }
-    }
+    protected override async Task OnInitializedAsync() => items = await SiteNavItems.HeaderAsync(Routes);
 
     private bool IsCurrent(NavItem item)
     {

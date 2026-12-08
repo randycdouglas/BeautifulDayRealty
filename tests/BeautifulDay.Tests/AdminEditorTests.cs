@@ -205,7 +205,7 @@ public class AdminMediaTests(SiteFactory factory) : IClassFixture<SiteFactory>
 
     private async Task<HttpResponseMessage> UploadAsync(byte[] data, string fileName, string? alt, bool decorative = false)
     {
-        var values = new Dictionary<string, string?> { ["Alt"] = alt ?? "", ["IsDecorative"] = decorative ? "on" : null };
+        var values = new Dictionary<string, string?> { ["Alt"] = alt ?? "", ["Source"] = "OwnerSupplied", ["IsDecorative"] = decorative ? "on" : null };
         return await (await admin).SubmitAsync("/admin/media", "media-upload", values, ("File", fileName, data));
     }
 

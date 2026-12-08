@@ -226,8 +226,8 @@ public class LaunchChecklistTests
     public void A_fresh_database_has_open_gates()
     {
         var gates = LaunchChecklist.Gates(Fresh(), Config(new() { ["Site:CanonicalOrigin"] = "https://localhost:7101" }));
-        Assert.Equal(["G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8"], gates.Select(g => g.Id));
-        Assert.Equal(["G1", "G2", "G3", "G4", "G5", "G6", "G7"], gates.Where(g => !g.Met).Select(g => g.Id));
+        Assert.Equal(["G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8", "G9"], gates.Select(g => g.Id));
+        Assert.Equal(["G1", "G2", "G3", "G4", "G5", "G6", "G7", "G9"], gates.Where(g => !g.Met).Select(g => g.Id));
     }
 
     [Fact]
@@ -240,7 +240,7 @@ public class LaunchChecklistTests
             ["Site:CanonicalOrigin"] = "https://www.beautifuldayrealty.com", ["Site:RedirectHosts:0"] = "beautifuldayrealty.com", ["Admin:Hosts:0"] = "admin.beautifuldayrealty.com",
             ["Email:Host"] = "smtp.example.test", ["Site:LaunchApproved"] = "true",
         });
-        var open = LaunchChecklist.Gates(settings, config).Where(g => !g.Met).Select(g => g.Id).ToList();
+        var open = LaunchChecklist.Gates(settings, config, photographyReady: true).Where(g => !g.Met).Select(g => g.Id).ToList();
         Assert.Equal(["G5"], open); // no team editor until S4
     }
 
