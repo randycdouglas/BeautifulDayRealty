@@ -52,55 +52,88 @@ public class ClassicGoldenTests(FullSiteFactory factory) : IClassFixture<FullSit
 
     private static string FixtureDir => RepoRoot.Combine("tests", "BeautifulDay.Tests", "Fixtures", "classic-golden");
 
-    // The S12 file (before the S12b quick links block) and the file as it is now (S12 plus the one owner-approved block).
+    // The S12 file (before the S12b quick links block) and the file as it is now (S12 plus the one owner-approved marked block).
     private const int S12Length = 20317;
     private const string S12Sha256 = "e475cdd0145e97338ce2a62c3a0cc81fd228b0b67d0ff06944674c56ef61d80e";
-    private const int S12bLength = 22652;
-    private const string S12bSha256 = "f4185fc840707a35098b74d290a8669f9db6f121894f77cb797e98c653a6acf7";
-    private const string BlockBegin = "/* Quick links (S12b): begin.";
-    private const string BlockEnd = "/* Quick links (S12b): end. */";
+    private const int CurrentLength = 23834;
+    private const string CurrentSha256 = "639762bcc6fb4ee8c367cad970c7a7b43a5cabeb9daaf42b76405bbc0f21ecf6";
+
+    /// <summary>Every marked block added to site.css since the S12 freeze: begin text, end text. Removing all of them must give back the S12 file.</summary>
+    private static readonly (string Begin, string End)[] MarkedBlocks = [("/* Quick links (S12b): begin.", "/* Quick links (S12b): end. */")];
+    private const string HomeHeroSelector = ".hero--home:has(+ .quick-links)";
 
     private static string SiteCssPath => RepoRoot.Combine("src", "BeautifulDay.Web", "wwwroot", "css", "site.css");
 
     private static string Sha(byte[] bytes) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)).ToLowerInvariant();
 
-    /// <summary>Splits site.css into the text before the block, the block (begin line through end line, line ending included) and the rest.</summary>
-    private static (string Before, string Block, string After) SplitQuickLinksBlock()
+    /// <summary>Removes one marked block (begin line through end line, line ending included) and returns the text without it and the block.</summary>
+    private static (string Without, string Block) RemoveBlock(string text, string blockBegin, string blockEnd)
     {
-        var text = File.ReadAllText(SiteCssPath, System.Text.Encoding.UTF8);
-        var begin = text.IndexOf(BlockBegin, StringComparison.Ordinal);
-        Assert.True(begin >= 0 && text.IndexOf(BlockBegin, begin + 1, StringComparison.Ordinal) < 0, "exactly one begin comment line");
+        var begin = text.IndexOf(blockBegin, StringComparison.Ordinal);
+        Assert.True(begin >= 0 && text.IndexOf(blockBegin, begin + 1, StringComparison.Ordinal) < 0, "exactly one begin comment line");
         Assert.True(begin == 0 || text[begin - 1] == '\n', "the begin comment starts a line");
-        var endStart = text.IndexOf(BlockEnd, begin, StringComparison.Ordinal);
+        var endStart = text.IndexOf(blockEnd, begin, StringComparison.Ordinal);
         Assert.True(endStart > begin, "the end comment follows the begin comment");
         var endLine = text.IndexOf('\n', endStart);
         var end = endLine < 0 ? text.Length : endLine + 1;
-        return (text[..begin], text[begin..end], text[end..]);
+        return (text[..begin] + text[end..], text[begin..end]);
     }
+
+    private static string QuickLinksBlock() => RemoveBlock(File.ReadAllText(SiteCssPath, System.Text.Encoding.UTF8), MarkedBlocks[0].Begin, MarkedBlocks[0].End).Block;
 
     [Fact]
     public async Task Site_css_is_frozen()
     {
         var bytes = File.ReadAllBytes(SiteCssPath);
-        Assert.Equal(S12bLength, bytes.Length);
-        Assert.Equal(S12bSha256, Sha(bytes));
+        Assert.Equal(CurrentLength, bytes.Length);
+        Assert.Equal(CurrentSha256, Sha(bytes));
         await Task.CompletedTask;
     }
 
     [Fact]
     public void Site_css_without_the_quick_links_block_is_the_S12_file()
     {
-        var (before, _, after) = SplitQuickLinksBlock();
-        var bytes = new System.Text.UTF8Encoding(false).GetBytes(before + after);
+        var text = File.ReadAllText(SiteCssPath, System.Text.Encoding.UTF8);
+        foreach (var (begin, end) in MarkedBlocks) text = RemoveBlock(text, begin, end).Without;
+        var bytes = new System.Text.UTF8Encoding(false).GetBytes(text);
         Assert.Equal(S12Length, bytes.Length);
         Assert.Equal(S12Sha256, Sha(bytes));
     }
 
-    [Fact]
-    public void Every_selector_in_the_quick_links_block_starts_with_quick_link()
+    /// <summary>Each rule of the block as (the @media query it sits in or null, selector list, declarations).</summary>
+    private static List<(string? Media, string Selector, string Declarations)> BlockRules()
     {
-        var (_, block, _) = SplitQuickLinksBlock();
-        var css = Regex.Replace(block, @"/\*.*?\*/", "", RegexOptions.Singleline);
+        var css = Regex.Replace(QuickLinksBlock(), @"/\*.*?\*/", "", RegexOptions.Singleline);
+        var rules = new List<(string?, string, string)>();
+        string? media = null;
+        var i = 0;
+        while (i < css.Length)
+        {
+            var open = css.IndexOf('{', i);
+            if (open < 0) break;
+            var prelude = css[i..open].Trim();
+            if (prelude.StartsWith("@media", StringComparison.Ordinal))
+            {
+                // either a group (rules follow, closed by a lone brace) or a one-line @media with its rule inside
+                var close = css.IndexOf('}', open);
+                var nextOpen = css.IndexOf('{', open + 1);
+                media = prelude["@media".Length..].Trim();
+                if (nextOpen >= 0 && nextOpen < close) { i = open + 1; continue; }
+                i = close + 1; media = null; continue;
+            }
+            var end = css.IndexOf('}', open);
+            rules.Add((media, prelude, css[(open + 1)..end].Trim()));
+            i = end + 1;
+            var rest = css[i..].TrimStart();
+            if (media is not null && rest.StartsWith('}')) { media = null; i = css.Length - rest.Length + 1; }
+        }
+        return rules;
+    }
+
+    [Fact]
+    public void Every_selector_in_the_quick_links_block_starts_with_quick_link_or_is_the_home_hero_next_to_the_quick_links()
+    {
+        var css = Regex.Replace(QuickLinksBlock(), @"/\*.*?\*/", "", RegexOptions.Singleline);
         var selectors = new List<string>();
         foreach (Match rule in Regex.Matches(css, @"([^{}]+)\{"))
         {
@@ -109,7 +142,27 @@ public class ClassicGoldenTests(FullSiteFactory factory) : IClassFixture<FullSit
             selectors.AddRange(prelude.Split(',').Select(s => s.Trim()));
         }
         Assert.NotEmpty(selectors);
-        Assert.All(selectors, s => Assert.StartsWith(".quick-link", s));
+        Assert.All(selectors, s => Assert.True(s.StartsWith(".quick-link", StringComparison.Ordinal) || s == HomeHeroSelector || s.StartsWith(HomeHeroSelector + " .hero__text", StringComparison.Ordinal), s));
+    }
+
+    [Fact]
+    public void The_home_hero_rules_in_the_block_are_screen_only_and_change_only_bottom_room()
+    {
+        var hero = BlockRules().Where(r => r.Selector.StartsWith(".hero--home", StringComparison.Ordinal)).ToList();
+        Assert.NotEmpty(hero);
+        foreach (var (media, selector, declarations) in hero)
+        {
+            Assert.True(media is not null && media.StartsWith("screen", StringComparison.Ordinal), selector + " must sit inside @media screen");
+            var props = declarations.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(d => d.Split(':')[0].Trim()).ToList();
+            Assert.All(props, p => Assert.Contains(p, new[] { "min-height", "margin-bottom", "padding-bottom" }));
+        }
+    }
+
+    [Fact]
+    public void Only_the_home_fixture_contains_the_quick_links()
+    {
+        var withLinks = Directory.GetFiles(FixtureDir, "*.html").Where(f => File.ReadAllText(f).Contains("class=\"quick-links\"", StringComparison.Ordinal)).Select(Path.GetFileName).ToList();
+        Assert.Equal(["home.html"], withLinks);
     }
 
     [Fact]

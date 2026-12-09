@@ -254,6 +254,9 @@ public partial class ThemeUnitTests
     [InlineData("#203e36", "#ffffff", 11.0)]     // S12b quick link title: green on white
     [InlineData("#203e36", "#faf7ef", 10.0)]     // S12b quick link title on hover: green on ivory
     [InlineData("#75614e", "#faf8f4", 5.5)]      // S12b Classic quick links heading and arrow: accent on ivory
+    [InlineData("#75614e", "#ffffff", 5.8)]      // S12c Classic panel heading and arrow: accent on white
+    [InlineData("#242321", "#ffffff", 15.0)]     // S12c Classic panel title and description: ink on white
+    [InlineData("#b88947", "#ffffff", 3.0)]      // S12c Classic focus ring on white
     public void Signature_color_pairs_meet_their_contrast(string foreground, string background, double minimum)
     {
         var ratio = Ratio(foreground, background);

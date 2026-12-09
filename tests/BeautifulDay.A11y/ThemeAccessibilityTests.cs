@@ -206,7 +206,99 @@ public class ThemeAccessibilityTests(Site<FullSiteFactory> site) : IClassFixture
         await page.GotoAsync(site.BaseUrl + "/");
         await page.Locator(".quick-link").Nth(1).HoverAsync();
         Assert.Equal("none", await page.EvaluateAsync<string>("() => getComputedStyle(document.querySelectorAll('.quick-link__arrow')[1]).transform"));
+        if (theme == "classic") Assert.Equal("28px", await page.EvaluateAsync<string>("() => getComputedStyle(document.querySelectorAll('.quick-link')[1], '::before').width"));
         await context.CloseAsync();
+    }
+
+    // ---- S12c: Classic quick links float over the home hero ----
+
+    [ChromiumTheory]
+    [InlineData(390), InlineData(768), InlineData(1440), InlineData(1920)]
+    public async Task Classic_quick_links_panel_overlaps_the_home_hero_and_the_text_keeps_its_room(int width)
+    {
+        await RoutesAsync("classic");
+        var page = await site.OpenAsync("/", width);
+        var m = await page.EvaluateAsync<double[]>(@"() => { const h = document.querySelector('.hero--home'); const p = document.querySelector('.quick-links__panel'); const a = document.querySelector('.hero--home .actions');
+            return [p.getBoundingClientRect().top, h.getBoundingClientRect().bottom, a.getBoundingClientRect().bottom, parseFloat(getComputedStyle(h).minHeight)]; }");
+        var overlap = width == 390 ? 48 : 56;
+        Assert.True(Math.Abs(m[0] - (m[1] - overlap)) <= 1, $"@{width}: panel top {m[0]} vs hero bottom {m[1]} minus {overlap}");
+        Assert.True(m[0] - m[2] >= (width == 390 ? 50 : 80), $"@{width}: only {m[0] - m[2]} px between the buttons and the panel");
+        Assert.Equal(width == 390 ? 668 : 706, m[3]);
+        var style = await page.EvaluateAsync<string[]>("() => { const s = getComputedStyle(document.querySelector('.quick-links__panel')); return [s.backgroundColor, s.boxShadow]; }");
+        Assert.Equal("rgb(255, 255, 255)", style[0]);
+        Assert.NotEqual("none", style[1]);
+        Assert.False(await page.EvaluateAsync<bool>("document.documentElement.scrollWidth > document.documentElement.clientWidth"), $"@{width} scrolls sideways");
+        await page.Context.CloseAsync();
+    }
+
+    [ChromiumFact]
+    public async Task Classic_quick_links_do_not_scroll_sideways_at_320_and_1920()
+    {
+        await RoutesAsync("classic");
+        foreach (var width in new[] { 320, 1920 })
+        {
+            var page = await site.OpenAsync("/", width);
+            Assert.False(await page.EvaluateAsync<bool>("document.documentElement.scrollWidth > document.documentElement.clientWidth"), $"@{width} scrolls sideways");
+            await page.Context.CloseAsync();
+        }
+    }
+
+    [ChromiumFact]
+    public async Task Classic_home_hero_keeps_todays_size_when_there_are_no_quick_links()
+    {
+        await RoutesAsync("classic");
+        var keys = new[] { "search", "showing", "valuation", "guide" };
+        var original = new Dictionary<string, string>();
+        var seeded = System.Text.Json.JsonDocument.Parse(File.ReadAllText(RepoRoot.Combine("src", "BeautifulDay.Web", "Data", "Seed", "content.json"))).RootElement.GetProperty("blocks");
+        foreach (var k in keys) original[k] = seeded.GetProperty($"home.quick.{k}.title").GetString()!;
+        try
+        {
+            foreach (var k in keys) await site.Factory.UpdateBlockAsync($"home.quick.{k}.title", "");
+            foreach (var (width, min) in new[] { (390, 620), (1440, 650) })
+            {
+                var page = await site.OpenAsync("/", width);
+                Assert.Equal(0, await page.Locator(".quick-links").CountAsync());
+                var s = await page.EvaluateAsync<string[]>("() => { const s = getComputedStyle(document.querySelector('.hero--home')); return [s.minHeight, s.marginBottom]; }");
+                Assert.Equal([$"{min}px", "0px"], s);
+                await page.Context.CloseAsync();
+            }
+        }
+        finally { foreach (var k in keys) await site.Factory.UpdateBlockAsync($"home.quick.{k}.title", original[k]); }
+    }
+
+    [ChromiumFact]
+    public async Task Classic_quick_links_sit_below_the_text_hero_when_the_home_page_has_no_photograph()
+    {
+        await RoutesAsync("classic");
+        int? hero = null;
+        await site.Factory.UpdatePageAsync("home", p => { hero = p.HeroMediaId; p.HeroMediaId = null; });
+        try
+        {
+            var page = await site.OpenAsync("/", 1440);
+            Assert.Equal(0, await page.Locator(".hero--home").CountAsync());
+            var m = await page.EvaluateAsync<double[]>("() => [document.querySelector('.quick-links__panel').getBoundingClientRect().top, document.querySelector('.hero--text').getBoundingClientRect().bottom]");
+            Assert.True(m[0] >= m[1] - 0.5, $"panel top {m[0]} above hero bottom {m[1]}");
+            await page.Context.CloseAsync();
+        }
+        finally { await site.Factory.UpdatePageAsync("home", p => p.HeroMediaId = hero); }
+    }
+
+    [ChromiumFact]
+    public async Task Classic_page_heroes_are_not_changed_by_the_home_overlap()
+    {
+        await RoutesAsync("classic");
+        var media = await site.Factory.AddPortraitAsync();
+        int? previous = null;
+        await site.Factory.UpdatePageAsync("buy", p => { previous = p.HeroMediaId; p.HeroMediaId = media.Id; });
+        try
+        {
+            var page = await site.OpenAsync("/buy", 1440);
+            Assert.Equal(1, await page.Locator(".hero--page").CountAsync());
+            var s = await page.EvaluateAsync<string[]>("() => { const h = document.querySelector('.hero--page'); const t = getComputedStyle(h.querySelector('.hero__text')); const s = getComputedStyle(h); return [s.minHeight, s.marginBottom, t.paddingBottom]; }");
+            Assert.Equal(["340px", "0px", "40px"], s);
+            await page.Context.CloseAsync();
+        }
+        finally { await site.Factory.UpdatePageAsync("buy", p => p.HeroMediaId = previous); }
     }
 
     [ChromiumTheory]
