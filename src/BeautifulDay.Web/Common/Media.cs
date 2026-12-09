@@ -34,7 +34,8 @@ public static class MediaWidths
 public sealed record MediaImage(string Src, string SrcSet, int Width, int Height, string Alt, string FocusClass = "")
 {
     /// <summary>The hero is cover-fitted into a box at least 650 px tall, so on narrow screens the file is wider than the viewport.</summary>
-    public static string HeroSizesFor(int width, int height) => $"max(100vw, {(int)Math.Ceiling(650.0 * width / Math.Max(1, height))}px)";
+    /// <summary>Phones (up to 40rem wide) ask for a 480px-wide file per screen pixel instead of the full cover width: the photo sits under a dark gradient, so a slightly softer image is worth roughly half the download (2x phones fetch the 1200px file instead of 2000px).</summary>
+    public static string HeroSizesFor(int width, int height) => $"(max-width: 40rem) 480px, max(100vw, {(int)Math.Ceiling(650.0 * width / Math.Max(1, height))}px)";
 
     public static string Url(string fileName, int width) => $"/media/{fileName}-{width}.webp";
 

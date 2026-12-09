@@ -33,7 +33,7 @@ public class V1HomeTests(SiteFactory factory) : IClassFixture<SiteFactory>
         Assert.Contains("w", img.GetAttribute("srcset"));
         Assert.Equal("eager", img.GetAttribute("loading"));
         Assert.Equal("high", img.GetAttribute("fetchpriority"));
-        Assert.StartsWith("max(100vw,", img.GetAttribute("sizes"));
+        Assert.StartsWith("(max-width: 40rem) 480px, max(100vw,", img.GetAttribute("sizes"));
 
         var buttons = hero.QuerySelectorAll(".actions a").Select(a => $"{a.TextContent.Trim()}>{a.GetAttribute("href")}").ToArray();
         Assert.Equal(new[] { "Explore properties>/buy" }, buttons); // no search address configured; no agent public yet, so no team link
