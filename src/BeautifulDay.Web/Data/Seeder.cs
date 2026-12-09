@@ -183,6 +183,7 @@ public static class Seeder
 
         await ApplyContentUpdatesAsync(db, updates ?? LoadUpdates());
         await ApplySettingsDraftsAsync(db);
+        await ApplyAltFixesAsync(db);
 
         try
         {
@@ -232,5 +233,17 @@ public static class Seeder
         var settings = fresh ? null : await db.SiteSettings.FirstOrDefaultAsync();
         if (settings is not null && string.IsNullOrWhiteSpace(settings.LicenseText)) settings.LicenseText = DraftLicenseText;
         db.SeedSets.Add(new SeedSet { Name = SettingsDraftSetName, AppliedUtc = DateTime.UtcNow });
+    }
+
+    /// <summary>One-time fix of British spellings in photo descriptions already stored ("two-storey" becomes "two-story").</summary>
+    private static async Task ApplyAltFixesAsync(SiteDbContext db)
+    {
+        const string setName = "alt-fixes-1";
+        if (await db.SeedSets.AnyAsync(s => s.Name == setName) || db.SeedSets.Local.Any(s => s.Name == setName)) return;
+        foreach (var media in await db.Media.Where(m => m.Alt.Contains("storey")).ToListAsync())
+        {
+            media.Alt = media.Alt.Replace("storey", "story");
+        }
+        db.SeedSets.Add(new SeedSet { Name = setName, AppliedUtc = DateTime.UtcNow });
     }
 }
