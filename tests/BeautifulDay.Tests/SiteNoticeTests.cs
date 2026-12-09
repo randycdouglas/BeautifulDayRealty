@@ -256,9 +256,10 @@ public class StormPointerTests(NoticeSiteFactory factory) : IClassFixture<Notice
         await factory.SetNoticeAsync("Storm coming", tone: "storm");
         var children = (await factory.GetDocAsync("/")).QuerySelector("main")!.Children.ToList();
         var hero = children.FindIndex(e => e.ClassList.Contains("hero"));
+        var quick = children.FindIndex(e => e.ClassList.Contains("quick-links"));
         var pointer = children.FindIndex(e => e.ClassList.Contains("storm-pointer"));
         var trust = children.FindIndex(e => e.ClassList.Contains("trust-strip"));
-        Assert.True(hero >= 0 && pointer == hero + 1 && trust == pointer + 1, $"hero {hero}, pointer {pointer}, trust {trust}");
+        Assert.True(hero >= 0 && quick == hero + 1 && pointer == quick + 1 && trust == pointer + 1, $"hero {hero}, quick {quick}, pointer {pointer}, trust {trust}"); // S12b: hero, quick links, pointer, trust strip
         await GuideTestHelpers.SetAsync(factory, "hurricane-preparedness", false, "", "Candidate |");
     }
 

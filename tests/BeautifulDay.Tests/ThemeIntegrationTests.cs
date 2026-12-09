@@ -147,7 +147,7 @@ public class ThemeSiteTests(FullSiteFactory factory) : IClassFixture<FullSiteFac
             foreach (var route in new[] { "/", "/buy" })
             {
                 var doc = (await ThemeDocs.GetAsync(client, route)).Doc;
-                Assert.DoesNotContain(doc.QuerySelectorAll("header a, footer a, .quick a"), a => a.GetAttribute("href") == "/communities");
+                Assert.DoesNotContain(doc.QuerySelectorAll("header a, footer a, .quick-links a"), a => a.GetAttribute("href") == "/communities");
             }
             // The header's fifth item falls back to Guides while guides are public.
             Assert.Contains((await ThemeDocs.GetAsync(client, "/")).Doc.QuerySelectorAll("header .links a"), a => a.GetAttribute("href") == "/guides");

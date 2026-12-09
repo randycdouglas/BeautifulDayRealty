@@ -1,0 +1,40 @@
+@* Quick links under the home hero (S12b). Renders nothing without items. One link per item; the cell is the click target (CSS). *@
+@if (Items.Count > 0)
+{
+    <nav class="quick-links" aria-label="Quick links">
+        <div class="container quick-links__panel">
+            @if (!string.IsNullOrWhiteSpace(Heading))
+            {
+                <h2 class="quick-links__title">@Heading</h2>
+            }
+            <ul class="quick-links__list">
+                @foreach (var item in Items)
+                {
+                    <li class="quick-link">
+                        @if (item.ExternalDestination is { } destination)
+                        {
+                            <ExternalLink Href="@item.Href" Destination="@destination" Class="quick-link__link">@item.Title</ExternalLink>
+                        }
+                        else
+                        {
+                            <a class="quick-link__link" href="@item.Href">@item.Title</a>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(item.Text))
+                        {
+                            <p class="quick-link__text">@item.Text</p>
+                        }
+                        <span class="quick-link__arrow" aria-hidden="true">@(item.ExternalDestination is null ? "→" : "↗")</span>
+                    </li>
+                }
+            </ul>
+        </div>
+    </nav>
+}
+
+@code {
+    /// <summary>ExternalDestination: null for a page of this site; otherwise the words ExternalLink announces ("property search").</summary>
+    public sealed record Item(string Title, string? Text, string Href, string? ExternalDestination = null);
+
+    [Parameter] public string? Heading { get; set; }
+    [Parameter, EditorRequired] public IReadOnlyList<Item> Items { get; set; } = [];
+}

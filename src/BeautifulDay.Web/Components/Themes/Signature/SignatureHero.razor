@@ -1,5 +1,5 @@
 @inherits Hero
-@* Signature hero (S12 13.3): home, page-with-photograph and text shapes, plus the quick links under the home hero. Same parameters and logic as Hero. *@
+@* Signature hero (S12 13.3): home, page-with-photograph and text shapes. The quick links are the shared QuickLinks component on the home page (S12b). Same parameters and logic as Hero. *@
 @if (HasImage)
 {
     <section class="hero @(Size == HeroSize.Large ? "hero--home" : "hero--page")">
@@ -20,13 +20,4 @@ else
             </div>
         </div>
     </section>
-}
-@if (Size == HeroSize.Large)
-{
-    <nav class="wrap quick@(HasImage ? null : " quick--flat")" aria-label="Quick links">
-        <SearchLink Class="button">Search Homes</SearchLink>
-        <Cta Href="/showing" Secondary="true">Request a Showing</Cta>
-        <Cta Href="/home-valuation" Secondary="true">Request a Home Valuation</Cta>
-        <Cta Href="/relocation-guide" Secondary="true">Request the Relocation Guide</Cta>
-    </nav>
 }

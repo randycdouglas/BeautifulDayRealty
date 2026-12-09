@@ -77,6 +77,7 @@ public class SeedCopyTests
         foreach (var (key, text) in Spec.SeedBlocks())
         {
             if (key.StartsWith("notfound.") || key.StartsWith("error.")) continue; // functional text, no spec copy exists
+            if (key.StartsWith("home.quick.")) continue; // S12b: the quick links wording is the architect's (S12b_QUICK_LINKS_DESIGN.md section 4)
             if (key.StartsWith("notice.")) continue; // S9: the storm pointer wording is the architect's (S9_SITE_NOTICE_DESIGN.md section 3)
             if (key.StartsWith("guide")) continue; // S7: the guide texts are the architect's drafts (S7_GUIDES_DESIGN.md section 9), reviewed by the owner before publication
             if (Spec.V1Exceptions.Contains(key)) continue; // owner-approved corrections of 2026-12-08, DESIGN_DECISIONS.md V-1
@@ -141,7 +142,7 @@ public class CorePagesTests(SiteFactory factory) : IClassFixture<SiteFactory>
         var doc = await factory.GetDocAsync(route);
         var text = Spec.MainText(doc);
         var expected = Spec.SeedBlocks()
-            .Where(b => b.Key.StartsWith(key + ".") && !(key == "home" && Regex.IsMatch(b.Key, @"^home\.[4-8]\.")))
+            .Where(b => b.Key.StartsWith(key + ".") && !b.Key.StartsWith("home.quick.") && !(key == "home" && Regex.IsMatch(b.Key, @"^home\.[4-8]\.")))
             .ToList();
         if (route is "/contact" or "/home-valuation" or "/showing" or "/relocation-guide") expected.Add(new("form.panel.headline", Spec.SeedBlocks()["form.panel.headline"]));
         Assert.NotEmpty(expected);
@@ -231,7 +232,7 @@ public class CorePagesTests(SiteFactory factory) : IClassFixture<SiteFactory>
         }
         var h2s = doc.QuerySelectorAll("main h2").Select(h => h.TextContent.Trim()).ToArray();
         var b = Spec.SeedBlocks();
-        Assert.Equal(new[] { Spec.Norm(b["home.3.headline"]), Spec.Norm(b["home.6.headline"]), Spec.Norm(b["home.9.headline"]) }, h2s.Select(Spec.Norm).ToArray()); // plus the communities band (S5)
+        Assert.Equal(new[] { Spec.Norm(b["home.quick.headline"]), Spec.Norm(b["home.3.headline"]), Spec.Norm(b["home.6.headline"]), Spec.Norm(b["home.9.headline"]) }, h2s.Select(Spec.Norm).ToArray()); // plus the communities band (S5)
         Assert.Equal(4, doc.QuerySelectorAll("main .tile:not(.tile--text)").Length);
     }
 

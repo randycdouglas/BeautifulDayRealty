@@ -568,6 +568,8 @@ Acceptance:
 
 Summary: theme registry with ids `classic` (default, frozen: `site.css` and Classic markup unchanged, pinned by hash, golden HTML and a screenshot baseline) and `signature` ("Signature — Evergreen & Gold": its own layout, component overrides and a scoped stylesheet that Classic never loads). The chosen theme is the `site.theme` content block (**no migration**); unknown or missing falls back to Classic. Admin **Appearance** page: two cards, preview on the admin host for signed-in admins only (never cached or indexed), a one-line confirm step, one-click switch back to Classic. Supplied logos are used as sent. **Signature is never activated by a deploy.**
 
+Follow-up **S12b** (quick links bar restyled in Signature and added to Classic, editable text, Signature headline wrap; the one owner-approved change to frozen Classic): `S12b_QUICK_LINKS_DESIGN.md`.
+
 ## V3 amendments (2026-12-08)
 
 - **S5 Communities**: home section 6 is the ink band with three 4:3 tiles: published Houma and Thibodaux, plus a region tile "Bayou living" linking to `/communities`. Replaces the four-tile grid. A tile needs a photograph its source locates in that place (slots C1, C3, C0). "Explore" appears in the header with the first published community.

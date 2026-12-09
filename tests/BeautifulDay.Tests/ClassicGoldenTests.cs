@@ -52,13 +52,64 @@ public class ClassicGoldenTests(FullSiteFactory factory) : IClassFixture<FullSit
 
     private static string FixtureDir => RepoRoot.Combine("tests", "BeautifulDay.Tests", "Fixtures", "classic-golden");
 
+    // The S12 file (before the S12b quick links block) and the file as it is now (S12 plus the one owner-approved block).
+    private const int S12Length = 20317;
+    private const string S12Sha256 = "e475cdd0145e97338ce2a62c3a0cc81fd228b0b67d0ff06944674c56ef61d80e";
+    private const int S12bLength = 22652;
+    private const string S12bSha256 = "f4185fc840707a35098b74d290a8669f9db6f121894f77cb797e98c653a6acf7";
+    private const string BlockBegin = "/* Quick links (S12b): begin.";
+    private const string BlockEnd = "/* Quick links (S12b): end. */";
+
+    private static string SiteCssPath => RepoRoot.Combine("src", "BeautifulDay.Web", "wwwroot", "css", "site.css");
+
+    private static string Sha(byte[] bytes) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)).ToLowerInvariant();
+
+    /// <summary>Splits site.css into the text before the block, the block (begin line through end line, line ending included) and the rest.</summary>
+    private static (string Before, string Block, string After) SplitQuickLinksBlock()
+    {
+        var text = File.ReadAllText(SiteCssPath, System.Text.Encoding.UTF8);
+        var begin = text.IndexOf(BlockBegin, StringComparison.Ordinal);
+        Assert.True(begin >= 0 && text.IndexOf(BlockBegin, begin + 1, StringComparison.Ordinal) < 0, "exactly one begin comment line");
+        Assert.True(begin == 0 || text[begin - 1] == '\n', "the begin comment starts a line");
+        var endStart = text.IndexOf(BlockEnd, begin, StringComparison.Ordinal);
+        Assert.True(endStart > begin, "the end comment follows the begin comment");
+        var endLine = text.IndexOf('\n', endStart);
+        var end = endLine < 0 ? text.Length : endLine + 1;
+        return (text[..begin], text[begin..end], text[end..]);
+    }
+
     [Fact]
     public async Task Site_css_is_frozen()
     {
-        var bytes = File.ReadAllBytes(RepoRoot.Combine("src", "BeautifulDay.Web", "wwwroot", "css", "site.css"));
-        Assert.Equal(20317, bytes.Length);
-        Assert.Equal("e475cdd0145e97338ce2a62c3a0cc81fd228b0b67d0ff06944674c56ef61d80e", Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)).ToLowerInvariant());
+        var bytes = File.ReadAllBytes(SiteCssPath);
+        Assert.Equal(S12bLength, bytes.Length);
+        Assert.Equal(S12bSha256, Sha(bytes));
         await Task.CompletedTask;
+    }
+
+    [Fact]
+    public void Site_css_without_the_quick_links_block_is_the_S12_file()
+    {
+        var (before, _, after) = SplitQuickLinksBlock();
+        var bytes = new System.Text.UTF8Encoding(false).GetBytes(before + after);
+        Assert.Equal(S12Length, bytes.Length);
+        Assert.Equal(S12Sha256, Sha(bytes));
+    }
+
+    [Fact]
+    public void Every_selector_in_the_quick_links_block_starts_with_quick_link()
+    {
+        var (_, block, _) = SplitQuickLinksBlock();
+        var css = Regex.Replace(block, @"/\*.*?\*/", "", RegexOptions.Singleline);
+        var selectors = new List<string>();
+        foreach (Match rule in Regex.Matches(css, @"([^{}]+)\{"))
+        {
+            var prelude = rule.Groups[1].Value.Trim();
+            if (prelude.StartsWith('@')) continue; // @media: its inner rules are matched on their own
+            selectors.AddRange(prelude.Split(',').Select(s => s.Trim()));
+        }
+        Assert.NotEmpty(selectors);
+        Assert.All(selectors, s => Assert.StartsWith(".quick-link", s));
     }
 
     [Fact]

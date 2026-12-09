@@ -251,6 +251,9 @@ public partial class ThemeUnitTests
     [InlineData("#e1c48d", "#172f29", 3.0)]      // gold-light on green-deep
     [InlineData("#767064", "#ffffff", 3.0)]      // field border on white
     [InlineData("#a12626", "#ffffff", 4.5)]      // error on white
+    [InlineData("#203e36", "#ffffff", 11.0)]     // S12b quick link title: green on white
+    [InlineData("#203e36", "#faf7ef", 10.0)]     // S12b quick link title on hover: green on ivory
+    [InlineData("#75614e", "#faf8f4", 5.5)]      // S12b Classic quick links heading and arrow: accent on ivory
     public void Signature_color_pairs_meet_their_contrast(string foreground, string background, double minimum)
     {
         var ratio = Ratio(foreground, background);

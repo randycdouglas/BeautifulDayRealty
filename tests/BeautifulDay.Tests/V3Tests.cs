@@ -47,7 +47,9 @@ public class V1HomeTests(SiteFactory factory) : IClassFixture<SiteFactory>
         var strip = doc.QuerySelector(".trust-strip")!;
         Assert.Equal("Locally Owned · Personal Service · South Louisiana Expertise", strip.TextContent.Trim());
         Assert.Equal("p", strip.FirstElementChild!.LocalName);
-        Assert.True(strip.PreviousElementSibling!.ClassList.Contains("hero--photo"));
+        var beforeStrip = strip.PreviousElementSibling!;
+        if (beforeStrip.ClassList.Contains("quick-links")) beforeStrip = beforeStrip.PreviousElementSibling!; // S12b: the quick links sit between the hero and the strip
+        Assert.True(beforeStrip.ClassList.Contains("hero--photo"));
 
         var tiles = doc.QuerySelectorAll("main .tile:not(.tile--text)");
         Assert.Equal(4, tiles.Length);
@@ -132,11 +134,11 @@ public class V1HomeTests(SiteFactory factory) : IClassFixture<SiteFactory>
     }
 
     [Fact]
-    public async Task Home_section_order_is_hero_trust_services_and_closing_when_no_agent_is_public()
+    public async Task Home_section_order_is_hero_quick_trust_services_and_closing_when_no_agent_is_public()
     {
         var doc = await factory.GetDocAsync("/");
-        var order = doc.QuerySelectorAll("main > *").Where(e => e.LocalName != "script").Select(e => e.ClassList.Contains("hero") ? "hero" : e.ClassList.Contains("trust-strip") ? "trust" : e.ClassList.Contains("closing-band") ? "closing" : "section").ToArray();
-        Assert.Equal(new[] { "hero", "trust", "section", "section", "closing" }, order); // services, then the communities band (S5)
+        var order = doc.QuerySelectorAll("main > *").Where(e => e.LocalName != "script").Select(e => e.ClassList.Contains("hero") ? "hero" : e.ClassList.Contains("quick-links") ? "quick" : e.ClassList.Contains("trust-strip") ? "trust" : e.ClassList.Contains("closing-band") ? "closing" : "section").ToArray();
+        Assert.Equal(new[] { "hero", "quick", "trust", "section", "section", "closing" }, order); // services, then the communities band (S5)
     }
 }
 

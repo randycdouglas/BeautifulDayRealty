@@ -46,7 +46,7 @@
     /// <summary>Plain-English names for every content group, in the order they are listed.</summary>
     public static readonly IReadOnlyDictionary<string, Area> Areas = new Dictionary<string, Area>
     {
-        ["home"] = new(Pages, 1, "Home page", "The front page: the big photo at the top, the service cards, Karly's story, the team and communities sections.", "/", "home"),
+        ["home"] = new(Pages, 1, "Home page", "The front page: the big photo at the top, the quick links under it, the service cards, Karly's story, the team and communities sections.", "/", "home"),
         ["buy"] = new(Pages, 2, "Buy page", "The Buy page in the top menu.", "/buy", "buy"),
         ["sell"] = new(Pages, 3, "Sell page", "The Sell page in the top menu.", "/sell", "sell"),
         ["rentals"] = new(Pages, 4, "Rentals page", "The Rentals page (home page card and footer).", "/rentals", "rentals"),
@@ -93,6 +93,13 @@
         if (parts.Any(p => p.Length == 0)) return key;
         if (key == "notice.storm.text") return "Storm banner – Message";
         if (key == "notice.storm.link") return "Storm banner – Link wording";
+        if (key == "home.quick.headline") return "Quick links (under the big photo) – Heading";
+        if (parts.Length == 4 && parts[0] == "home" && parts[1] == "quick"
+            && parts[2] switch { "search" => "Search homes link", "showing" => "Showing link", "valuation" => "Home value link", "guide" => "Relocation guide link", _ => null } is { } quickLink
+            && parts[3] switch { "title" => "Title", "text" => "One-line description", _ => null } is { } quickField)
+        {
+            return $"Quick links – {quickLink} – {quickField}";
+        }
         if (parts.Length == 2) return parts[1] switch
         {
             "headline" => "Page heading",

@@ -95,7 +95,8 @@ public class SearchPagesTests(SearchSiteFactory factory) : IClassFixture<SearchS
         await SetupAsync(Search);
         var doc = await factory.GetDocAsync(route);
         var links = doc.QuerySelectorAll("a[href]").Where(a => a.GetAttribute("href")!.StartsWith(Search, StringComparison.Ordinal)).ToList();
-        Assert.Single(links);
+        if (route == "/") { Assert.Equal(2, links.Count); Assert.Single(links.Select(l => l.GetAttribute("href")).Distinct()); } // S12b: hero button plus the quick link, same address
+        else Assert.Single(links);
         Assert.Contains("property search, external site", links[0].TextContent);
         Assert.Null(links[0].GetAttribute("target"));
     }
@@ -119,14 +120,14 @@ public class SearchPagesTests(SearchSiteFactory factory) : IClassFixture<SearchS
         Assert.Equal(Search + "/search?city=Houma&returnUrl=https%3A%2F%2Fwww.example-realty.com%2Fcommunities%2Fhouma", SearchHrefs(doc).Single());
         Assert.DoesNotContain("utm_source", SearchHrefs(doc).Single());
         Assert.Equal(Search + "/?returnUrl=https%3A%2F%2Fwww.example-realty.com%2Fbuy", SearchHrefs(await factory.GetDocAsync("/buy")).Single());
-        Assert.Equal(Search + "/?returnUrl=https%3A%2F%2Fwww.example-realty.com%2F", SearchHrefs(await factory.GetDocAsync("/")).Single());
+        Assert.Equal(Search + "/?returnUrl=https%3A%2F%2Fwww.example-realty.com%2F", SearchHrefs(await factory.GetDocAsync("/")).Distinct().Single()); // the hero button and the S12b quick link carry the same address
     }
 
     [Fact]
     public async Task Return_url_is_omitted_when_the_setting_is_off()
     {
         await SetupAsync(Search, sendReturn: false);
-        Assert.Equal(Search + "/", SearchHrefs(await factory.GetDocAsync("/")).Single());
+        Assert.Equal(Search + "/", SearchHrefs(await factory.GetDocAsync("/")).Distinct().Single()); // the hero button and the S12b quick link carry the same address
         Assert.Equal(Search + "/", SearchHrefs(await factory.GetDocAsync("/buy")).Single());
     }
 

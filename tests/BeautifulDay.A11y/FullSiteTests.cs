@@ -212,7 +212,7 @@ public class FullSiteTests(Site<FullSiteFactory> site) : IClassFixture<Site<Full
         for (var step = 0; step < total + 4; step++)
         {
             await page.Keyboard.PressAsync("Tab");
-            var state = await page.EvaluateAsync<string[]>(@"() => { const e = document.activeElement; if (!e || e === document.body || !e.hasAttribute('data-focus-index')) return ['-1', '', '']; const s = getComputedStyle(e); return [e.getAttribute('data-focus-index'), s.outlineWidth, s.outlineStyle + ' ' + (e.id || e.tagName.toLowerCase())]; }");
+            var state = await page.EvaluateAsync<string[]>(@"() => { const e = document.activeElement; if (!e || e === document.body || !e.hasAttribute('data-focus-index')) return ['-1', '', '']; const s = getComputedStyle(e.classList.contains('quick-link__link') ? e.closest('.quick-link') : e); /* S12b: the cell carries the ring */ return [e.getAttribute('data-focus-index'), s.outlineWidth, s.outlineStyle + ' ' + (e.id || e.tagName.toLowerCase())]; }");
             var index = int.Parse(state[0]);
             if (index < 0) break; // focus left the document: the cycle is complete and nothing trapped it
             reached.Add(index);

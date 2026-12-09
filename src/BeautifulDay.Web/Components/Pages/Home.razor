@@ -25,6 +25,8 @@
         </Actions>
     </Hero>
 
+    <QuickLinks Heading="@B("home.quick.headline")" Items="quickLinks" />
+
     @if (stormPointer is { } pointer)
     {
         <section class="storm-pointer surface-linen" aria-label="Storm preparation">
@@ -171,6 +173,7 @@
     private readonly List<Tile> tiles = [];
     private MediaImage? brokerPortrait;
     private string? searchHome;
+    private readonly List<QuickLinks.Item> quickLinks = [];
     private (string Text, string Link)? stormPointer;
     private MediaImage? regionPhoto;
     private List<Community> featured = [];
@@ -187,6 +190,14 @@
         searchHome = SearchTarget.From(Snap.Settings) is { } target
             ? SearchLinkBuilder.Home(target, SearchLinkBuilder.ReturnUrlFor(Config["Site:CanonicalOrigin"], "/"))
             : null;
+        // Quick links (S12b): search first (only with a search address), then each request page that is live; a blank title hides an item.
+        if (searchHome is not null && B("home.quick.search.title") is { } searchTitle)
+            quickLinks.Add(new(searchTitle, B("home.quick.search.text"), searchHome, "property search"));
+        foreach (var (key, href) in new[] { ("showing", "/showing"), ("valuation", "/home-valuation"), ("guide", "/relocation-guide") })
+        {
+            if (await Routes.IsLiveAsync(LiveRoutes.KeyForHref(href)) && B($"home.quick.{key}.title") is { } quickTitle)
+                quickLinks.Add(new(quickTitle, B($"home.quick.{key}.text"), href));
+        }
         // Communities band (S5 C-5): photo tiles only when Houma, Thibodaux and the region photograph all have an acceptable photograph; otherwise text, never a mix.
         featured = CommunityCatalog.HomeFeatured.Select(Snap.PublicCommunity).Where(c => c?.CardPhoto is not null).Select(c => c!).ToList();
         var region = Snap.Page("communities")?.CardMedia;

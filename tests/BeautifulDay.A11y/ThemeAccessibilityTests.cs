@@ -97,7 +97,7 @@ public class ThemeAccessibilityTests(Site<FullSiteFactory> site) : IClassFixture
         var page = await site.OpenAsync("/", 390);
         var small = await page.EvaluateAsync<string[]>(@"() => [...document.querySelectorAll('.links a, .button, .btn, .footer-list a')].filter(e => { const r = e.getBoundingClientRect(); return r.height > 0 && (r.height < 43.5 || r.width < 43.5); }).map(e => e.textContent.trim() + ' ' + Math.round(e.getBoundingClientRect().width) + 'x' + Math.round(e.getBoundingClientRect().height))");
         Assert.True(small.Length == 0, string.Join("; ", small));
-        foreach (var (selector, name) in new[] { (".quick", "quick links"), (".tile-grid", "cards"), (".footergrid", "footer") })
+        foreach (var (selector, name) in new[] { (".quick-links__list", "quick links"), (".tile-grid", "cards"), (".footergrid", "footer") })
         {
             var columns = await page.EvaluateAsync<int>($"() => {{ const e = document.querySelector('{selector}'); return e ? getComputedStyle(e).gridTemplateColumns.split(' ').length : 1; }}");
             Assert.True(columns == 1, $"{name} has {columns} columns at 390 px");
@@ -119,9 +119,9 @@ public class ThemeAccessibilityTests(Site<FullSiteFactory> site) : IClassFixture
             await page.Keyboard.PressAsync("Tab");
             var info = await page.EvaluateAsync<string[]>(@"() => {
                 const e = document.activeElement;
-                const target = e.closest('.tile') && e.classList.contains('tile__link') ? e.closest('.tile') : e;
+                const target = e.closest('.tile') && e.classList.contains('tile__link') ? e.closest('.tile') : e.closest('.quick-link') && e.classList.contains('quick-link__link') ? e.closest('.quick-link') : e;
                 const s = getComputedStyle(target);
-                const region = e.closest('.notice-bar') ? 'notice' : e.closest('header') ? 'header' : e.closest('.hero') ? 'hero' : e.closest('.quick') ? 'quick' : e.closest('footer') ? 'footer' : 'content';
+                const region = e.closest('.notice-bar') ? 'notice' : e.closest('header') ? 'header' : e.closest('.hero') ? 'hero' : e.closest('.quick-links') ? 'quick' : e.closest('footer') ? 'footer' : 'content';
                 return [e.className.split(' ')[0] || e.tagName.toLowerCase(), region, s.outlineWidth, s.outlineStyle, s.outlineColor];
             }");
             order.Add(info[1]);
@@ -137,6 +137,107 @@ public class ThemeAccessibilityTests(Site<FullSiteFactory> site) : IClassFixture
         await page.Context.CloseAsync();
     }
 
+    // ---- S12b: quick links, both themes ----
+
+    [ChromiumTheory, MemberData(nameof(Themes))]
+    public async Task Quick_links_are_one_column_at_390_two_at_768_and_one_row_of_four_at_1440_without_sideways_scrolling(string theme)
+    {
+        await RoutesAsync(theme);
+        foreach (var (width, expected) in new[] { (390, 1), (768, 2), (1440, 4) })
+        {
+            var page = await site.OpenAsync("/", width);
+            var columns = await page.EvaluateAsync<int>("() => getComputedStyle(document.querySelector('.quick-links__list')).gridTemplateColumns.split(' ').length");
+            Assert.True(columns == expected, $"{theme} @{width}: {columns} columns, expected {expected}");
+            var rows = await page.EvaluateAsync<int>("() => new Set([...document.querySelectorAll('.quick-link')].map(e => Math.round(e.getBoundingClientRect().top))).size");
+            Assert.True(width != 1440 || rows == 1, $"{theme} @1440: {rows} rows");
+            Assert.False(await page.EvaluateAsync<bool>("document.documentElement.scrollWidth > document.documentElement.clientWidth"), $"{theme} @{width} scrolls sideways");
+            await page.Context.CloseAsync();
+        }
+    }
+
+    [ChromiumTheory, MemberData(nameof(Themes))]
+    public async Task Every_quick_link_cell_is_at_least_44_px_at_390_and_its_link_covers_the_cell(string theme)
+    {
+        await RoutesAsync(theme);
+        var page = await site.OpenAsync("/", 390);
+        var problems = await page.EvaluateAsync<string[]>(@"() => [...document.querySelectorAll('.quick-link')].flatMap(li => {
+            const r = li.getBoundingClientRect(); const a = li.querySelector('.quick-link__link');
+            const after = getComputedStyle(a, '::after'); const out = [];
+            if (r.width < 44 || r.height < 44) out.push('cell ' + Math.round(r.width) + 'x' + Math.round(r.height));
+            if (after.position !== 'absolute' || after.top !== '0px' || after.bottom !== '0px' || after.left !== '0px' || after.right !== '0px' || getComputedStyle(li).position !== 'relative') out.push('click area does not cover the cell');
+            return out; })");
+        Assert.True(problems.Length == 0, $"{theme}: " + string.Join("; ", problems));
+        await page.Context.CloseAsync();
+    }
+
+    [ChromiumTheory, MemberData(nameof(Themes))]
+    public async Task Quick_links_follow_the_hero_buttons_in_tab_order_and_each_shows_a_three_pixel_outline_on_its_cell(string theme)
+    {
+        await RoutesAsync(theme);
+        var page = await site.OpenAsync("/", 1440);
+        var seen = new List<string>();
+        var problems = new List<string>();
+        for (var i = 0; i < 30; i++)
+        {
+            await page.Keyboard.PressAsync("Tab");
+            var info = await page.EvaluateAsync<string[]>(@"() => {
+                const e = document.activeElement; const cell = e.closest('.quick-link');
+                const s = getComputedStyle(cell || e);
+                const region = e.closest('.hero') ? 'hero' : cell ? 'quick' : e.closest('header') ? 'header' : e.closest('footer') ? 'footer' : 'other';
+                return [region, s.outlineWidth, s.outlineStyle];
+            }");
+            seen.Add(info[0]);
+            if (info[0] == "quick" && (info[2] == "none" || double.Parse(info[1].Replace("px", ""), System.Globalization.CultureInfo.InvariantCulture) < 3)) problems.Add($"quick link {seen.Count} outline {info[1]} {info[2]}");
+        }
+        var first = seen.IndexOf("quick");
+        Assert.True(first > seen.IndexOf("hero") && seen.IndexOf("hero") >= 0, $"{theme}: {string.Join(",", seen)}");
+        Assert.Equal(4, seen.Count(s => s == "quick"));
+        Assert.Equal(new[] { "quick", "quick", "quick", "quick" }, seen.Skip(first).Take(4).ToArray()); // consecutive, in DOM order
+        Assert.True(problems.Count == 0, string.Join("; ", problems));
+        await page.Context.CloseAsync();
+    }
+
+    [ChromiumTheory, MemberData(nameof(Themes))]
+    public async Task With_reduced_motion_hovering_a_quick_link_leaves_the_arrow_where_it_is(string theme)
+    {
+        await RoutesAsync(theme);
+        var context = await site.Browser.NewContextAsync(new() { ViewportSize = new() { Width = 1440, Height = 900 }, ReducedMotion = ReducedMotion.Reduce, IgnoreHTTPSErrors = true });
+        var page = await context.NewPageAsync();
+        await page.GotoAsync(site.BaseUrl + "/");
+        await page.Locator(".quick-link").Nth(1).HoverAsync();
+        Assert.Equal("none", await page.EvaluateAsync<string>("() => getComputedStyle(document.querySelectorAll('.quick-link__arrow')[1]).transform"));
+        await context.CloseAsync();
+    }
+
+    [ChromiumTheory]
+    [InlineData(1440), InlineData(1500), InlineData(1920)]
+    public async Task Signature_headline_lines_are_each_one_line_on_wide_screens(int width)
+    {
+        await RoutesAsync("signature");
+        var page = await site.OpenAsync("/", width, 900);
+        var lines = await page.EvaluateAsync<int[]>("() => [...document.querySelectorAll('.hero--home h1 .hero__line')].map(e => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].filter(b => b.width > 2).map(b => Math.round(b.top))).size; })");
+        Assert.True(lines.Length >= 2 && lines.All(n => n == 1), $"@{width}: line boxes per headline line = {string.Join(",", lines)}");
+        await page.Context.CloseAsync();
+    }
+
+    [ChromiumFact]
+    public async Task Signature_headline_never_ends_on_a_single_orphan_word_at_390_when_a_line_has_three_or_more_words()
+    {
+        await RoutesAsync("signature");
+        var page = await site.OpenAsync("/", 390, 844);
+        var orphans = await page.EvaluateAsync<string[]>(@"() => [...document.querySelectorAll('.hero--home h1 .hero__line')].flatMap(e => {
+            const words = e.textContent.trim().split(/\s+/); if (words.length < 3) return [];
+            const tops = []; const walker = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+            for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+                const re = /\S+/g; let m;
+                while ((m = re.exec(n.data))) { const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); const b = r.getClientRects()[0]; if (b) tops.push(Math.round(b.top)); }
+            }
+            const counts = {}; tops.forEach(t => counts[t] = (counts[t] || 0) + 1);
+            const lastTop = Math.max(...tops); /* an orphan is a single word on the last line; a three-word line on two lines must put one word alone on the first */ return counts[lastTop] === 1 ? [e.textContent.trim() + ' -> ' + JSON.stringify(counts)] : []; })");
+        Assert.True(orphans.Length == 0, string.Join("; ", orphans));
+        await page.Context.CloseAsync();
+    }
+
     private static double Luminance(SKColor c)
     {
         double Ch(byte v) { var s = v / 255.0; return s <= 0.03928 ? s / 12.92 : Math.Pow((s + 0.055) / 1.055, 2.4); }
@@ -144,7 +245,7 @@ public class ThemeAccessibilityTests(Site<FullSiteFactory> site) : IClassFixture
     }
 
     [ChromiumTheory]
-    [InlineData(390), InlineData(1440)]
+    [InlineData(390), InlineData(1440), InlineData(1920)]
     public async Task Signature_hero_text_keeps_4_5_to_1_against_the_photograph_and_scrim(int width)
     {
         await RoutesAsync("signature");

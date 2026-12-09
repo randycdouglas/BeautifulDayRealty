@@ -89,7 +89,7 @@ public class ShellTests(SiteFactory factory) : IClassFixture<SiteFactory>
     {
         var doc = await factory.GetDocAsync("/");
         var hrefs = doc.QuerySelectorAll("main a").Select(a => a.GetAttribute("href")).ToArray();
-        Assert.All(hrefs, h => Assert.Contains(h, new[] { "/contact", "/buy", "/sell", "/relocate", "/rentals", "/communities", "/communities/houma", "/communities/bayou-cane", "/communities/thibodaux" }));
+        Assert.All(hrefs, h => Assert.Contains(h, new[] { "/contact", "/buy", "/sell", "/relocate", "/rentals", "/communities", "/communities/houma", "/communities/bayou-cane", "/communities/thibodaux", "/showing", "/home-valuation", "/relocation-guide" })); // S12b: the quick links
         Assert.Contains("/contact", hrefs);
         Assert.NotNull(doc.QuerySelector("main .closing-band h2"));
     }
@@ -139,6 +139,6 @@ public class NavigationShellTests(AllLiveSiteFactory factory) : IClassFixture<Al
         Assert.Empty(menu.QuerySelectorAll("a[aria-current]")); // "/" is not a nav item
         Assert.Empty(doc.QuerySelectorAll("script:not([type='application/ld+json'])"));
         Assert.NotNull(doc.QuerySelector("header a.button[href='/contact']"));
-        Assert.Equal(4, doc.QuerySelectorAll("nav").Length); // primary + footer Services, Company and Legal
+        Assert.Equal(5, doc.QuerySelectorAll("nav").Length); // primary + quick links (S12b) + footer Services, Company and Legal
     }
 }
