@@ -17,7 +17,7 @@
         {
             if (!font.HomeOnly || HttpContext?.Request.Path == "/")
             {
-                <link rel="preload" href="@Assets[font.Asset]" as="font" type="font/woff2" crossorigin />
+                <link rel="preload" href="/@font.Asset" as="font" type="font/woff2" crossorigin />
             }
         }
         <link rel="stylesheet" href="@Assets[theme.Stylesheet]" />

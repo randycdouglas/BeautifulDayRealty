@@ -129,13 +129,13 @@ public class NavigationShellTests(AllLiveSiteFactory factory) : IClassFixture<Al
         var doc = await factory.GetDocAsync("/");
         var menu = doc.QuerySelector("header details.site-nav-menu");
         var desktop = doc.QuerySelector("header ul.site-nav__desktop")!;
-        Assert.Equal(new[] { "Buy", "Sell", "Explore", "Our Team", "Let’s talk" }, desktop.QuerySelectorAll("a").Select(a => a.TextContent.Trim()).ToArray());
+        Assert.Equal(new[] { "Buy", "Sell", "Rent", "Our Team", "Communities", "Let’s talk" }, desktop.QuerySelectorAll("a").Select(a => a.TextContent.Trim()).ToArray());
         Assert.NotNull(menu);
         Assert.Equal("summary", menu!.FirstElementChild!.LocalName);
         Assert.NotNull(doc.QuerySelector("header nav[aria-label=Primary] ul"));
         var labels = menu.QuerySelectorAll("a").Select(a => a.TextContent.Trim()).ToArray();
-        Assert.Equal(new[] { "Buy", "Sell", "Explore", "Our Team", "Let’s talk" }, labels);
-        Assert.Equal("/communities", menu.QuerySelectorAll("a").First(a => a.TextContent.Trim() == "Explore").GetAttribute("href"));
+        Assert.Equal(new[] { "Buy", "Sell", "Rent", "Our Team", "Communities", "Let’s talk" }, labels);
+        Assert.Equal("/communities", menu.QuerySelectorAll("a").First(a => a.TextContent.Trim() == "Communities").GetAttribute("href"));
         Assert.Empty(menu.QuerySelectorAll("a[aria-current]")); // "/" is not a nav item
         Assert.Empty(doc.QuerySelectorAll("script:not([type='application/ld+json'])"));
         Assert.NotNull(doc.QuerySelector("header a.button[href='/contact']"));

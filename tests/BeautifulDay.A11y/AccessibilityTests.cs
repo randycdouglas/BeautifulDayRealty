@@ -141,7 +141,7 @@ public class NavigationMenuTests(Site<AllLiveSiteFactory> site) : IClassFixture<
     {
         var page = await site.OpenAsync("/", 1280);
         Assert.False(await page.Locator("header summary").IsVisibleAsync());
-        Assert.True(await page.Locator("header .site-nav__desktop .site-nav__link", new() { HasText = "Explore" }).IsVisibleAsync());
+        Assert.True(await page.Locator("header .site-nav__desktop .site-nav__link", new() { HasText = "Communities" }).IsVisibleAsync());
         var tablet = await site.OpenAsync("/", 768, 1024);
         Assert.False(await tablet.Locator("header summary").IsVisibleAsync());
         Assert.True(await tablet.Locator("header .site-nav__desktop").IsVisibleAsync());

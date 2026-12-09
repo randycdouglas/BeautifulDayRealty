@@ -538,8 +538,13 @@ public class SecurityHeaderTests(ProductionSiteFactory factory) : IClassFixture<
         // The test host serves the build-time asset manifest, which marks everything no-cache; the publish manifest marks hashed files
         // immutable with a one-year lifetime. scripts/release-check.ps1 checks that on the real publish folder.
         var doc = await (await factory.GetAsync(Http.Www + "/")).DocAsync();
-        var hrefs = doc.QuerySelectorAll("link[rel=stylesheet],link[rel=preload][as=font]").Select(l => "/" + l.GetAttribute("href")!.TrimStart('/')).ToList();
-        Assert.True(hrefs.Count >= 3, string.Join(", ", hrefs));
+        // Font preloads use the path the stylesheet's @font-face requests (site.css is frozen and names unhashed font files); a hashed preload URL would be a second, wasted fetch and the late swap that shifts layout.
+        var fonts = doc.QuerySelectorAll("link[rel=preload][as=font]").Select(l => l.GetAttribute("href")!).ToList();
+        Assert.NotEmpty(fonts);
+        Assert.All(fonts, h => Assert.StartsWith("/fonts/", h));
+        var hrefs = doc.QuerySelectorAll("link[rel=stylesheet]").Select(l => "/" + l.GetAttribute("href")!.TrimStart('/')).ToList();
+        Assert.NotEmpty(hrefs);
+        foreach (var font in fonts) Assert.Equal(HttpStatusCode.OK, (await factory.GetAsync(Http.Www + font)).StatusCode);
         foreach (var href in hrefs)
         {
             Assert.Matches(@"\.[a-z0-9]{6,}\.(css|woff2)$", href);

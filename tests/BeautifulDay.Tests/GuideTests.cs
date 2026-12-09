@@ -317,7 +317,7 @@ public class GuidePublicTests(SiteFactory factory) : IClassFixture<SiteFactory>
 
         var home = await factory.GetDocAsync("/");
         Assert.Contains(home.QuerySelectorAll("footer a"), a => a.TextContent.Trim() == "Guides" && a.GetAttribute("href") == "/guides");
-        Assert.Contains(home.QuerySelectorAll("header a"), a => a.TextContent.Trim() == "Explore" && a.GetAttribute("href") == "/communities"); // communities win while public
+        Assert.Contains(home.QuerySelectorAll("header a"), a => a.TextContent.Trim() == "Communities" && a.GetAttribute("href") == "/communities"); // communities win while public
         var section = home.QuerySelectorAll("main > section").Single(s => s.QuerySelector("li a[href^='/guides/']") is not null);
         Assert.Equal(["/guides/schools", "/guides/jobs"], section.QuerySelectorAll("li a").Select(a => a.GetAttribute("href")));
         Assert.Equal("Good to know before you move.", Norm(section.QuerySelector("h2")!.TextContent));
@@ -353,7 +353,7 @@ public class GuidePublicTests(SiteFactory factory) : IClassFixture<SiteFactory>
         try
         {
             var home = await factory.GetDocAsync("/");
-            Assert.Contains(home.QuerySelectorAll("header a"), a => a.TextContent.Trim() == "Explore" && a.GetAttribute("href") == "/guides");
+            Assert.Contains(home.QuerySelectorAll("header a"), a => a.TextContent.Trim() == "Guides" && a.GetAttribute("href") == "/guides");
         }
         finally
         {

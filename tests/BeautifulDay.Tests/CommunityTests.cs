@@ -213,7 +213,7 @@ public class CommunityPublicTests(SiteFactory factory) : IClassFixture<SiteFacto
     {
         await StartAsync();
         var home = await factory.GetDocAsync("/");
-        Assert.Contains(home.QuerySelectorAll("header a"), a => a.TextContent.Trim() == "Explore" && a.GetAttribute("href") == "/communities");
+        Assert.Contains(home.QuerySelectorAll("header a"), a => a.TextContent.Trim() == "Communities" && a.GetAttribute("href") == "/communities");
         Assert.Contains(home.QuerySelectorAll("footer a"), a => a.TextContent.Trim() == "Communities" && a.GetAttribute("href") == "/communities");
         var relocate = await factory.GetDocAsync("/relocate");
         Assert.Contains(relocate.QuerySelectorAll("main a"), a => a.TextContent.Trim().StartsWith("Explore Communities"));

@@ -109,14 +109,13 @@ public class V1HomeTests(SiteFactory factory) : IClassFixture<SiteFactory>
     }
 
     [Fact]
-    public async Task Header_has_no_guides_relocate_or_rentals_and_lets_talk_ends_each_list()
+    public async Task Header_has_no_guides_or_relocate_and_lets_talk_ends_each_list()
     {
         var doc = await factory.GetDocAsync("/");
         var header = doc.QuerySelector("header")!.TextContent;
         Assert.DoesNotContain("Guides", header);
         Assert.DoesNotContain("Relocate", header);
-        Assert.DoesNotContain("Rentals", header);
-        Assert.Equal(new[] { "Buy", "Sell", "Explore", "Buy", "Sell", "Explore" }, doc.QuerySelectorAll("header .site-nav__link").Select(a => a.TextContent.Trim()).ToArray()); // desktop list, then the menu panel
+        Assert.Equal(new[] { "Buy", "Sell", "Rent", "Communities", "Buy", "Sell", "Rent", "Communities" }, doc.QuerySelectorAll("header .site-nav__link").Select(a => a.TextContent.Trim()).ToArray()); // desktop list, then the menu panel
         Assert.Equal(2, doc.QuerySelectorAll("header a.button[href='/contact']").Length);
         Assert.All(doc.QuerySelectorAll("header ul"), ul => Assert.Equal("Let’s talk", ul.QuerySelector("li:last-child a")!.TextContent.Trim()));
     }

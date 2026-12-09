@@ -33,7 +33,7 @@
 
     protected override async Task OnInitializedAsync()
     {
-        items = await SiteNavItems.HeaderAsync(Routes);
+        items = await SiteNavItems.SignatureHeaderAsync(Routes);
         contactLive = await Routes.IsLiveAsync("contact");
     }
 
