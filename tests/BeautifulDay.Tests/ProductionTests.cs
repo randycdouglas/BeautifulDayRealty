@@ -442,7 +442,7 @@ public class ProductionOperationsTests
     }
 }
 
-public class ProductionIndexingTests(ProductionSiteFactory factory) : IClassFixture<ProductionSiteFactory>
+public class ProductionIndexingTests(UnlaunchedSiteFactory factory) : IClassFixture<UnlaunchedSiteFactory>
 {
     [Theory]
     [InlineData("https://www.beautifuldayrealty.com/")]

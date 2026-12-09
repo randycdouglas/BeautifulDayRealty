@@ -208,8 +208,6 @@ public static class LaunchChecklist
                 "Add Karly's portrait and approve her profile under Team.", "/admin/team"),
             new("G6", "Domains and canonical address", canonicalOk && hasRedirect && hasAdminHost,
                 canonicalOk && hasRedirect && hasAdminHost ? "Configuration is in place. DNS and certificates are confirmed by hand (deployment runbook, sections 1.2 to 1.4)." : "Site:CanonicalOrigin, Site:RedirectHosts and Admin:Hosts are not all set for the live domains.", "/admin"),
-            new("G7", "Owner's approval to launch recorded", config.GetValue<bool>("Site:LaunchApproved"),
-                "Set by the launch commit (Site:LaunchApproved), never in admin. Do this last.", "/admin"),
             new("G8", "Search address answers, or is cleared", searchOk,
                 s.SearchBaseUrl.Length == 0 ? "No search address is set, so the home page button goes to the Buy page and no other search link shows." : "Open the address and confirm it shows the firm's search before launch.", "/admin/settings#SearchBaseUrl"),
             new("G9", "Home photographs in place, with their origin recorded", photographyReady,

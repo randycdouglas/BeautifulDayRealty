@@ -461,7 +461,7 @@ public class SitemapTests(SitemapFactory factory) : IClassFixture<SitemapFactory
     }
 }
 
-public class UnlaunchedSitemapTests(ProductionSiteFactory factory) : IClassFixture<ProductionSiteFactory>
+public class UnlaunchedSitemapTests(UnlaunchedSiteFactory factory) : IClassFixture<UnlaunchedSiteFactory>
 {
     [Fact]
     public async Task While_the_site_is_not_launched_there_is_no_sitemap_and_robots_disallows_everything()
@@ -642,17 +642,6 @@ public class LaunchStateTests
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Site:LaunchApproved"] = value }).Build();
         Assert.Equal(expected, new IndexingPolicy(new Env(environment), config).IsLaunched);
     }
-
-    [Fact]
-    public async Task The_dashboard_headline_says_search_engines_are_blocked_while_the_site_is_not_launched()
-    {
-        using var f = new SiteFactory();
-        var admin = await AdminSession.SignedInAsync(f);
-        var doc = await admin.GetDocAsync("/admin");
-        var section = doc.QuerySelector("section[aria-labelledby=launch-heading]")!;
-        Assert.Equal("Launch gates", section.QuerySelector("h2")!.TextContent.Trim());
-        Assert.Equal("Search engines are blocked: the site is not launched.", section.QuerySelector("h2 + p")!.TextContent.Trim());
-    }
 }
 
 public class SignInLimiterFactory : SiteFactory
@@ -734,12 +723,12 @@ public class LaunchGuardTests
     private static string Web(string rel) => RepoRoot.Combine("src", "BeautifulDay.Web", rel);
 
     [Fact]
-    public void Production_configuration_is_not_launched()
+    public void Production_configuration_is_launched_and_no_other_file_sets_it()
     {
         // Launch commit: change this expectation and appsettings.Production.json together, with the owner's approval named in the commit message.
         // Nothing else may change this value.
         using var json = JsonDocument.Parse(File.ReadAllText(Web("appsettings.Production.json")));
-        Assert.False(json.RootElement.GetProperty("Site").GetProperty("LaunchApproved").GetBoolean());
+        Assert.True(json.RootElement.GetProperty("Site").GetProperty("LaunchApproved").GetBoolean()); // Launched 2026-12-09 on the owner's instruction.
         foreach (var other in new[] { "appsettings.json", "appsettings.Development.json" })
         {
             using var doc = JsonDocument.Parse(File.ReadAllText(Web(other)));

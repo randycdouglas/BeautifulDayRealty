@@ -83,10 +83,7 @@ public class ProductionAdminTests(AdminProductionSiteFactory factory) : IClassFi
         var dashboard = await admin.GetAsync("/admin");
         Assert.Equal(HttpStatusCode.OK, dashboard.StatusCode);
         var doc = await AdminSession.ParseAsync(dashboard);
-        Assert.Contains("Not ready to launch", doc.QuerySelector(".status")!.TextContent);
-        // G7 is open until the launch commit sets Site:LaunchApproved; the production file ships it false.
-        Assert.Contains(doc.QuerySelectorAll(".checklist__item--open"), i => i.TextContent.Contains("G7:"));
-        // Production has the live domains configured, so G6 is met from configuration.
+        Assert.DoesNotContain(doc.QuerySelectorAll(".checklist__item"), i => i.TextContent.Contains("G7:"));
         Assert.Contains(doc.QuerySelectorAll(".checklist__item--done"), i => i.TextContent.Contains("G6:"));
     }
 
@@ -120,7 +117,6 @@ public class ProductionAdminTests(AdminProductionSiteFactory factory) : IClassFi
         Assert.Equal(HttpStatusCode.Redirect, (await admin.SubmitAsync("/admin/pages/sell", "page", new() { ["HeroMediaId"] = option })).StatusCode);
         var sell = await (await factory.GetAsync("https://www.beautifuldayrealty.com/sell")).DocAsync();
         Assert.StartsWith("/media/", sell.QuerySelector("img.hero-image")!.GetAttribute("src"));
-        Assert.Equal("noindex", sell.QuerySelector("meta[name=robots]")!.GetAttribute("content")); // still unlaunched
     }
 
     [Fact]

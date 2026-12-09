@@ -169,3 +169,9 @@ public sealed class LaunchedSiteFactory : ProductionSiteFactory
 {
     public LaunchedSiteFactory() { Settings["Site:LaunchApproved"] = "true"; }
 }
+
+/// <summary>Production with <c>Site:LaunchApproved=false</c>, as before launch (the production file is launched since 2026-12-09).</summary>
+public sealed class UnlaunchedSiteFactory : ProductionSiteFactory
+{
+    public UnlaunchedSiteFactory() { Settings["Site:LaunchApproved"] = "false"; }
+}

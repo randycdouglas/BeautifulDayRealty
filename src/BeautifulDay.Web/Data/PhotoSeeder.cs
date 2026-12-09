@@ -63,7 +63,23 @@ public static class PhotoSeeder
             if (await db.SeedSets.AnyAsync(s => s.Name == setId)) continue;
             if (!await SeedSetAsync(db, library, logger, folder, setId, all.Where(p => p.SetId == setId).ToList())) return;
         }
+        await ReattachEmptyCardsAsync(db, all);
         services.GetRequiredService<SiteContent>().Invalidate();
+    }
+
+    /// <summary>A service page left with no card or hero photograph gets its seeded card photograph back, so its home page card shows again.</summary>
+    private static async Task ReattachEmptyCardsAsync(SiteDbContext db, List<SeedPhoto> all)
+    {
+        foreach (var photo in all.Where(p => p.Slot is "S1" or "S2" or "S3" or "S4"))
+        {
+            var (pageKey, _) = SlotTarget(photo.Slot);
+            var page = await db.SitePages.FirstOrDefaultAsync(p => p.Key == pageKey);
+            if (page is null || page.CardMediaId is not null || page.HeroMediaId is not null) continue;
+            var media = await db.Media.FirstOrDefaultAsync(m => m.SourceUrl == photo.SourceUrl);
+            if (media is null) continue;
+            page.CardMediaId = media.Id;
+        }
+        await db.SaveChangesAsync();
     }
 
     private static async Task<bool> SeedSetAsync(SiteDbContext db, MediaLibrary library, ILogger? logger, string folder, string setId, List<SeedPhoto> photos)

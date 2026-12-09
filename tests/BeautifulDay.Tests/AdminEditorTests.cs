@@ -191,7 +191,7 @@ public class AdminContentTests(SiteFactory factory) : IClassFixture<SiteFactory>
         var doc = await (await admin).GetDocAsync("/admin");
         Assert.Contains("Not ready to launch", doc.QuerySelector(".status")!.TextContent);
         var open = doc.QuerySelectorAll(".checklist__item--open").Select(i => i.TextContent).ToList();
-        foreach (var gate in new[] { "G1", "G2", "G4", "G5", "G6", "G7" })
+        foreach (var gate in new[] { "G1", "G2", "G4", "G5", "G6" })
         {
             Assert.Contains(open, text => text.Contains(gate + ":"));
         }
