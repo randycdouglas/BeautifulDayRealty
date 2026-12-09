@@ -74,7 +74,6 @@ else if (lead is not null)
                 <dt>Campaign</dt><dd>@string.Join(" / ", new[] { lead.UtmSource, lead.UtmMedium, lead.UtmCampaign }.Where(v => v.Length > 0))</dd>
             }
             <dt>Consent line shown</dt><dd>@lead.ConsentText</dd>
-            <dt>Privacy version</dt><dd>@(lead.PrivacyVersion.Length == 0 ? "(none set)" : lead.PrivacyVersion)</dd>
         </dl>
     </section>
 

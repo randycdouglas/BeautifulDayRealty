@@ -58,8 +58,6 @@
                    Hint="One or more email addresses, separated by commas. Where it appears: not on the website; these people get an email for each new inquiry." />
             <CheckField Id="SendAcknowledgements" Label="Email visitors a confirmation that their request was received" Value="m.SendAcknowledgements"
                         Hint="Off by default. Needs mail to be set up on the server. Where it appears: an email to the visitor; its wording is under Content, Confirmation email." />
-            <Field Id="PrivacyVersion" Label="Privacy policy version" Value="@m.PrivacyVersion" Error="@Err("PrivacyVersion")" MaxLength="50"
-                   Hint="Leave blank until the broker has approved the privacy policy. Where it appears: not on the website; it is saved with each inquiry as a record of which policy the visitor saw." />
         </fieldset>
 
         <fieldset>
@@ -112,7 +110,7 @@
             Street = F("Street"), City = F("City"), State = F("State"), Postal = F("Postal"), AreasServedText = FText("AreasServedText"),
             Phone = F("Phone"), PhoneVerified = Checked("PhoneVerified"), Email = F("Email"), HoursText = FText("HoursText"),
             LicenseText = F("LicenseText"), EqualHousingText = F("EqualHousingText"),
-            LeadNotifyEmails = F("LeadNotifyEmails"), SendAcknowledgements = Checked("SendAcknowledgements"), PrivacyVersion = F("PrivacyVersion"),
+            LeadNotifyEmails = F("LeadNotifyEmails"), SendAcknowledgements = Checked("SendAcknowledgements"),
             FacebookUrl = F("FacebookUrl"), InstagramUrl = F("InstagramUrl"), GoogleBusinessProfileUrl = F("GoogleBusinessProfileUrl"),
             SearchBaseUrl = F("SearchBaseUrl"), SearchAccountKey = F("SearchAccountKey"), SearchSendReturnUrl = Checked("SearchSendReturnUrl"),
         };
@@ -125,7 +123,7 @@
         row.Street = edited.Street; row.City = edited.City; row.State = edited.State; row.Postal = edited.Postal; row.AreasServedText = edited.AreasServedText;
         row.Phone = edited.Phone; row.PhoneVerified = edited.PhoneVerified; row.Email = edited.Email; row.HoursText = edited.HoursText;
         row.LicenseText = edited.LicenseText; row.EqualHousingText = edited.EqualHousingText;
-        row.LeadNotifyEmails = edited.LeadNotifyEmails; row.SendAcknowledgements = edited.SendAcknowledgements; row.PrivacyVersion = edited.PrivacyVersion;
+        row.LeadNotifyEmails = edited.LeadNotifyEmails; row.SendAcknowledgements = edited.SendAcknowledgements;
         row.FacebookUrl = edited.FacebookUrl; row.InstagramUrl = edited.InstagramUrl; row.GoogleBusinessProfileUrl = edited.GoogleBusinessProfileUrl;
         row.SearchBaseUrl = edited.SearchBaseUrl; row.SearchAccountKey = edited.SearchAccountKey; row.SearchSendReturnUrl = edited.SearchSendReturnUrl;
         await db.SaveChangesAsync();

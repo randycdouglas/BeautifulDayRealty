@@ -201,8 +201,6 @@ public static class LaunchChecklist
                 "Enter the number and tick \"verified\" only after the owner has confirmed it.", "/admin/settings#Phone"),
             new("G2", "License and brokerage disclosure line", s.LicenseText.Length > 0,
                 "Enter the wording the Louisiana Real Estate Commission requires, as supplied by the broker.", "/admin/settings#LicenseText"),
-            new("G3", "Privacy policy approved", s.PrivacyVersion.Length > 0,
-                "Approve the policy text under Content, then set the privacy version here.", "/admin/settings#PrivacyVersion"),
             new("G4", "Lead notification address and production mail", s.LeadNotifyEmails.Length > 0 && mailReady,
                 s.LeadNotifyEmails.Length == 0 ? "Enter the address that should receive new inquiries." : mailReady ? "Mail settings are present. Confirm a test message arrives." : "Mail settings (Email:*) are not in the server configuration, and a test message has not been confirmed.",
                 "/admin/settings#LeadNotifyEmails"),
