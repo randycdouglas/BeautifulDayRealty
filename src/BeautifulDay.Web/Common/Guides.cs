@@ -35,8 +35,7 @@ public sealed record Guide(string Slug, string? Title, string? Summary, string? 
         if (string.IsNullOrWhiteSpace(Title)) problems.Add("The title is blank.");
         if (string.IsNullOrWhiteSpace(Body)) problems.Add("The article text is blank.");
         if (string.IsNullOrWhiteSpace(Author)) problems.Add("The author is blank.");
-        if (ReviewedOn is null) problems.Add("The reviewed date is missing or not a date.");
-        else if (ReviewedOn.Value > DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1)) problems.Add("The reviewed date is in the future.");
+        if (ReviewedOn is { } r && r > DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1)) problems.Add("The reviewed date is in the future.");
         if (Sources.Count == 0) problems.Add("There is no source.");
         foreach (var source in Sources)
         {

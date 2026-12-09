@@ -33,7 +33,7 @@ public class GuideAdminTests(SiteFactory factory) : IClassFixture<SiteFactory>
         Assert.Equal(6, rows.Count);
         Assert.Equal("Flood zones and insurance in South Louisiana", rows[0].QuerySelector("th")!.TextContent.Trim());
         Assert.All(rows, r => Assert.Equal("Draft", r.QuerySelectorAll("td")[1].TextContent.Trim()));
-        Assert.All(rows, r => Assert.Equal("Not reviewed", r.QuerySelectorAll("td")[2].TextContent.Trim()));
+        Assert.All(rows, r => Assert.Equal("–", r.QuerySelectorAll("td")[2].TextContent.Trim()));
         Assert.Contains(rows[0].QuerySelectorAll("a"), a => a.GetAttribute("href") == "/admin/guides/flood-zones-insurance/preview");
         Assert.Contains(rows[0].QuerySelectorAll("a"), a => a.GetAttribute("href") == "/admin/guides/flood-zones-insurance");
         Assert.Contains(doc.QuerySelectorAll("header.admin-header a"), a => a.GetAttribute("href") == "/admin/guides");
@@ -43,11 +43,11 @@ public class GuideAdminTests(SiteFactory factory) : IClassFixture<SiteFactory>
     public async Task A_published_guide_with_a_problem_is_listed_as_not_shown_with_the_reason()
     {
         await ResetAsync();
-        await GuideTestHelpers.SetAsync(factory, "jobs", true, reviewed: "");
+        await GuideTestHelpers.SetAsync(factory, "jobs", true, reviewed: "2099-01-01");
         var doc = await (await admin).GetDocAsync("/admin/guides");
         var row = doc.QuerySelectorAll("tbody tr").Single(r => r.QuerySelector("th")!.TextContent.Contains("Working in South Louisiana"));
         Assert.Contains("Published but not shown:", row.TextContent);
-        Assert.Contains("The reviewed date is missing or not a date.", row.TextContent);
+        Assert.Contains("The reviewed date is in the future.", row.TextContent);
         await ResetAsync();
     }
 
@@ -85,10 +85,10 @@ public class GuideAdminTests(SiteFactory factory) : IClassFixture<SiteFactory>
     public async Task Publishing_with_a_missing_date_or_address_is_refused_with_the_reasons_and_keeps_the_typed_values()
     {
         await ResetAsync();
-        var noDate = await SaveAsync("jobs", Values(reviewed: "", published: "on", title: "My typed title"));
+        var noDate = await SaveAsync("jobs", Values(reviewed: "2099-01-01", published: "on", title: "My typed title"));
         Assert.Equal(HttpStatusCode.OK, noDate.StatusCode);
         var html = await noDate.Content.ReadAsStringAsync();
-        Assert.Contains("The reviewed date is missing or not a date.", html);
+        Assert.Contains("The reviewed date cannot be in the future.", html);
         Assert.Contains("My typed title", html);
         var noAddress = await SaveAsync("jobs", Values(sources: "Louisiana Workforce Commission |", published: "on"));
         Assert.Equal(HttpStatusCode.OK, noAddress.StatusCode);

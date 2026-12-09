@@ -182,6 +182,7 @@ public static class Seeder
         }
 
         await ApplyContentUpdatesAsync(db, updates ?? LoadUpdates());
+        await ApplySettingsDraftsAsync(db);
 
         try
         {
@@ -214,5 +215,22 @@ public static class Seeder
             }
             db.SeedSets.Add(new SeedSet { Name = set.Id, AppliedUtc = DateTime.UtcNow });
         }
+    }
+
+    /// <summary>Name of the set that fills blank broker-supplied settings with draft wording, once.</summary>
+    public const string SettingsDraftSetName = "settings-drafts-1";
+
+    /// <summary>Draft license line offered to the broker; she edits it in admin Settings.</summary>
+    public const string DraftLicenseText = "Beautiful Day Realty, LLC is a real estate brokerage licensed by the Louisiana Real Estate Commission. Karly Rodrigue, Broker.";
+
+    /// <summary>Fills blank broker-supplied settings with draft wording once; a value the broker has typed is never replaced.</summary>
+    private static async Task ApplySettingsDraftsAsync(SiteDbContext db)
+    {
+        if (await db.SeedSets.AnyAsync(s => s.Name == SettingsDraftSetName) || db.SeedSets.Local.Any(s => s.Name == SettingsDraftSetName)) return;
+        // A brand-new database keeps its blanks; drafts go only to a site that already has settings.
+        var fresh = db.SiteSettings.Local.Any(s => db.Entry(s).State == EntityState.Added);
+        var settings = fresh ? null : await db.SiteSettings.FirstOrDefaultAsync();
+        if (settings is not null && string.IsNullOrWhiteSpace(settings.LicenseText)) settings.LicenseText = DraftLicenseText;
+        db.SeedSets.Add(new SeedSet { Name = SettingsDraftSetName, AppliedUtc = DateTime.UtcNow });
     }
 }

@@ -22,7 +22,7 @@
                     <th scope="row">@label</th>
                     <td>@guide.Path</td>
                     <td>@GuideAdmin.Status(guide)</td>
-                    <td>@(guide.ReviewedOn is { } reviewed ? reviewed.ToString("yyyy-MM-dd") : "Not reviewed")</td>
+                    <td>@(guide.ReviewedOn is { } reviewed ? reviewed.ToString("yyyy-MM-dd") : "–")</td>
                     <td><a href="/admin/guides/@guide.Slug">Edit<span class="visually-hidden"> @label</span></a> · <a href="/admin/guides/@guide.Slug/preview">Preview<span class="visually-hidden"> @label</span></a></td>
                 </tr>
             }

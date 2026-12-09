@@ -66,7 +66,7 @@ public class GuideUnitTests
         Assert.Equal(["The address of \"Name\" must start with https://."], Make(sources: [new GuideSource("Name", "javascript:alert(1)")]).Problems());
         Assert.Equal(["The reviewed date is in the future."], Make(reviewed: DateOnly.FromDateTime(DateTime.UtcNow).AddDays(30)).Problems());
         var undated = new Guide("jobs", "T", "S", "B", "A", null, [new GuideSource("L", "https://example.org/")], new SitePage { Published = true });
-        Assert.Equal(["The reviewed date is missing or not a date."], undated.Problems());
+        Assert.Empty(undated.Problems());
     }
 
     [Fact]
@@ -218,7 +218,7 @@ public class GuidePublicTests(SiteFactory factory) : IClassFixture<SiteFactory>
     public async Task A_published_guide_that_fails_a_check_is_still_404_and_unlinked()
     {
         await GuideTestHelpers.ResetAsync(factory);
-        await GuideTestHelpers.SetAsync(factory, "jobs", true, reviewed: "");
+        await GuideTestHelpers.SetAsync(factory, "jobs", true, reviewed: "2099-01-01");
         Assert.Equal(HttpStatusCode.NotFound, (await factory.CreateSiteClient().GetAsync("/guides/jobs")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await factory.CreateSiteClient().GetAsync("/guides")).StatusCode);
         await GuideTestHelpers.SetAsync(factory, "jobs", true, sources: "Only | http://example.org/");
@@ -228,11 +228,11 @@ public class GuidePublicTests(SiteFactory factory) : IClassFixture<SiteFactory>
     }
 
     [Fact]
-    public async Task Publishing_needs_the_reviewed_date_and_an_https_address_on_every_source()
+    public async Task Publishing_needs_no_future_date_and_an_https_address_on_every_source()
     {
         await GuideTestHelpers.ResetAsync(factory);
         var client = factory.CreateSiteClient();
-        await GuideTestHelpers.SetAsync(factory, "schools", true, reviewed: "", sources: "A | https://example.org/");
+        await GuideTestHelpers.SetAsync(factory, "schools", true, reviewed: "2099-01-01", sources: "A | https://example.org/");
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/guides/schools")).StatusCode);
         await GuideTestHelpers.SetAsync(factory, "schools", true, sources: "A | https://example.org/");
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/guides/schools")).StatusCode);

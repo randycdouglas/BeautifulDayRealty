@@ -24,7 +24,7 @@
         <Field Id="Body" Label="Article" Value="@body" Error="@Err("Body")" Rows="24" MaxLength="20000"
                Hint="A blank line starts a new paragraph. Use ## Heading for a heading, a line starting with - for a list, **bold** and [label](/path or https://…) for a link. Required to publish. Where it appears: the main body of the guide, under the heading “What to know”." />
         <Field Id="Author" Label="Author" Value="@author" Error="@Err("Author")" MaxLength="100" Hint='Required to publish. Where it appears: under the summary at the top of the guide, as "By …".' />
-        <Field Id="ReviewedOn" Label="Reviewed on" Value="@reviewedOn" Error="@Err("ReviewedOn")" Type="date" Hint="The day you read the guide and checked its sources. Required to publish; it cannot be in the future. Where it appears: under the summary at the top of the guide, next to the author." />
+        <Field Id="ReviewedOn" Label="Reviewed on" Value="@reviewedOn" Error="@Err("ReviewedOn")" Type="date" Hint="Optional. The day you last checked the guide and its sources; leave blank to show no date. It cannot be in the future. Where it appears: under the summary at the top of the guide, next to the author." />
         <Field Id="Sources" Label="Sources" Value="@sources" Error="@Err("Sources")" Rows="6"
                Hint="One source per line: Label | https://address. For example: FloodSmart, the National Flood Insurance Program | https://www.floodsmart.gov/. Open every link before publishing. A guide needs at least one source, and every source needs an address. Where it appears: as a list of links at the bottom of the guide, under “Where to learn more”." />
 
@@ -41,7 +41,7 @@
             </select>
         </div>
         <CheckField Id="Published" Label="Published" Value="published" Error="@Err("Published")"
-                    Hint="Where it appears: when ticked, the guide shows on the Guides page and under “More guides” on the other guides. When unticked the guide answers 404 and is left out of every list and link. To publish, the guide needs a title, article, author, reviewed date and at least one source, with an https address on every source." />
+                    Hint="Where it appears: when ticked, the guide shows on the Guides page and under “More guides” on the other guides. When unticked the guide answers 404 and is left out of every list and link. To publish, the guide needs a title, article, author and at least one source, with an https address on every source." />
 
         <button class="button" type="submit">Save guide</button>
     </form>
