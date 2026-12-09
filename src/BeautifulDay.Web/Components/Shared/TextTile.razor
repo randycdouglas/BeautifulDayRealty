@@ -1,0 +1,17 @@
+@* The text counterpart of ImageTile, for lists that have no photographs: a rule, heading, text and one link. Never a placeholder image. *@
+<li class="tile tile--text">
+    <h3>@Title</h3>
+    @if (!string.IsNullOrWhiteSpace(Text))
+    {
+        <p class="tile__text">@Text</p>
+    }
+    <a class="tile__link" href="@Href">@LinkLabel<span aria-hidden="true">&nbsp;→</span>@if (!string.IsNullOrWhiteSpace(HiddenLinkText)) { <span class="visually-hidden"> @HiddenLinkText</span> }</a>
+</li>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Text { get; set; }
+    [Parameter, EditorRequired] public string LinkLabel { get; set; } = "";
+    [Parameter, EditorRequired] public string Href { get; set; } = "";
+    [Parameter] public string? HiddenLinkText { get; set; }
+}

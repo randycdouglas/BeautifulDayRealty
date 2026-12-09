@@ -81,7 +81,7 @@ public class ShellTests(SiteFactory factory) : IClassFixture<SiteFactory>
             }
         }
         var home = await factory.GetDocAsync("/");
-        Assert.DoesNotContain(home.QuerySelectorAll("a[href]"), a => a.GetAttribute("href") is "/communities" or "/our-team" or "/guides");
+        Assert.DoesNotContain(home.QuerySelectorAll("a[href]"), a => a.GetAttribute("href") is "/our-team" or "/guides");
     }
 
     [Fact]
@@ -89,7 +89,7 @@ public class ShellTests(SiteFactory factory) : IClassFixture<SiteFactory>
     {
         var doc = await factory.GetDocAsync("/");
         var hrefs = doc.QuerySelectorAll("main a").Select(a => a.GetAttribute("href")).ToArray();
-        Assert.All(hrefs, h => Assert.Contains(h, new[] { "/contact", "/buy", "/sell", "/relocate", "/rentals" }));
+        Assert.All(hrefs, h => Assert.Contains(h, new[] { "/contact", "/buy", "/sell", "/relocate", "/rentals", "/communities", "/communities/houma", "/communities/bayou-cane", "/communities/thibodaux" }));
         Assert.Contains("/contact", hrefs);
         Assert.NotNull(doc.QuerySelector("main .closing-band h2"));
     }

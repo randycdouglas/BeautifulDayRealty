@@ -136,7 +136,7 @@ public class TeamPublicTests(SiteFactory factory) : IClassFixture<SiteFactory>
         var home = await factory.GetDocAsync("/");
         Assert.NotNull(home.QuerySelector("main .split-feature img.split-feature__media"));
         Assert.Contains(home.QuerySelectorAll("main a"), a => a.TextContent.Trim().StartsWith("Get to know us") && a.GetAttribute("href") == "/our-team");
-        Assert.Equal(4, home.QuerySelectorAll("main .tile").Length); // the four service cards only; no agent cards with one agent
+        Assert.Equal(4, home.QuerySelectorAll("main .tile:not(.tile--text)").Length); // the four service cards only; no agent cards with one agent
         Assert.Contains(home.QuerySelectorAll("header a"), a => a.GetAttribute("href") == "/our-team");
         Assert.Contains(home.QuerySelectorAll("footer a"), a => a.GetAttribute("href") == "/our-team");
 
@@ -184,8 +184,8 @@ public class TeamPublicTests(SiteFactory factory) : IClassFixture<SiteFactory>
         Assert.Equal("Meet Karly Rodrigue, Angela Fanguy and Sarah Smith at Beautiful Day Realty in Houma.", team.QuerySelector("meta[name=description]")!.GetAttribute("content"));
 
         var home = await factory.GetDocAsync("/");
-        Assert.Equal(7, home.QuerySelectorAll("main .tile").Length);
-        Assert.Equal("The people behind Beautiful Day", home.QuerySelectorAll("main .eyebrow").Last().TextContent.Trim());
+        Assert.Equal(7, home.QuerySelectorAll("main .tile:not(.tile--text)").Length);
+        Assert.Contains("The people behind Beautiful Day", home.QuerySelectorAll("main .eyebrow").Select(e => e.TextContent.Trim()));
     }
 
     [Fact]
@@ -199,7 +199,7 @@ public class TeamPublicTests(SiteFactory factory) : IClassFixture<SiteFactory>
         Assert.Equal("Karly Rodrigue", Assert.Single(doc.QuerySelectorAll("h1")).TextContent.Trim());
         Assert.Equal("Karly Rodrigue | Beautiful Day Realty", doc.Title);
         Assert.Equal(["Home", "Our Team", "Karly Rodrigue"], doc.QuerySelectorAll(".breadcrumbs li").Select(l => l.TextContent.Trim()));
-        var connect = Assert.Single(doc.QuerySelectorAll("main a.button"));
+        var connect = Assert.Single(doc.QuerySelectorAll("main a.button[href^='/contact']"));
         Assert.Equal("Connect With Karly", connect.TextContent.Trim());
         Assert.Equal("/contact?agent=karly-rodrigue", connect.GetAttribute("href"));
         Assert.Empty(doc.QuerySelectorAll("main a[href^='tel:']"));

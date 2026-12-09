@@ -83,12 +83,12 @@ public class SettingsTests(SiteFactory factory) : IClassFixture<SiteFactory>
     }
 
     [Fact]
-    public async Task Seed_has_fourteen_pages_and_search_url_blank_in_development()
+    public async Task Seed_has_eighteen_pages_and_search_url_blank_in_development()
     {
         var db = await factory.Services.GetRequiredService<IDbContextFactory<Web.Data.SiteDbContext>>().CreateDbContextAsync();
         await using (db)
         {
-            Assert.Equal(14, await db.SitePages.CountAsync());
+            Assert.Equal(18, await db.SitePages.CountAsync());
             var s = await db.SiteSettings.SingleAsync();
             Assert.Equal("", s.SearchBaseUrl);
             Assert.Equal("", s.Phone);

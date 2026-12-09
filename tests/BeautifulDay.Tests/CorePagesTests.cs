@@ -51,7 +51,7 @@ internal static class Spec
         // S4 (S4_TEAM_DESIGN.md 3.4): eyebrows from the visual reference, and the home.5 and our-team headings set on two lines.
         "home.4.eyebrow", "home.5.eyebrow", "our-team.1.eyebrow",
         // V3 (V3_IMPLEMENTATION_PLAN.md 3.4): the reference wording for the home page.
-        "home.3.eyebrow", "home.3.headline", "home.3.rentals.title", "home.3.rentals.text", "home.3.rentals.link", "home.4.headline", "home.6.eyebrow", "home.6.headline", "home.7.eyebrow", "home.7.headline", "home.9.headline", "home.9.body",
+        "home.3.eyebrow", "home.3.headline", "home.3.rentals.title", "home.3.rentals.text", "home.3.rentals.link", "home.4.headline", "home.6.eyebrow", "home.6.headline", "community-west-end.1.body", "home.6.link", "home.6.region.title", "home.6.region.link", "home.7.eyebrow", "home.7.headline", "home.9.headline", "home.9.body",
         "privacy.body", // replaced by content-7 (the draft policy)
         // S6 (S6_LEAD_CAPTURE_DESIGN.md 4): form, thank-you, acknowledgement and error copy written for the slice; the spec has none.
         "contact.form.headline", "home-valuation.form.headline", "showing.form.headline", "relocation-guide.form.headline", "form.required.note", "form.consent", "form.error.save", "form.error.expired", "thanks.headline", "thanks.contact.body", "thanks.valuation.body", "thanks.showing.body", "thanks.relocation-guide.body", "thanks.agent.body", "formerror.headline", "formerror.body", "ack.subject", "ack.body",
@@ -221,15 +221,15 @@ public class CorePagesTests(SiteFactory factory) : IClassFixture<SiteFactory>
     {
         var doc = await factory.GetDocAsync("/");
         var text = Spec.PageText(doc);
-        foreach (var banned in new[] { "Meet Karly", "Karly", "Angela", "Sarah", "Bayou Cane", "Thibodaux", "West End", "In our clients", "Good to know before you move",
+        foreach (var banned in new[] { "Meet Karly", "Karly", "Angela", "Sarah", "West End", "In our clients", "Good to know before you move",
                      "Real people. Real connections.", "Life in South Louisiana", "Draft, not public" })
         {
             Assert.DoesNotContain(banned, text);
         }
         var h2s = doc.QuerySelectorAll("main h2").Select(h => h.TextContent.Trim()).ToArray();
         var b = Spec.SeedBlocks();
-        Assert.Equal(new[] { Spec.Norm(b["home.3.headline"]), Spec.Norm(b["home.9.headline"]) }, h2s.Select(Spec.Norm).ToArray());
-        Assert.Equal(4, doc.QuerySelectorAll("main .tile").Length);
+        Assert.Equal(new[] { Spec.Norm(b["home.3.headline"]), Spec.Norm(b["home.6.headline"]), Spec.Norm(b["home.9.headline"]) }, h2s.Select(Spec.Norm).ToArray()); // plus the communities band (S5)
+        Assert.Equal(4, doc.QuerySelectorAll("main .tile:not(.tile--text)").Length);
     }
 
     [Fact]
@@ -250,7 +250,7 @@ public class CorePagesTests(SiteFactory factory) : IClassFixture<SiteFactory>
         var relocate = Links(await factory.GetDocAsync("/relocate"));
         Assert.Contains("Request the Relocation Guide>/relocation-guide", relocate);
         Assert.Contains("Contact Us>/contact", relocate);
-        Assert.DoesNotContain(relocate, l => l.Contains("/communities"));
+        Assert.Contains(relocate, l => l.EndsWith(">/communities")); // S5: Explore Communities is live on a fresh database
         var rentals = Links(await factory.GetDocAsync("/rentals"));
         Assert.Contains("Ask About Rentals>/contact?interest=rentals", rentals);
         Assert.Contains("Send an Inquiry>/contact?interest=rentals", rentals);
@@ -258,7 +258,7 @@ public class CorePagesTests(SiteFactory factory) : IClassFixture<SiteFactory>
         foreach (var route in Spec.Routes)
         {
             var all = Links(await factory.GetDocAsync(route));
-            Assert.DoesNotContain(all, l => l.Contains("Search Homes") || l.EndsWith(">/guides") || l.EndsWith(">/communities") || l.EndsWith(">/our-team"));
+            Assert.DoesNotContain(all, l => l.Contains("Search Homes") || l.EndsWith(">/guides") || l.EndsWith(">/our-team"));
         }
     }
 
@@ -320,7 +320,7 @@ public class ServicePageUnpublishTests(SiteFactory factory) : IClassFixture<Site
     {
         var before = await factory.GetDocAsync("/");
         Assert.Contains(before.QuerySelectorAll("main .tile a"), a => a.GetAttribute("href") == "/rentals");
-        Assert.Equal(4, before.QuerySelectorAll("main .tile").Length); // Rentals is the fourth service card (V3-R1)
+        Assert.Equal(4, before.QuerySelectorAll("main .tile:not(.tile--text)").Length); // Rentals is the fourth service card (V3-R1)
         await factory.UpdatePageAsync("rentals", p => p.Published = false);
         try
         {
@@ -330,7 +330,7 @@ public class ServicePageUnpublishTests(SiteFactory factory) : IClassFixture<Site
             Assert.Equal("Page not found", gone.QuerySelector("h1")!.TextContent.Trim());
             var home = await factory.GetDocAsync("/");
             Assert.DoesNotContain(home.QuerySelectorAll("a[href]"), a => a.GetAttribute("href") == "/rentals");
-            Assert.Equal(3, home.QuerySelectorAll("main .tile").Length);
+            Assert.Equal(3, home.QuerySelectorAll("main .tile:not(.tile--text)").Length);
             Assert.Equal(HttpStatusCode.OK, (await factory.CreateSiteClient().GetAsync("/buy")).StatusCode);
         }
         finally
@@ -349,10 +349,10 @@ public class DraftPreviewTests(DraftsSiteFactory factory) : IClassFixture<Drafts
         var doc = await factory.GetDocAsync("/");
         var b = Spec.SeedBlocks();
         var markers = doc.QuerySelectorAll("main .draft-marker");
-        Assert.Equal(4, markers.Length);
+        Assert.Equal(3, markers.Length); // the communities band (S5) is live, so it is no draft
         Assert.All(markers, m => Assert.Equal("Draft, not public", m.TextContent.Trim()));
         var text = Spec.MainText(doc);
-        foreach (var n in new[] { "home.4.headline", "home.4.body", "home.5.headline", "home.6.headline", "home.7.headline" })
+        foreach (var n in new[] { "home.4.headline", "home.4.body", "home.5.headline", "home.7.headline" })
         {
             Assert.Contains(Spec.Norm(b[n]), text);
         }

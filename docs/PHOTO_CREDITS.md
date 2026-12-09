@@ -29,10 +29,10 @@ Sizes are the smallest acceptable upload in pixels; larger is better up to about
 | P1 | Team card and profile: Karly Rodrigue | 3:4 upright | 1200 × 1600 | Individual portrait; the three portraits share light, distance and background | **Owner supplies** | S4 |
 | P2 | Team card and profile: Angela Fanguy | 3:4 | 1200 × 1600 | As P1 | **Owner supplies** | S4 |
 | P3 | Team card and profile: Sarah Smith | 3:4 | 1200 × 1600 | As P1 | **Owner supplies** | S4 |
-| C1 | Community card and page hero: Houma | 4:3 card; page hero as H1 | 2400 × 1800 | Houma streetscape or bayou-side scene | Stock allowed; owner's or commissioned local photo preferred | S5 (required to publish the community) |
-| C2 | Bayou Cane | 4:3; hero | 2400 × 1800 | Residential street or bayou scene | Stock allowed (a located photo is unlikely; a regional scene with regional alt text, or the owner's photo) | S5 |
-| C3 | Thibodaux | 4:3; hero | 2400 × 1800 | Downtown Thibodaux or Bayou Lafourche | Stock allowed; located photo preferred | S5 |
-| C4 | West End | 4:3; hero | 2400 × 1800 | To be chosen once Karly confirms what "West End" means | Owner's photo preferred; stock regional scene allowed | S5 |
+| C1 | Community card and page hero: Houma | 4:3 card; page hero as H1 | 2400 × 1800 | Houma streetscape or bayou-side scene | Stock allowed; owner's or commissioned local photo preferred | S5 (optional: owner-supplied or located stock; the site launches text-first) |
+| C2 | Bayou Cane | 4:3; hero | 2400 × 1800 | Residential street or bayou scene | Stock allowed (a located photo is unlikely; a regional scene with regional alt text, or the owner's photo) | S5 (optional; text-first launch) |
+| C3 | Thibodaux | 4:3; hero | 2400 × 1800 | Downtown Thibodaux or Bayou Lafourche | Stock allowed; located photo preferred | S5 (optional; text-first launch) |
+| C4 | West End | 4:3; hero | 2400 × 1800 | To be chosen once Karly confirms what "West End" means | Owner's photo preferred; stock regional scene allowed | S5 (optional; text-first launch) |
 | G1–G6 | Guide cards (three show on home) and guide page headers | 4:3 | 1600 × 1200 | One per guide, matching its subject without drama: flood zones and insurance (raised home or calm waterfront, never flood damage), hurricane preparedness (shuttered porch or clear sky over a sturdy home, never destruction), waterfront living (dock, bayou), and the other three guides by the same logic | Stock allowed | S7 (required to publish each guide) |
 | I1–I4 | Inner page heroes: `/buy`, `/sell`, `/relocate`, `/rentals` | As H1 | 2400 × 1800 | Related to the page; `/rentals` shows a welcoming furnished interior or porch, never a specific bookable property | Stock allowed. **Optional**: without one the page uses the text-only hero | Any time, through admin |
 | O1 | Social sharing image (S10) | 1200 × 630 | 1200 × 630 | Derived from H1 by cropping | Same record as H1 | S10 |
@@ -70,3 +70,4 @@ These are not in the repository; they are uploaded in admin. This table tracks w
 - The H1 row for H1-home-hero-oaks.jpg is provisional. Candidates considered are listed in .local/v3-hero-candidates/candidates.md (not committed). None matched the brief fully (house on the right, calm dark left); a commissioned or owner photograph would. The earlier porch photograph (Courtney Sargent) is retired from the hero but stays in the repository and library.
 - K1 (Karly's story photograph) is the owner-supplied fishing photograph, uploaded through admin, never committed.
 - Slots now: S1 to S4 are 4:3 tiles (S4 is the Rentals card, V3-R1), K1 is 5:4, P1 to P3 are 4:5, C0 (Bayou living tile) is added; G1 to G6 are not shown on the home page.
+- S5: C0 to C4 are optional. The site launches text-first; a photograph is used on a community only when it was taken there and its source is recorded (`S5_COMMUNITIES_DESIGN.md` C-1, C-4, C-6). No stock photograph is downloaded for S5.

@@ -7,22 +7,26 @@ namespace BeautifulDay.Web.Data;
 /// </summary>
 public static class Seeder
 {
-    private static readonly (string Key, string Title, string Description)[] Pages =
+    private static readonly (string Key, string Title, string Description, bool Published)[] Pages =
     [
-        ("home", "Beautiful Day Realty | Houma & South Louisiana Real Estate", "Buy, sell or relocate with personal guidance from Beautiful Day Realty in Houma, Louisiana."),
-        ("buy", "Buying a Home in Houma | Beautiful Day Realty", "Explore the homebuying process in South Louisiana with local guidance and access to property search."),
-        ("sell", "Sell Your Home in Houma | Beautiful Day Realty", "Get thoughtful guidance on preparing, pricing and selling your South Louisiana home."),
-        ("relocate", "Relocating to South Louisiana | Beautiful Day Realty", "Plan your move to Houma, Thibodaux and nearby communities with practical local resources."),
-        ("rentals", "Vacation & Short-Term Rentals | Beautiful Day Realty", "Ask Beautiful Day Realty about vacation and short-term rental options in South Louisiana."),
-        ("our-team", "Meet Our Team | Beautiful Day Realty", "Meet Karly Rodrigue, Angela Fanguy and Sarah Smith at Beautiful Day Realty in Houma."),
-        ("communities", "Explore South Louisiana Communities | Beautiful Day Realty", "Discover Houma, Bayou Cane, Thibodaux, West End and nearby South Louisiana communities."),
-        ("guides", "South Louisiana Real Estate Guides | Beautiful Day Realty", "Practical guides to flood insurance, hurricane preparation, relocation and living in South Louisiana."),
-        ("home-valuation", "Request a Home Valuation | Beautiful Day Realty", "Tell us about your property. We can discuss comparable sales and the factors that influence its potential market value. This is not an appraisal."),
-        ("showing", "Request a Showing | Beautiful Day Realty", "Share the property you are interested in and your preferred times. A request is not a confirmed appointment."),
-        ("relocation-guide", "Request a Relocation Guide | Beautiful Day Realty", "Tell us a little about your plans and request our relocation resources."),
-        ("contact", "Contact Beautiful Day Realty | Beautiful Day Realty", "Whether you are ready to move or just exploring your options, we would love to hear from you."),
-        ("privacy", "Privacy Policy | Beautiful Day Realty", "Learn how Beautiful Day Realty handles website inquiries and personal information."),
-        ("accessibility", "Accessibility | Beautiful Day Realty", "Learn about our accessibility commitment and how to report a website barrier."),
+        ("home", "Beautiful Day Realty | Houma & South Louisiana Real Estate", "Buy, sell or relocate with personal guidance from Beautiful Day Realty in Houma, Louisiana.", true),
+        ("buy", "Buying a Home in Houma | Beautiful Day Realty", "Explore the homebuying process in South Louisiana with local guidance and access to property search.", true),
+        ("sell", "Sell Your Home in Houma | Beautiful Day Realty", "Get thoughtful guidance on preparing, pricing and selling your South Louisiana home.", true),
+        ("relocate", "Relocating to South Louisiana | Beautiful Day Realty", "Plan your move to Houma, Thibodaux and nearby communities with practical local resources.", true),
+        ("rentals", "Vacation & Short-Term Rentals | Beautiful Day Realty", "Ask Beautiful Day Realty about vacation and short-term rental options in South Louisiana.", true),
+        ("our-team", "Meet Our Team | Beautiful Day Realty", "Meet Karly Rodrigue, Angela Fanguy and Sarah Smith at Beautiful Day Realty in Houma.", true),
+        ("communities", "Explore South Louisiana Communities | Beautiful Day Realty", "Discover Houma, Bayou Cane, Thibodaux, West End and nearby South Louisiana communities.", true),
+        ("guides", "South Louisiana Real Estate Guides | Beautiful Day Realty", "Practical guides to flood insurance, hurricane preparation, relocation and living in South Louisiana.", true),
+        ("home-valuation", "Request a Home Valuation | Beautiful Day Realty", "Tell us about your property. We can discuss comparable sales and the factors that influence its potential market value. This is not an appraisal.", true),
+        ("showing", "Request a Showing | Beautiful Day Realty", "Share the property you are interested in and your preferred times. A request is not a confirmed appointment.", true),
+        ("relocation-guide", "Request a Relocation Guide | Beautiful Day Realty", "Tell us a little about your plans and request our relocation resources.", true),
+        ("contact", "Contact Beautiful Day Realty | Beautiful Day Realty", "Whether you are ready to move or just exploring your options, we would love to hear from you.", true),
+        ("privacy", "Privacy Policy | Beautiful Day Realty", "Learn how Beautiful Day Realty handles website inquiries and personal information.", true),
+        ("accessibility", "Accessibility | Beautiful Day Realty", "Learn about our accessibility commitment and how to report a website barrier.", true),
+        ("community-houma", "Houma Real Estate & Community Guide | Beautiful Day Realty", "Explore Houma, Louisiana, with practical homebuying and relocation guidance from Beautiful Day Realty.", true),
+        ("community-bayou-cane", "Bayou Cane Real Estate & Community Guide | Beautiful Day Realty", "Explore Bayou Cane, Louisiana, with practical homebuying and relocation guidance from Beautiful Day Realty.", true),
+        ("community-thibodaux", "Thibodaux Real Estate & Community Guide | Beautiful Day Realty", "Explore Thibodaux, Louisiana, with practical homebuying and relocation guidance from Beautiful Day Realty.", true),
+        ("community-west-end", "West End Real Estate & Community Guide | Beautiful Day Realty", "Explore the West End area with practical homebuying and relocation guidance from Beautiful Day Realty.", false),
     ];
 
     /// <summary>The embedded seed copy (<c>Data/Seed/content.json</c>): spec section 6 verbatim, plus functional text for 404 and error pages.</summary>
@@ -115,11 +119,11 @@ public static class Seeder
         }
 
         var pageKeys = (await db.SitePages.Select(p => p.Key).ToListAsync()).ToHashSet();
-        foreach (var (key, title, description) in Pages)
+        foreach (var (key, title, description, published) in Pages)
         {
             if (!pageKeys.Contains(key))
             {
-                db.SitePages.Add(new SitePage { Key = key, Title = title, MetaDescription = description, Published = true });
+                db.SitePages.Add(new SitePage { Key = key, Title = title, MetaDescription = description, Published = published });
             }
         }
 

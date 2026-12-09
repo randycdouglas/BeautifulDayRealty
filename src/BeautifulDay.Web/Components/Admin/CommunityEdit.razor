@@ -1,0 +1,138 @@
+@page "/admin/communities/{Slug}"
+@layout AdminLayout
+@attribute [Authorize(Roles = AdminDefaults.Role)]
+@inherits AdminPageBase
+
+<PageTitle>@(heading) | Communities | Admin</PageTitle>
+
+@if (page is not null)
+{
+    <nav aria-label="Breadcrumb" class="admin-crumbs"><a href="/admin/communities">Communities</a> / @heading</nav>
+    <h1>@heading</h1>
+    <SavedNotice Show="JustSaved" />
+    <p class="notice">Describe the place, not the people. No school ratings, no safety or crime claims, nothing about who lives there.</p>
+    <ErrorSummary Errors="Errors" />
+
+    <form method="post" @onsubmit="SaveAsync" @formname="community-edit" class="admin-form">
+        <AntiforgeryToken />
+        <Field Id="Name" Label="Name" Value="@name" Error="@Err("Name")" Required="true" MaxLength="100" />
+        <p><strong>Web address:</strong> /communities/@Slug (it never changes, even if the name does)</p>
+        <Field Id="Title" Label="Browser title" Value="@title" Error="@Err("Title")" Required="true" MaxLength="200" Hint="Shown in the browser tab and in search results." />
+        <Field Id="MetaDescription" Label="Search description" Value="@description" Error="@Err("MetaDescription")" Rows="3" MaxLength="500" />
+        <Field Id="Headline" Label="Heading" Value="@headline" Error="@Err("Headline")" MaxLength="200" Hint="The main heading of the page. Required to publish." />
+        <Field Id="HeroLine" Label="Introduction" Value="@heroLine" Error="@Err("HeroLine")" Rows="3" MaxLength="1000" Hint="Shown under the heading and on the community's tile." />
+        <Field Id="Body" Label="More about this place" Value="@body" Error="@Err("Body")" Rows="10" MaxLength="8000"
+               Hint="Optional. A blank line starts a new paragraph. Use ## Heading for a heading, a line starting with - for a list, **bold** and [label](/contact) for a link." />
+
+        <div class="field">
+            <label for="HeroMediaId">Hero photograph</label>
+            <p class="field__hint" id="HeroMediaId-hint">Optional. With none the page opens with text only. Upload under <a href="/admin/media">Photos</a> first and record the source.</p>
+            @if (Err("HeroMediaId") is { } heroError) { <p class="validation-message" id="HeroMediaId-error"><span class="visually-hidden">Error: </span>@heroError</p> }
+            <select id="HeroMediaId" name="HeroMediaId" aria-describedby="@(Err("HeroMediaId") is null ? "HeroMediaId-hint" : "HeroMediaId-hint HeroMediaId-error")">
+                <option value="" selected="@(heroId is null)">None (text only)</option>
+                @foreach (var item in media)
+                {
+                    <option value="@item.Id" selected="@(heroId == item.Id)">@CommunityAdmin.Describe(item)</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="CardMediaId">Card photograph</label>
+            <p class="field__hint" id="CardMediaId-hint">Optional. With none, the hero photograph is used on cards.</p>
+            @if (Err("CardMediaId") is { } cardError) { <p class="validation-message" id="CardMediaId-error"><span class="visually-hidden">Error: </span>@cardError</p> }
+            <select id="CardMediaId" name="CardMediaId" aria-describedby="@(Err("CardMediaId") is null ? "CardMediaId-hint" : "CardMediaId-hint CardMediaId-error")">
+                <option value="" selected="@(cardId is null)">None (use the hero photograph)</option>
+                @foreach (var item in media)
+                {
+                    <option value="@item.Id" selected="@(cardId == item.Id)">@CommunityAdmin.Describe(item)</option>
+                }
+            </select>
+        </div>
+        <CheckField Id="PhotoLocationConfirmed" Label="@($"This photograph was taken in {(name.Length > 0 ? name : Slug)}")" Value="false" Error="@Err("PhotoLocationConfirmed")"
+                    Hint="Required whenever a photograph is chosen above. Confirm it again each time you save." />
+        <CheckField Id="Published" Label="Published" Value="published"
+                    Hint="When unticked the page answers 404 and the community is left out of every list, the home page and the search description." />
+
+        <button class="button" type="submit">Save community</button>
+    </form>
+}
+
+@code {
+    [Parameter] public string Slug { get; set; } = "";
+
+    private SitePage? page;
+    private List<Media> media = [];
+    private string name = "", title = "", description = "", headline = "", heroLine = "", body = "";
+    private int? heroId, cardId;
+    private bool published;
+
+    private string heading => page is null ? "Community" : name.Length > 0 ? name : Slug;
+    private string Key => CommunityCatalog.PageKey(Slug);
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!CommunityCatalog.IsKnown(Slug)) { Nav.NotFound(); return; }
+        await using var db = await Factory.CreateDbContextAsync();
+        page = await db.SitePages.AsNoTracking().FirstOrDefaultAsync(p => p.Key == Key);
+        if (page is null) { Nav.NotFound(); return; }
+        media = await db.Media.AsNoTracking().OrderByDescending(m => m.Id).ToListAsync();
+        var blocks = await db.ContentBlocks.AsNoTracking().Where(b => b.Key.StartsWith(Key + ".")).ToDictionaryAsync(b => b.Key, b => b.Text);
+        string Block(string suffix) => blocks.GetValueOrDefault(Key + suffix, "").Trim();
+        (name, headline, heroLine, body) = (Block(".name"), Block(".1.headline"), Block(".1.body"), Block(".2.body"));
+        (title, description, heroId, cardId, published) = (page.Title, page.MetaDescription, page.HeroMediaId, page.CardMediaId, page.Published);
+    }
+
+    private string? CheckPhoto(string field, int? id)
+    {
+        if (id is null) return null;
+        var m = media.FirstOrDefault(x => x.Id == id);
+        if (m is null) return "Choose one of the uploaded photographs, or none.";
+        if (m.Source == MediaSource.Unknown) return "Record where this photograph came from first (under Photos), then choose it again.";
+        if (!m.IsDecorative && string.IsNullOrWhiteSpace(m.Alt)) return "This photograph has no description. Add one under Photos first.";
+        return null;
+    }
+
+    private async Task SaveAsync()
+    {
+        name = F("Name"); title = F("Title"); description = FText("MetaDescription"); headline = F("Headline");
+        heroLine = FText("HeroLine"); body = FText("Body"); published = Checked("Published");
+        heroId = int.TryParse(F("HeroMediaId"), out var hid) ? hid : null;
+        cardId = int.TryParse(F("CardMediaId"), out var cid) ? cid : null;
+
+        await using var db = await Factory.CreateDbContextAsync();
+        media = await db.Media.AsNoTracking().OrderByDescending(m => m.Id).ToListAsync();
+
+        if (name.Length == 0) Errors["Name"] = "Enter the name.";
+        else if (name.Length > 100) Errors["Name"] = "The name must be 100 characters or fewer.";
+        if (title.Length == 0) Errors["Title"] = "Enter the browser title.";
+        else if (title.Length > 200) Errors["Title"] = "The title must be 200 characters or fewer.";
+        if (description.Length > 500) Errors["MetaDescription"] = "The search description must be 500 characters or fewer.";
+        if (headline.Length > 200) Errors["Headline"] = "The heading must be 200 characters or fewer.";
+        if (heroLine.Length > 1000) Errors["HeroLine"] = "The introduction must be 1000 characters or fewer.";
+        if (body.Length > 8000) Errors["Body"] = "The text must be 8000 characters or fewer.";
+        if (published && name.Length == 0 && !Errors.ContainsKey("Name")) Errors["Name"] = "Enter the name before publishing.";
+        if (published && headline.Length == 0) Errors["Headline"] = "Enter the heading before publishing.";
+        if (CheckPhoto("HeroMediaId", heroId) is { } heroProblem) Errors["HeroMediaId"] = heroProblem;
+        if (CheckPhoto("CardMediaId", cardId) is { } cardProblem) Errors["CardMediaId"] = cardProblem;
+        if ((heroId is not null || cardId is not null) && !Checked("PhotoLocationConfirmed"))
+            Errors["PhotoLocationConfirmed"] = $"Confirm that the photograph was taken in {(name.Length > 0 ? name : Slug)}, or choose none. A generic photograph must not be labeled as a specific place.";
+        foreach (var (field, label, text) in new[] { ("Name", "the name", name), ("Headline", "the heading", headline), ("HeroLine", "the introduction", heroLine), ("Body", "the text", body) })
+        {
+            var hits = CopyRules.Find(text);
+            if (hits.Count > 0 && !Errors.ContainsKey(field)) Errors[field] = $"Remove \"{hits[0]}\" from {label}. Describe the place, not the people, and make no claims about safety, crime, schools or flooding.";
+        }
+        if (Errors.Count > 0) return;
+
+        var row = await db.SitePages.FirstAsync(p => p.Key == Key);
+        row.Title = title; row.MetaDescription = description; row.HeroMediaId = heroId; row.CardMediaId = cardId; row.Published = published;
+        var existing = await db.ContentBlocks.Where(b => b.Key.StartsWith(Key + ".")).ToDictionaryAsync(b => b.Key);
+        foreach (var (suffix, text) in new[] { (".name", name), (".1.headline", headline), (".1.body", heroLine), (".2.body", body) })
+        {
+            if (existing.TryGetValue(Key + suffix, out var block)) block.Text = text;
+            else if (text.Length > 0) db.ContentBlocks.Add(new ContentBlock { Key = Key + suffix, Text = text });
+        }
+        await db.SaveChangesAsync();
+        Content.Invalidate();
+        RedirectSaved("/admin/communities/" + Slug);
+    }
+}

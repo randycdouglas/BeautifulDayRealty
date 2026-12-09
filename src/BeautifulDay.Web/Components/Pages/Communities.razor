@@ -1,0 +1,45 @@
+@page "/communities"
+@inherits LivePageBase
+
+@if (Found)
+{
+    <PageHead PageKey="communities" Description="@description" />
+    <Breadcrumbs Items="Crumbs" />
+
+    <Hero Image="HeroImage" Headline="@B("communities.1.headline")" Body="@B("communities.1.body")" EmphasiseLastLine="true" />
+
+    <section class="section">
+        <div class="container">
+            @if (B("communities.2.headline") is { } heading)
+            {
+                <h2>@heading</h2>
+            }
+            <TileGrid>
+                @foreach (var community in Snap.PublicCommunities)
+                {
+                    <CommunityTile Community="community" Photos="photos" />
+                }
+            </TileGrid>
+        </div>
+    </section>
+
+    <ClosingBand Headline="@B("communities.3.headline")" Body="@B("communities.3.body")">
+        <Actions><Cta Href="/contact">Contact Us</Cta></Actions>
+    </ClosingBand>
+}
+
+@code {
+    protected override string PageKey => "communities";
+
+    private static readonly IReadOnlyList<Breadcrumbs.Crumb> Crumbs = [new("Communities")];
+
+    private string? description;
+    private bool photos;
+
+    protected override Task OnLoadedAsync()
+    {
+        description = CommunityText.IndexDescription(Snap);
+        photos = Snap.PublicCommunities.All(c => c.CardPhoto is not null);
+        return Task.CompletedTask;
+    }
+}

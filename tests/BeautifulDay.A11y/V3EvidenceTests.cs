@@ -90,7 +90,7 @@ public class V3EvidenceTests(Site<SiteFactory> site) : IClassFixture<Site<SiteFa
         }
         foreach (var (w, h) in new[] { (1440, 900), (390, 844) })
         {
-            foreach (var path in new[] { "/buy", "/sell", "/contact", "/our-team", "/our-team/karly-rodrigue", "/does-not-exist" })
+            foreach (var path in new[] { "/buy", "/sell", "/contact", "/our-team", "/our-team/karly-rodrigue", "/communities", "/communities/houma", "/does-not-exist" })
             {
                 var page = await OpenAsync(Base + path, w, h);
                 await LoadLazyImagesAsync(page);

@@ -1,0 +1,84 @@
+@page "/admin/communities"
+@layout AdminLayout
+@attribute [Authorize(Roles = AdminDefaults.Role)]
+@inherits AdminPageBase
+
+<PageTitle>Communities | Admin</PageTitle>
+
+<h1>Communities</h1>
+<p class="lede">The four communities are fixed. Each can be shown or hidden, and each can have photographs. Without a photograph a community is shown as text.</p>
+<SavedNotice Show="JustSaved" Message="Saved." />
+<ErrorSummary Errors="Errors" />
+
+<div class="table-wrap">
+    <table class="admin-table">
+        <caption class="visually-hidden">Communities</caption>
+        <thead>
+            <tr><th scope="col">Name</th><th scope="col">Address</th><th scope="col">Status</th><th scope="col">Photographs</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var community in communities)
+            {
+                <tr>
+                    <th scope="row"><a href="/admin/communities/@community.Slug">@(community.Name.Length > 0 ? community.Name : community.Slug)</a></th>
+                    <td>@community.Path</td>
+                    <td>@CommunityAdmin.Status(community)</td>
+                    <td>@CommunityAdmin.Photographs(community)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<h2>Home page: region photograph</h2>
+<form method="post" @onsubmit="SaveAsync" @formname="community-region" class="admin-form">
+    <AntiforgeryToken />
+    <div class="field">
+        <label for="RegionMediaId">Region photograph</label>
+        <p class="field__hint" id="RegionMediaId-hint">Shown on the home page tile "Bayou living" when Houma and Thibodaux also have photographs. Use a regional bayou scene whose source is recorded; do not use a photograph that is already on the home page.</p>
+        @if (Err("RegionMediaId") is { } regionError) { <p class="validation-message" id="RegionMediaId-error"><span class="visually-hidden">Error: </span>@regionError</p> }
+        <select id="RegionMediaId" name="RegionMediaId" aria-describedby="@(Err("RegionMediaId") is null ? "RegionMediaId-hint" : "RegionMediaId-hint RegionMediaId-error")">
+            <option value="" selected="@(regionId is null)">None</option>
+            @foreach (var item in media)
+            {
+                <option value="@item.Id" selected="@(regionId == item.Id)">@CommunityAdmin.Describe(item)</option>
+            }
+        </select>
+    </div>
+    <button class="button" type="submit">Save region photograph</button>
+</form>
+
+@code {
+    private IReadOnlyList<Community> communities = [];
+    private List<Media> media = [];
+    private int? regionId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        communities = (await Content.GetAsync()).Communities;
+        await using var db = await Factory.CreateDbContextAsync();
+        media = await db.Media.AsNoTracking().OrderByDescending(m => m.Id).ToListAsync();
+        regionId = (await db.SitePages.AsNoTracking().FirstOrDefaultAsync(p => p.Key == "communities"))?.CardMediaId;
+    }
+
+    private async Task SaveAsync()
+    {
+        regionId = int.TryParse(F("RegionMediaId"), out var id) ? id : null;
+        await using var db = await Factory.CreateDbContextAsync();
+        media = await db.Media.AsNoTracking().OrderByDescending(m => m.Id).ToListAsync();
+        if (regionId is not null)
+        {
+            var chosen = media.FirstOrDefault(m => m.Id == regionId);
+            if (chosen is null) Errors["RegionMediaId"] = "Choose one of the uploaded photographs, or none.";
+            else if (chosen.Source == MediaSource.Unknown) Errors["RegionMediaId"] = "Record where this photograph came from under Photos first.";
+            else if (!chosen.IsDecorative && string.IsNullOrWhiteSpace(chosen.Alt)) Errors["RegionMediaId"] = "This photograph has no description. Add one under Photos first.";
+        }
+        if (Errors.Count > 0) return;
+        var page = await db.SitePages.FirstOrDefaultAsync(p => p.Key == "communities");
+        if (page is null) { Errors["RegionMediaId"] = "The Communities page does not exist."; return; }
+        page.CardMediaId = regionId;
+        await db.SaveChangesAsync();
+        Content.Invalidate();
+        RedirectSaved("/admin/communities");
+    }
+}

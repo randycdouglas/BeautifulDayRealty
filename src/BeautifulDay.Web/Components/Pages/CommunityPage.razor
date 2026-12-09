@@ -1,0 +1,47 @@
+@page "/communities/{Slug}"
+@inject SiteContent Content
+@inject NavigationManager Navigation
+
+@if (community is not null)
+{
+    <PageHead PageKey="@CommunityCatalog.PageKey(Slug)" />
+    <Breadcrumbs Items="Crumbs" />
+
+    <Hero Image="heroImage" Headline="@community.Headline" Body="@community.HeroLine" />
+
+    <ContentSection Headline="@Snap.Block("community.2.headline")" Body="@Snap.Block("community.2.body")">
+        <ChildContent>
+            @if (community.Body is { } more)
+            {
+                <div class="reading"><RichText Text="@more" /></div>
+            }
+        </ChildContent>
+        <Actions><Cta Href="/guides">Read Our Guides</Cta></Actions>
+    </ContentSection>
+
+    <ClosingBand Headline="@Snap.Block("community.3.headline")" Body="@Snap.Block("community.3.body")">
+        <Actions><Cta Href="/contact">Contact Us</Cta></Actions>
+    </ClosingBand>
+}
+
+@code {
+    [Parameter] public string Slug { get; set; } = "";
+
+    private Community? community;
+    private MediaImage? heroImage;
+    private SiteSnapshot Snap = SiteSnapshot.Empty;
+    private IReadOnlyList<Breadcrumbs.Crumb> Crumbs = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        Snap = await Content.GetAsync();
+        community = Snap.PublicCommunity(Slug);
+        if (community is null)
+        {
+            Navigation.NotFound();
+            return;
+        }
+        heroImage = community.HeroPhoto is { } photo ? MediaImage.From(photo) : null;
+        Crumbs = [new("Communities", "/communities"), new(community.Name)];
+    }
+}

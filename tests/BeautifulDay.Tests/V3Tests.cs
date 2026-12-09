@@ -49,7 +49,7 @@ public class V1HomeTests(SiteFactory factory) : IClassFixture<SiteFactory>
         Assert.Equal("p", strip.FirstElementChild!.LocalName);
         Assert.True(strip.PreviousElementSibling!.ClassList.Contains("hero--photo"));
 
-        var tiles = doc.QuerySelectorAll("main .tile");
+        var tiles = doc.QuerySelectorAll("main .tile:not(.tile--text)");
         Assert.Equal(4, tiles.Length);
         var expected = new[]
         {
@@ -80,7 +80,7 @@ public class V1HomeTests(SiteFactory factory) : IClassFixture<SiteFactory>
         foreach (var route in Spec.Routes)
         {
             var doc = await factory.GetDocAsync(route);
-            Assert.All(doc.QuerySelectorAll(".tile, .hero--photo"), e => Assert.NotEmpty(e.QuerySelectorAll("img")));
+            Assert.All(doc.QuerySelectorAll(".tile:not(.tile--text), .hero--photo"), e => Assert.NotEmpty(e.QuerySelectorAll("img")));
             var html = doc.DocumentElement.OuterHtml;
             Assert.DoesNotContain("Approved photography required", html);
             Assert.DoesNotContain("Visual reference only", html);
@@ -100,7 +100,7 @@ public class V1HomeTests(SiteFactory factory) : IClassFixture<SiteFactory>
         var doc = await factory.GetDocAsync("/");
         string[] Links(string label) => doc.QuerySelectorAll($"footer nav[aria-label={label}] a").Select(a => a.TextContent.Trim()).ToArray();
         Assert.Equal(new[] { "Buy", "Sell", "Relocate", "Rentals" }, Links("Services")); // the footer keeps Relocate and Rentals
-        Assert.Equal(new[] { "Contact" }, Links("Company")); // Our Team, Communities and Guides are not live yet
+        Assert.Equal(new[] { "Communities", "Contact" }, Links("Company")); // Our Team and Guides are not live yet
         Assert.Equal(new[] { "Privacy Policy", "Accessibility" }, Links("Legal"));
         var outside = doc.QuerySelectorAll("footer a").Where(a => a.GetAttribute("href") is "/privacy" or "/accessibility" && a.Closest("nav[aria-label=Legal]") is null);
         Assert.Empty(outside);
@@ -114,7 +114,7 @@ public class V1HomeTests(SiteFactory factory) : IClassFixture<SiteFactory>
         Assert.DoesNotContain("Guides", header);
         Assert.DoesNotContain("Relocate", header);
         Assert.DoesNotContain("Rentals", header);
-        Assert.Equal(new[] { "Buy", "Sell", "Buy", "Sell" }, doc.QuerySelectorAll("header .site-nav__link").Select(a => a.TextContent.Trim()).ToArray()); // desktop list, then the menu panel
+        Assert.Equal(new[] { "Buy", "Sell", "Explore", "Buy", "Sell", "Explore" }, doc.QuerySelectorAll("header .site-nav__link").Select(a => a.TextContent.Trim()).ToArray()); // desktop list, then the menu panel
         Assert.Equal(2, doc.QuerySelectorAll("header a.button[href='/contact']").Length);
         Assert.All(doc.QuerySelectorAll("header ul"), ul => Assert.Equal("Let’s talk", ul.QuerySelector("li:last-child a")!.TextContent.Trim()));
     }
@@ -136,7 +136,7 @@ public class V1HomeTests(SiteFactory factory) : IClassFixture<SiteFactory>
     {
         var doc = await factory.GetDocAsync("/");
         var order = doc.QuerySelectorAll("main > *").Select(e => e.ClassList.Contains("hero") ? "hero" : e.ClassList.Contains("trust-strip") ? "trust" : e.ClassList.Contains("closing-band") ? "closing" : "section").ToArray();
-        Assert.Equal(new[] { "hero", "trust", "section", "closing" }, order);
+        Assert.Equal(new[] { "hero", "trust", "section", "section", "closing" }, order); // services, then the communities band (S5)
     }
 }
 
@@ -174,7 +174,7 @@ public class V1MissingPhotoTests(SiteFactory factory) : IClassFixture<SiteFactor
         try
         {
             var doc = await factory.GetDocAsync("/");
-            Assert.Equal(new[] { "Buying a home", "Relocating here", "Rentals" }, doc.QuerySelectorAll("main .tile h3").Select(h => h.TextContent.Trim()).ToArray());
+            Assert.Equal(new[] { "Buying a home", "Relocating here", "Rentals" }, doc.QuerySelectorAll("main .tile:not(.tile--text) h3").Select(h => h.TextContent.Trim()).ToArray());
             Assert.False(await PhotographyReadyAsync());
         }
         finally
@@ -190,7 +190,7 @@ public class V1MissingPhotoTests(SiteFactory factory) : IClassFixture<SiteFactor
         var before = await SetAsync("buy", p => (media, null));
         try
         {
-            Assert.Equal(4, (await factory.GetDocAsync("/")).QuerySelectorAll("main .tile").Length);
+            Assert.Equal(4, (await factory.GetDocAsync("/")).QuerySelectorAll("main .tile:not(.tile--text)").Length);
         }
         finally
         {

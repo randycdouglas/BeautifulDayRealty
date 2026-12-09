@@ -1,3 +1,4 @@
+using BeautifulDay.Web.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 
@@ -27,6 +28,23 @@ public sealed class SiteSnapshot(SiteSettings settings, IReadOnlyDictionary<stri
 
     /// <summary>The public agent who is the broker, or null.</summary>
     public Agent? Broker => PublicAgents.FirstOrDefault(a => a.IsBroker);
+
+    /// <summary>One entry per catalog slug whose page row exists, in catalog order (S5). Public pages use <see cref="PublicCommunities"/>.</summary>
+    public IReadOnlyList<Community> Communities { get; } = CommunityCatalog.Slugs
+        .Where(slug => pages.ContainsKey(CommunityCatalog.PageKey(slug)))
+        .Select(slug =>
+        {
+            var key = CommunityCatalog.PageKey(slug);
+            string? Text(string suffix) => blocks.TryGetValue(key + suffix, out var v) && !string.IsNullOrWhiteSpace(v) ? v.Trim() : null;
+            return new Community(slug, Text(".name") ?? "", Text(".1.headline"), Text(".1.body"), Text(".2.body"), pages[key]);
+        }).ToList();
+
+    private IReadOnlyList<Community>? publicCommunities;
+
+    /// <summary>The communities that pass <see cref="Community.IsPublic"/>, in catalog order.</summary>
+    public IReadOnlyList<Community> PublicCommunities => publicCommunities ??= Communities.Where(c => c.IsPublic).ToList();
+
+    public Community? PublicCommunity(string slug) => PublicCommunities.FirstOrDefault(c => string.Equals(c.Slug, slug, StringComparison.Ordinal));
 
     /// <summary>Placeholder for the first render pass of a component that is still awaiting the real snapshot.</summary>
     public static SiteSnapshot Empty { get; } = new(new SiteSettings(), new Dictionary<string, SitePage>(), new Dictionary<string, string>(), [], []);

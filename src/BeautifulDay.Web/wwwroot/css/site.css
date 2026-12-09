@@ -165,6 +165,9 @@ main:focus { outline: none; }
 .tile__role { color: var(--accent-strong); }
 .surface-ink .tile__role { color: var(--eyebrow-on-dark); }
 .tile__link { display: inline-flex; align-items: center; min-height: 44px; font-size: .875rem; font-weight: 600; }
+.tile--text { border-top: 1px solid var(--rule-strong); padding-top: 18px; }
+.tile--text h3 { margin-top: 0; }
+.section-more { margin: 32px 0 0; }
 @media (min-width: 40.6875rem) { .tile-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 /* Home services: four cards (Buy, Sell, Relocate, Rentals), two by two on tablets, one row from 64rem. */
 @media (min-width: 40.6875rem) { .tile-grid--services { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

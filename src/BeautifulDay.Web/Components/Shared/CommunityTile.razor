@@ -1,0 +1,15 @@
+@* One community in a list: a photograph tile when every community in the list has a photograph (Photos), otherwise a text tile. *@
+@if (Photos && Community.CardPhoto is { } photo)
+{
+    <ImageTile Title="@Community.Name" Text="@Community.HeroLine" LinkLabel="@($"Explore {Community.Name}")" Href="@Community.Path" Media="MediaImage.From(photo)" Ratio="4/3" />
+}
+else
+{
+    <TextTile Title="@Community.Name" Text="@Community.HeroLine" LinkLabel="@($"Explore {Community.Name}")" Href="@Community.Path" />
+}
+
+@code {
+    [Parameter, EditorRequired] public Community Community { get; set; } = default!;
+    /// <summary>True when the list renders photographs (all of its communities have an acceptable one).</summary>
+    [Parameter] public bool Photos { get; set; }
+}
