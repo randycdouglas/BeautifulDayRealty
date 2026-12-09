@@ -2,24 +2,88 @@
 @layout AdminLayout
 @attribute [Authorize(Roles = AdminDefaults.Role)]
 @inherits AdminPageBase
+@inject ILiveRoutes Routes
+@inject IConfiguration Config
 
 <PageTitle>Content | Admin</PageTitle>
 
 <h1>Content</h1>
-<p class="lede">The words on each page, grouped by page. A blank block hides the heading or paragraph it feeds.</p>
+<p class="lede">The words on each page of the website. Pick a page to edit its headings and paragraphs. A blank box hides the heading or paragraph it feeds.</p>
 
-<ul class="group-list">
-    @foreach (var group in groups)
-    {
-        <li><a href="/admin/content/@group.Name">@group.Label</a> <span class="group-list__count">@group.Count @(group.Count == 1 ? "block" : "blocks")</span></li>
-    }
-</ul>
+@foreach (var section in groups.GroupBy(g => g.Area.Section))
+{
+    <h2 class="group-list__section">@section.Key</h2>
+    <ul class="group-list">
+        @foreach (var group in section)
+        {
+            <li data-group="@group.Name">
+                <a href="/admin/content/@group.Name">@group.Area.Title</a> <span class="group-list__count">@group.Count @(group.Count == 1 ? "item" : "items")</span>
+                <p class="group-list__where">
+                    @group.Area.Where
+                    @if (group.Area.Url is { } url)
+                    {
+                        @if (group.Live)
+                        {
+                            <text> </text><a class="group-list__view" href="@SiteUrl(url)" target="_blank" rel="noopener">View on the site<span class="visually-hidden"> (opens in a new tab)</span></a>
+                        }
+                        else
+                        {
+                            <text> </text><span class="group-list__hidden">Not on the site yet.</span>
+                        }
+                    }
+                </p>
+            </li>
+        }
+    </ul>
+}
 
 @code {
-    private sealed record Group(string Name, string Label, int Count);
+    /// <summary>Where a group of content shows up on the website, in plain English.</summary>
+    public sealed record Area(string Section, int Order, string Title, string Where, string? Url = null, string? PageKey = null);
+
+    private const string Pages = "Pages", Shared = "Text shared by many pages", Forms = "Forms and email", System = "Error pages";
+
+    /// <summary>Plain-English names for every content group, in the order they are listed.</summary>
+    public static readonly IReadOnlyDictionary<string, Area> Areas = new Dictionary<string, Area>
+    {
+        ["home"] = new(Pages, 1, "Home page", "The front page: the big photo at the top, the service cards, Karly's story, the team and communities sections.", "/", "home"),
+        ["buy"] = new(Pages, 2, "Buy page", "The Buy page in the top menu.", "/buy", "buy"),
+        ["sell"] = new(Pages, 3, "Sell page", "The Sell page in the top menu.", "/sell", "sell"),
+        ["rentals"] = new(Pages, 4, "Rentals page", "The Rentals page (home page card and footer).", "/rentals", "rentals"),
+        ["relocate"] = new(Pages, 5, "Relocate page", "The Relocate page (home page card and footer).", "/relocate", "relocate"),
+        ["relocation-guide"] = new(Pages, 6, "Relocation guide request page", "The page where visitors ask for the relocation guide.", "/relocation-guide", "relocation-guide"),
+        ["home-valuation"] = new(Pages, 7, "Home value request page", "The page where sellers ask what their home is worth.", "/home-valuation", "home-valuation"),
+        ["showing"] = new(Pages, 8, "Showing request page", "The page where buyers ask to see a home.", "/showing", "showing"),
+        ["our-team"] = new(Pages, 9, "Our Team page", "The Our Team page that lists every agent.", "/our-team", "our-team"),
+        ["communities"] = new(Pages, 10, "Communities page", "The page listing Houma, Thibodaux and the other communities (Explore in the top menu).", "/communities", "communities"),
+        ["guides"] = new(Pages, 11, "Guides page", "The page listing all published guides.", "/guides", "guides"),
+        ["contact"] = new(Pages, 12, "Contact page", "The Contact page.", "/contact", "contact"),
+        ["privacy"] = new(Pages, 13, "Privacy Policy", "The Privacy Policy page, linked in the footer and under every form.", "/privacy", "privacy"),
+        ["accessibility"] = new(Pages, 14, "Accessibility statement", "The Accessibility page, linked in the footer.", "/accessibility", "accessibility"),
+
+        ["agent"] = new(Shared, 20, "Agent profile pages", "Headings that appear on every agent's own page. Each agent's name, photo and bio are edited under Team."),
+        ["community"] = new(Shared, 21, "Community pages", "Headings and text that appear on every community page, such as Houma. Each community's own text is edited under Communities."),
+        ["guide"] = new(Shared, 22, "Guide pages", "Headings and the disclaimer that appear on every guide. Each guide's article is edited under Guides."),
+        ["notice"] = new(Shared, 23, "Storm banner wording", "Wording used by the storm banner. Turn the banner on or off under Site notice."),
+
+        ["form"] = new(Forms, 30, "Form wording", "The notes, consent line and button text on every inquiry form."),
+        ["thanks"] = new(Forms, 31, "Thank-you pages", "The page a visitor sees after sending a form."),
+        ["ack"] = new(Forms, 32, "Confirmation email", "The email a visitor receives after sending a form."),
+        ["formerror"] = new(Forms, 33, "Form problem page", "Shown if a form could not be sent."),
+
+        ["notfound"] = new(System, 40, "Page not found", "Shown when someone follows a broken or mistyped link."),
+        ["error"] = new(System, 41, "Something went wrong", "Shown if the website runs into an unexpected error."),
+    };
+
+    /// <summary>The plain-English area for a group; unknown groups still get a readable name.</summary>
+    public static Area AreaOf(string group) => Areas.TryGetValue(group, out var area) ? area
+        : new("Other", 99, char.ToUpperInvariant(group[0]) + group[1..].Replace('-', ' '), "");
+
+    private sealed record Group(string Name, Area Area, int Count, bool Live);
 
     private List<Group> groups = [];
 
+    private string SiteUrl(string path) => Config["Site:CanonicalOrigin"] is { Length: > 0 } baseUrl ? baseUrl.TrimEnd('/') + path : path;
     public static string GroupOf(string key) => key.Split('.')[0];
 
     /// <summary>A plain-English label for a block key such as "showing.1.body": "Section 1 (top of page) – Paragraph text".</summary>
@@ -45,15 +109,6 @@
         return $"{section} – {field}{context}";
     }
 
-    private static string ExtraGroupLabel(string key) => key switch
-    {
-        "form" => "form: Forms, shared text",
-        "thanks" => "thanks: Thank-you pages",
-        "ack" => "ack: Confirmation email to visitors",
-        "formerror" => "formerror: Form error page",
-        _ => key,
-    };
-
     private static string? FieldLabel(string part) => part switch
     {
         "headline" => "Heading",
@@ -78,9 +133,12 @@
     {
         await using var db = await Factory.CreateDbContextAsync();
         var keys = await db.ContentBlocks.AsNoTracking().Select(b => b.Key).ToListAsync();
-        var titles = await db.SitePages.AsNoTracking().ToDictionaryAsync(p => p.Key, p => p.Title);
-        groups = keys.Where(k => !CommunityCatalog.IsCommunityKey(k) && !GuideCatalog.IsGuideKey(k) && !SiteNotice.IsAdminOnlyKey(k)).GroupBy(GroupOf).OrderBy(g => g.Key)
-            .Select(g => new Group(g.Key, titles.ContainsKey(g.Key) ? $"{g.Key}: {titles[g.Key]}" : g.Key == "agent" ? "agent: Agent profile pages" : ExtraGroupLabel(g.Key), g.Count()))
-            .ToList();
+        var list = new List<Group>();
+        foreach (var g in keys.Where(k => !CommunityCatalog.IsCommunityKey(k) && !GuideCatalog.IsGuideKey(k) && !SiteNotice.IsAdminOnlyKey(k)).GroupBy(GroupOf))
+        {
+            var area = AreaOf(g.Key);
+            list.Add(new Group(g.Key, area, g.Count(), area.PageKey is { } page && await Routes.IsLiveAsync(page)));
+        }
+        groups = list.OrderBy(g => g.Area.Order).ThenBy(g => g.Name, StringComparer.Ordinal).ToList();
     }
 }

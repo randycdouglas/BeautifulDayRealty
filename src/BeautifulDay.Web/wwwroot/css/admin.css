@@ -90,3 +90,7 @@
 .admin-filter .field { margin-bottom: 0; }
 .pager { display: flex; gap: var(--space-6); align-items: center; }
 @media (max-width: 40rem) { .detail-list { grid-template-columns: 1fr; } }
+.group-list__section { margin-top: var(--space-6); font-size: var(--text-lg); }
+.group-list__where { margin: 0 0 var(--space-2); color: var(--muted); font-size: var(--text-sm); max-width: 40rem; }
+.group-list__where .group-list__view { display: inline; padding: 0; font-weight: 400; }
+.group-list__hidden { font-style: italic; }

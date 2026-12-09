@@ -3,12 +3,13 @@
 @attribute [Authorize(Roles = AdminDefaults.Role)]
 @inherits AdminPageBase
 
-<PageTitle>@Group | Content | Admin</PageTitle>
+<PageTitle>@ContentGroups.AreaOf(Group).Title | Content | Admin</PageTitle>
 
 @if (blocks.Count > 0)
 {
-    <nav aria-label="Breadcrumb" class="admin-crumbs"><a href="/admin/content">Content</a> / @Group</nav>
-    <h1>Content: @Group</h1>
+    <nav aria-label="Breadcrumb" class="admin-crumbs"><a href="/admin/content">Content</a> / @ContentGroups.AreaOf(Group).Title</nav>
+    <h1>@ContentGroups.AreaOf(Group).Title</h1>
+    @if (ContentGroups.AreaOf(Group).Where is { Length: > 0 } where) { <p class="lede">@where</p> }
     <details class="admin-help">
         <summary>How to format text</summary>
         <ul>

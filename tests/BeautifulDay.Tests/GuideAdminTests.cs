@@ -149,7 +149,7 @@ public class GuideAdminTests(SiteFactory factory) : IClassFixture<SiteFactory>
         Assert.Contains(pages.QuerySelectorAll("tbody th a"), a => a.TextContent == "guides");
         var content = await (await admin).GetDocAsync("/admin/content");
         Assert.DoesNotContain(content.QuerySelectorAll("ul.group-list a"), a => a.GetAttribute("href")!.Contains("guide-"));
-        Assert.Contains(content.QuerySelectorAll("ul.group-list a"), a => a.GetAttribute("href")!.EndsWith("/guides") || a.GetAttribute("href")!.EndsWith("=guides") || a.TextContent.StartsWith("guides"));
+        Assert.Contains(content.QuerySelectorAll("ul.group-list a"), a => a.GetAttribute("href")!.EndsWith("/guides") || a.GetAttribute("href")!.EndsWith("=guides") || a.TextContent.StartsWith("Guides"));
         var dash = await (await admin).GetDocAsync("/admin");
         Assert.Contains("0 public, 6 drafts", dash.QuerySelector("#guides-heading")!.ParentElement!.TextContent);
         Assert.DoesNotContain("guide-jobs", dash.QuerySelector("#drafts-heading")!.ParentElement!.InnerHtml);

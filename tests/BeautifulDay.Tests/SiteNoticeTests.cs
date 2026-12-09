@@ -377,8 +377,8 @@ public class NoticeAdminTests(NoticeSiteFactory factory) : IClassFixture<NoticeS
         factory.Clock.Set(new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero));
         await SaveAsync("Closed", "2026-12-10");
         var groups = await (await admin).GetDocAsync("/admin/content");
-        var notice = groups.QuerySelectorAll(".group-list li").Single(li => li.TextContent.StartsWith("notice"));
-        Assert.Contains("2 blocks", notice.TextContent);
+        var notice = groups.QuerySelectorAll(".group-list li").Single(li => li.GetAttribute("data-group") == "notice");
+        Assert.Contains("2 items", notice.TextContent);
         var edit = await (await admin).GetDocAsync("/admin/content/notice");
         var hints = edit.QuerySelectorAll(".field__hint").Select(h => h.TextContent).ToList();
         Assert.Contains("Block notice.storm.text", hints);

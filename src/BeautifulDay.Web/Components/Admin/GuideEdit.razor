@@ -23,7 +23,7 @@
         <Field Id="Summary" Label="Summary" Value="@summary" Error="@Err("Summary")" Rows="3" MaxLength="500" Hint="Shown under the title and on the guides list." />
         <Field Id="Body" Label="Article" Value="@body" Error="@Err("Body")" Rows="24" MaxLength="20000"
                Hint="A blank line starts a new paragraph. Use ## Heading for a heading, a line starting with - for a list, **bold** and [label](/path or https://…) for a link. Required to publish." />
-        <Field Id="Author" Label="Author" Value="@author" Error="@Err("Author")" MaxLength="100" Hint="Shown as &quot;By …&quot;. Required to publish." />
+        <Field Id="Author" Label="Author" Value="@author" Error="@Err("Author")" MaxLength="100" Hint='Shown as "By …". Required to publish.' />
         <Field Id="ReviewedOn" Label="Reviewed on" Value="@reviewedOn" Error="@Err("ReviewedOn")" Type="date" Hint="The day you read the guide and checked its sources. Required to publish; it cannot be in the future." />
         <Field Id="Sources" Label="Sources" Value="@sources" Error="@Err("Sources")" Rows="6"
                Hint="One source per line: Label | https://address. For example: FloodSmart, the National Flood Insurance Program | https://www.floodsmart.gov/. Open every link before publishing. A guide needs at least one source, and every source needs an address." />
