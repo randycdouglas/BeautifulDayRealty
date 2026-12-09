@@ -6,7 +6,7 @@
 <PageTitle>FAQs | Admin</PageTitle>
 
 <h1>FAQs</h1>
-<p class="lede">Questions and answers shown at the foot of a page. Only published questions appear, in the order given.</p>
+<p class="lede">Questions and answers shown at the bottom of the <a href="https://www.beautifuldayrealty.com/sell" target="_blank" rel="noopener">Sell page<span class="visually-hidden"> (opens in a new tab)</span></a>, below the "Request a Valuation" button. Click a question to see its answer. Only published questions appear, lowest order number first.</p>
 <SavedNotice Show="JustSaved" />
 <p><a class="button" href="/admin/faqs/new">Add a question</a></p>
 
@@ -27,7 +27,7 @@ else
                 {
                     <tr>
                         <th scope="row"><a href="/admin/faqs/@faq.Id">@faq.Question</a></th>
-                        <td>@faq.PageKey</td>
+                        <td>@(char.ToUpperInvariant(faq.PageKey[0]) + faq.PageKey[1..]) page</td>
                         <td>@faq.SortOrder</td>
                         <td>@(faq.Published ? "Published" : "Not published")</td>
                     </tr>

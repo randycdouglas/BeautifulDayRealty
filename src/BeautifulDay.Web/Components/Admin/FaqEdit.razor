@@ -15,12 +15,12 @@
     <AntiforgeryToken />
     <div class="field">
         <label for="PageKey">Page</label>
-        <p class="field__hint" id="PageKey-hint">The page whose foot shows this question.</p>
+        <p class="field__hint" id="PageKey-hint">The page this question appears on, at the bottom.</p>
         @if (Err("PageKey") is { } pageError) { <p class="validation-message" id="PageKey-error"><span class="visually-hidden">Error: </span>@pageError</p> }
         <select id="PageKey" name="PageKey" aria-describedby="@(Err("PageKey") is null ? "PageKey-hint" : "PageKey-hint PageKey-error")">
             @foreach (var key in PageKeys)
             {
-                <option value="@key" selected="@(key == pageKey)">@key</option>
+                <option value="@key" selected="@(key == pageKey)">@(char.ToUpperInvariant(key[0]) + key[1..]) page</option>
             }
         </select>
     </div>
