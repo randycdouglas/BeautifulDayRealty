@@ -16,21 +16,21 @@
 
     <form method="post" @onsubmit="SaveAsync" @formname="guide-edit" class="admin-form">
         <AntiforgeryToken />
-        <Field Id="Headline" Label="Title" Value="@headline" Error="@Err("Headline")" MaxLength="200" Hint="The main heading of the guide. Required to publish." />
+        <Field Id="Headline" Label="Title" Value="@headline" Error="@Err("Headline")" MaxLength="200" Hint="Required to publish. Where it appears: the big heading at the top of the guide and on its card on the Guides page." />
         <p><strong>Web address:</strong> /guides/@Slug (it never changes, even if the title does)</p>
-        <Field Id="Title" Label="Browser title" Value="@title" Error="@Err("Title")" Required="true" MaxLength="200" Hint="Shown in the browser tab and in search results." />
-        <Field Id="MetaDescription" Label="Search description" Value="@description" Error="@Err("MetaDescription")" Rows="3" MaxLength="500" />
-        <Field Id="Summary" Label="Summary" Value="@summary" Error="@Err("Summary")" Rows="3" MaxLength="500" Hint="Shown under the title and on the guides list." />
+        <Field Id="Title" Label="Browser title" Value="@title" Error="@Err("Title")" Required="true" MaxLength="200" Hint="Where it appears: the browser tab and the blue link in Google results." />
+        <Field Id="MetaDescription" Label="Search description" Value="@description" Error="@Err("MetaDescription")" Rows="3" MaxLength="500" Hint="Where it appears: not on the page; the short text under the link in Google results and in link previews on Facebook and text messages." />
+        <Field Id="Summary" Label="Summary" Value="@summary" Error="@Err("Summary")" Rows="3" MaxLength="500" Hint="Where it appears: under the title at the top of the guide and on its card on the Guides page." />
         <Field Id="Body" Label="Article" Value="@body" Error="@Err("Body")" Rows="24" MaxLength="20000"
-               Hint="A blank line starts a new paragraph. Use ## Heading for a heading, a line starting with - for a list, **bold** and [label](/path or https://…) for a link. Required to publish." />
-        <Field Id="Author" Label="Author" Value="@author" Error="@Err("Author")" MaxLength="100" Hint='Shown as "By …". Required to publish.' />
-        <Field Id="ReviewedOn" Label="Reviewed on" Value="@reviewedOn" Error="@Err("ReviewedOn")" Type="date" Hint="The day you read the guide and checked its sources. Required to publish; it cannot be in the future." />
+               Hint="A blank line starts a new paragraph. Use ## Heading for a heading, a line starting with - for a list, **bold** and [label](/path or https://…) for a link. Required to publish. Where it appears: the main body of the guide, under the heading “What to know”." />
+        <Field Id="Author" Label="Author" Value="@author" Error="@Err("Author")" MaxLength="100" Hint='Required to publish. Where it appears: under the summary at the top of the guide, as "By …".' />
+        <Field Id="ReviewedOn" Label="Reviewed on" Value="@reviewedOn" Error="@Err("ReviewedOn")" Type="date" Hint="The day you read the guide and checked its sources. Required to publish; it cannot be in the future. Where it appears: under the summary at the top of the guide, next to the author." />
         <Field Id="Sources" Label="Sources" Value="@sources" Error="@Err("Sources")" Rows="6"
-               Hint="One source per line: Label | https://address. For example: FloodSmart, the National Flood Insurance Program | https://www.floodsmart.gov/. Open every link before publishing. A guide needs at least one source, and every source needs an address." />
+               Hint="One source per line: Label | https://address. For example: FloodSmart, the National Flood Insurance Program | https://www.floodsmart.gov/. Open every link before publishing. A guide needs at least one source, and every source needs an address. Where it appears: as a list of links at the bottom of the guide, under “Where to learn more”." />
 
         <div class="field">
             <label for="HeroMediaId">Hero photograph</label>
-            <p class="field__hint" id="HeroMediaId-hint">Optional. With none the guide opens with text only. Upload under <a href="/admin/media">Photos</a> first and record the source.</p>
+            <p class="field__hint" id="HeroMediaId-hint">Optional. Where it appears: the large photo at the top of the guide, and in link previews. With none the guide opens with text only. Upload under <a href="/admin/media">Photos</a> first and record the source.</p>
             @if (Err("HeroMediaId") is { } heroError) { <p class="validation-message" id="HeroMediaId-error"><span class="visually-hidden">Error: </span>@heroError</p> }
             <select id="HeroMediaId" name="HeroMediaId" aria-describedby="@(Err("HeroMediaId") is null ? "HeroMediaId-hint" : "HeroMediaId-hint HeroMediaId-error")">
                 <option value="" selected="@(heroId is null)">None (text only)</option>
@@ -41,7 +41,7 @@
             </select>
         </div>
         <CheckField Id="Published" Label="Published" Value="published" Error="@Err("Published")"
-                    Hint="When unticked the guide answers 404 and is left out of every list and link. To publish, the guide needs a title, article, author, reviewed date and at least one source, with an https address on every source." />
+                    Hint="Where it appears: when ticked, the guide shows on the Guides page and under “More guides” on the other guides. When unticked the guide answers 404 and is left out of every list and link. To publish, the guide needs a title, article, author, reviewed date and at least one source, with an https address on every source." />
 
         <button class="button" type="submit">Save guide</button>
     </form>
