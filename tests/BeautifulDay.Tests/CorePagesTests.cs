@@ -77,6 +77,7 @@ public class SeedCopyTests
         foreach (var (key, text) in Spec.SeedBlocks())
         {
             if (key.StartsWith("notfound.") || key.StartsWith("error.")) continue; // functional text, no spec copy exists
+            if (key.StartsWith("notice.")) continue; // S9: the storm pointer wording is the architect's (S9_SITE_NOTICE_DESIGN.md section 3)
             if (key.StartsWith("guide")) continue; // S7: the guide texts are the architect's drafts (S7_GUIDES_DESIGN.md section 9), reviewed by the owner before publication
             if (Spec.V1Exceptions.Contains(key)) continue; // owner-approved corrections of 2026-12-08, DESIGN_DECISIONS.md V-1
             Assert.True(Spec.InSpec(text), $"{key} is not verbatim from the spec: {text}");

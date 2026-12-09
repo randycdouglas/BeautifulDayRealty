@@ -255,7 +255,13 @@ fieldset.field > legend { display: block; padding: 0; font-weight: 600; margin-b
 .guide__body h3 { margin-top: 2em; }
 .guide__body h2 + h3, .guide__body h2 + p { margin-top: 0; }
 .guide__sources .resource-links { margin-top: var(--space-4); }
+/* Site notice (S9): one line of plain text above the header, on existing surfaces only; the storm pointer sits under the home hero. */
+.notice-bar, .storm-pointer { padding: 10px 0; font-size: .875rem; text-align: center; }
+.notice-bar p, .storm-pointer p { margin: 0; }
+.notice-bar a, .storm-pointer a { font-weight: 600; text-decoration: underline; display: inline-flex; align-items: center; min-height: 24px; }
+.storm-pointer + .trust-strip { border-top: 1px solid var(--rule); }
 @media print {
+ .notice-bar { display: none; }
  .lead-form { display: none; }
  body { background: var(--white); color: var(--black); }
  .skip-link, .site-nav-menu, .site-nav__desktop, .actions { display: none; }

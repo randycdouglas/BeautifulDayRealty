@@ -3,6 +3,7 @@
 @attribute [Authorize(Roles = AdminDefaults.Role)]
 @inherits AdminPageBase
 @inject IConfiguration Config
+@inject TimeProvider Time
 @inject LeadSchema Schema
 @inject BeautifulDay.Web.Common.Email.MailSettings Mail
 
@@ -103,6 +104,11 @@
         <p>@guides.Count(g => g.IsPublic) public, @guides.Count(g => !g.IsPublic) drafts. <a href="/admin/guides">Review guides</a>.</p>
     </section>
 
+    <section aria-labelledby="notice-heading" class="admin-panel">
+        <h2 id="notice-heading">Notice</h2>
+        <p>@noticeStatus <a href="/admin/notice">Edit the notice</a>.</p>
+    </section>
+
     <section aria-labelledby="drafts-heading" class="admin-panel">
         <h2 id="drafts-heading">Pages switched off</h2>
         @if (switchedOff.Count == 0)
@@ -130,6 +136,7 @@
     private List<Agent> agents = [];
     private IReadOnlyList<Community> communities = [];
     private IReadOnlyList<Guide> guides = [];
+    private string noticeStatus = "";
     private bool leadsReady, mailConfigured;
     private int newLeads, unsent;
     private string settingsNotify = "";
@@ -154,6 +161,7 @@
         var snapshot = await Content.GetAsync();
         communities = snapshot.Communities;
         guides = snapshot.Guides;
+        noticeStatus = SiteNoticeStatus.Describe(SiteNotice.Read(snapshot), Time.GetUtcNow().UtcDateTime);
         loaded = true;
         gates = LaunchChecklist.Gates(settings, Config, agentApproved: agents.Any(a => a.IsBroker && a.IsPublic()), photographyReady: LaunchChecklist.PhotographyReady(pages), mailConfigured: mailConfigured);
         recommended = LaunchChecklist.Recommended(settings, pages, Config);

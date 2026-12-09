@@ -2,6 +2,7 @@
 @inherits LivePageBase
 @using BeautifulDay.Web.SearchContract
 @inject IConfiguration Config
+@inject TimeProvider Time
 
 <PageHead PageKey="home" />
 
@@ -21,6 +22,15 @@
             <Cta Href="/our-team" Secondary="true">Meet our team</Cta>
         </Actions>
     </Hero>
+
+    @if (stormPointer is { } pointer)
+    {
+        <section class="storm-pointer surface-linen" aria-label="Storm preparation">
+            <div class="container">
+                <p>@pointer.Text <a href="/guides/hurricane-preparedness">@pointer.Link<span aria-hidden="true">&nbsp;→</span></a></p>
+            </div>
+        </section>
+    }
 
     <TrustStrip Line="@B("home.2.line")" />
 
@@ -159,12 +169,19 @@
     private readonly List<Tile> tiles = [];
     private MediaImage? brokerPortrait;
     private string? searchHome;
+    private (string Text, string Link)? stormPointer;
     private MediaImage? regionPhoto;
     private List<Community> featured = [];
 
     /// <summary>Buy, Sell, Relocate, Rentals in that order; a card shows only when its page is live and has a photograph (V-6).</summary>
     protected override async Task OnLoadedAsync()
     {
+        // Storm pointer (S9 N-6): only for an active storm notice, only while the hurricane guide is public, only when both texts are filled.
+        if (SiteNotice.Read(Snap) is { Storm: true } notice && notice.IsActive(Time.GetUtcNow().UtcDateTime)
+            && Snap.PublicGuide("hurricane-preparedness") is not null && Snap.Block(SiteNotice.StormTextKey) is { } stormText && Snap.Block(SiteNotice.StormLinkKey) is { } stormLink)
+        {
+            stormPointer = (stormText, stormLink);
+        }
         searchHome = SearchTarget.From(Snap.Settings) is { } target
             ? SearchLinkBuilder.Home(target, SearchLinkBuilder.ReturnUrlFor(Config["Site:CanonicalOrigin"], "/"))
             : null;

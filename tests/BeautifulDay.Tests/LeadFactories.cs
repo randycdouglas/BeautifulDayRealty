@@ -14,6 +14,7 @@ public sealed class TestClock : TimeProvider
     private DateTimeOffset now = DateTimeOffset.UtcNow;
     public override DateTimeOffset GetUtcNow() => now;
     public void Advance(TimeSpan by) => now += by;
+    public void Set(DateTimeOffset value) => now = value;
 }
 
 /// <summary>Records what would be sent; can be told to fail.</summary>

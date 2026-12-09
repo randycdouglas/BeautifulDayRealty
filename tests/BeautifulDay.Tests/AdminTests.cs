@@ -13,7 +13,7 @@ internal static class AdminRoutes
     public static readonly string[] Static =
     [
         "/admin", "/admin/settings", "/admin/pages", "/admin/pages/buy", "/admin/content", "/admin/content/home",
-        "/admin/faqs", "/admin/faqs/new", "/admin/media", "/admin/team", "/account/password",
+        "/admin/faqs", "/admin/faqs/new", "/admin/media", "/admin/team", "/admin/notice", "/account/password",
     ];
 }
 

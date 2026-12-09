@@ -1,0 +1,122 @@
+@page "/admin/notice"
+@layout AdminLayout
+@attribute [Authorize(Roles = AdminDefaults.Role)]
+@inherits AdminPageBase
+@inject TimeProvider Time
+
+<PageTitle>Notice | Admin</PageTitle>
+
+<h1>Notice</h1>
+<p class="lede">One short message at the top of every page, for a closure or a storm. It disappears by itself at the time you choose.</p>
+<SavedNotice Show="JustSaved" />
+<p class="status" id="notice-status">@status</p>
+<ErrorSummary Errors="Errors" />
+
+<form method="post" @onsubmit="SaveAsync" @formname="notice-save" class="admin-form">
+    <AntiforgeryToken />
+    <Field Id="Text" Label="Notice text" Value="@text" Error="@Err("Text")" Rows="3" MaxLength="240" Required="true"
+           Hint="Plain text, up to 240 characters. It is shown exactly as typed, so put a phone number in the text if you need one." />
+
+    <fieldset aria-describedby="@(Err("Tone") is null ? "Tone-hint" : "Tone-hint Tone-error")">
+        <legend>Tone</legend>
+        <p class="field__hint" id="Tone-hint">A storm notice also adds a link to the hurricane guide under the home page photograph, when that guide is published.</p>
+        @if (Err("Tone") is { } toneError) { <p class="validation-message" id="Tone-error"><span class="visually-hidden">Error: </span>@toneError</p> }
+        <div class="field field--check">
+            <input type="radio" id="Tone" name="Tone" value="info" checked="@(tone == "info")" />
+            <label for="Tone">General notice</label>
+        </div>
+        <div class="field field--check">
+            <input type="radio" id="Tone-storm" name="Tone" value="storm" checked="@(tone == "storm")" />
+            <label for="Tone-storm">Storm notice</label>
+        </div>
+    </fieldset>
+
+    <Field Id="UntilDate" Label="Show until: date" Type="date" Value="@untilDate" Error="@Err("UntilDate")" Required="true" Hint="Central time. At most 60 days from now." />
+    <Field Id="UntilTime" Label="Show until: time" Type="time" Value="@untilTime" Error="@Err("UntilTime")" Required="true" Hint="Central time." />
+    <Field Id="LinkUrl" Label="Link address" Value="@linkUrl" Error="@Err("LinkUrl")" MaxLength="300"
+           Hint="Optional. A page on this site such as /contact, or an address that starts with https://." />
+    <Field Id="LinkLabel" Label="Link text" Value="@linkLabel" Error="@Err("LinkLabel")" MaxLength="80" Hint="Required when there is a link address." />
+
+    <button class="button" type="submit">Save notice</button>
+</form>
+
+<form method="post" @onsubmit="RemoveAsync" @formname="notice-remove" class="admin-form">
+    <AntiforgeryToken />
+    <p>Takes the notice down right now. The other fields are kept for next time.</p>
+    <button class="button button--secondary" type="submit">Remove notice now</button>
+</form>
+
+@code {
+    private string text = "", tone = "info", untilDate = "", untilTime = "23:59", linkUrl = "", linkLabel = "", status = "";
+
+    private DateTime NowUtc => Time.GetUtcNow().UtcDateTime;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var snap = await Content.GetAsync();
+        status = SiteNoticeStatus.Describe(SiteNotice.Read(snap), NowUtc);
+        text = snap.Block(SiteNotice.TextKey) ?? "";
+        tone = string.Equals(snap.Block(SiteNotice.ToneKey), "storm", StringComparison.OrdinalIgnoreCase) ? "storm" : "info";
+        linkUrl = snap.Block(SiteNotice.LinkUrlKey) ?? "";
+        linkLabel = snap.Block(SiteNotice.LinkLabelKey) ?? "";
+        if (SiteNotice.ParseUntil(snap.Block(SiteNotice.UntilKey)) is { } until)
+        {
+            var local = SiteTime.ToLocal(until);
+            (untilDate, untilTime) = (local.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), local.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture));
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        text = System.Text.RegularExpressions.Regex.Replace(FText("Text"), @"\s*\n\s*", " ");
+        tone = F("Tone") == "storm" ? "storm" : "info";
+        (untilDate, untilTime, linkUrl, linkLabel) = (F("UntilDate"), F("UntilTime"), F("LinkUrl"), F("LinkLabel"));
+
+        if (text.Length == 0) Errors["Text"] = "Enter the notice text.";
+        else if (text.Length > SiteNotice.MaxText) Errors["Text"] = "The notice text must be 240 characters or fewer.";
+
+        DateTime? untilUtc = null;
+        if (untilDate.Length == 0) Errors["UntilDate"] = "Choose the last day the notice should show.";
+        else if (!DateTime.TryParseExact(untilDate, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out _)) Errors["UntilDate"] = "Enter the date as year-month-day.";
+        if (untilTime.Length == 0) Errors["UntilTime"] = "Choose the time the notice should stop showing.";
+        else if (!TimeOnly.TryParseExact(untilTime, ["HH:mm", "HH:mm:ss"], System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out _)) Errors["UntilTime"] = "Enter the time such as 17:00.";
+        if (!Errors.ContainsKey("UntilDate") && !Errors.ContainsKey("UntilTime"))
+        {
+            var local = DateTime.ParseExact(untilDate, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture).Add(TimeOnly.Parse(untilTime, System.Globalization.CultureInfo.InvariantCulture).ToTimeSpan());
+            if (SiteTime.Zone.IsInvalidTime(local)) local = local.AddHours(1); // the hour skipped in spring
+            untilUtc = TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(local, DateTimeKind.Unspecified), SiteTime.Zone);
+            if (untilUtc <= NowUtc) Errors["UntilDate"] = "Choose a time in the future.";
+            else if (untilUtc > NowUtc.AddDays(SiteNotice.MaxDaysAhead)) Errors["UntilDate"] = "Choose a time within the next 60 days.";
+        }
+
+        if (linkUrl.Length > SiteNotice.MaxLinkUrl) Errors["LinkUrl"] = "The link address must be 300 characters or fewer.";
+        else if (linkUrl.Length > 0 && !SiteNotice.IsAllowedLink(linkUrl)) Errors["LinkUrl"] = "Enter a page on this site such as /contact, or an address that starts with https://.";
+        if (linkLabel.Length > SiteNotice.MaxLinkLabel) Errors["LinkLabel"] = "The link text must be 80 characters or fewer.";
+        if ((linkUrl.Length > 0) != (linkLabel.Length > 0) && !Errors.ContainsKey(linkUrl.Length > 0 ? "LinkLabel" : "LinkUrl"))
+            Errors[linkUrl.Length > 0 ? "LinkLabel" : "LinkUrl"] = "Enter both the link address and the link text, or neither.";
+        if (Errors.Count > 0) return;
+
+        await UpsertAsync([(SiteNotice.TextKey, text), (SiteNotice.LinkUrlKey, linkUrl), (SiteNotice.LinkLabelKey, linkLabel), (SiteNotice.ToneKey, tone), (SiteNotice.UntilKey, SiteNotice.FormatUntil(untilUtc!.Value))]);
+        RedirectSaved("/admin/notice");
+    }
+
+    private async Task RemoveAsync()
+    {
+        await UpsertAsync([(SiteNotice.TextKey, "")], onlyExisting: true);
+        RedirectSaved("/admin/notice");
+    }
+
+    private async Task UpsertAsync(IReadOnlyList<(string Key, string Value)> values, bool onlyExisting = false)
+    {
+        await using var db = await Factory.CreateDbContextAsync();
+        var keys = values.Select(v => v.Key).ToList();
+        var existing = await db.ContentBlocks.Where(b => keys.Contains(b.Key)).ToDictionaryAsync(b => b.Key);
+        foreach (var (key, value) in values)
+        {
+            if (existing.TryGetValue(key, out var block)) block.Text = value;
+            else if (!onlyExisting) db.ContentBlocks.Add(new ContentBlock { Key = key, Text = value });
+        }
+        await db.SaveChangesAsync();
+        Content.Invalidate();
+    }
+}

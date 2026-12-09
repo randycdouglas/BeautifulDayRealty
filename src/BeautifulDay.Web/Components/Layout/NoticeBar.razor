@@ -1,0 +1,37 @@
+@* The site notice (S9): ordinary text in a labeled landmark, never an alert. Renders nothing unless a notice is stored and its expiry is still ahead. *@
+@inject SiteContent Content
+@inject TimeProvider Time
+@inject ILiveRoutes Routes
+
+@if (notice is not null)
+{
+    <aside class="notice-bar @(notice.Storm ? "notice-bar--storm surface-ink" : "surface-linen")" aria-label="Site notice">
+        <div class="container">
+            <p>@notice.Text@if (notice.HasLink && (notice.LinkIsExternal || internalLive))
+            {
+                @(" ")
+                if (notice.LinkIsExternal)
+                {
+                    <ExternalLink Href="@notice.LinkUrl" Destination="@notice.LinkLabel">@notice.LinkLabel</ExternalLink>
+                }
+                else
+                {
+                    <a href="@notice.LinkUrl">@notice.LinkLabel</a>
+                }
+            }</p>
+        </div>
+    </aside>
+}
+
+@code {
+    private SiteNotice? notice;
+    private bool internalLive;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var read = SiteNotice.Read(await Content.GetAsync());
+        if (read is null || !read.IsActive(Time.GetUtcNow().UtcDateTime)) return;
+        notice = read;
+        if (read.HasLink && !read.LinkIsExternal) internalLive = await Routes.IsLiveAsync(LiveRoutes.KeyForHref(read.LinkUrl!));
+    }
+}
