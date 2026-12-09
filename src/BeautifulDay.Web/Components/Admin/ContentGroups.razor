@@ -150,7 +150,7 @@
         await using var db = await Factory.CreateDbContextAsync();
         var keys = await db.ContentBlocks.AsNoTracking().Select(b => b.Key).ToListAsync();
         var list = new List<Group>();
-        foreach (var g in keys.Where(k => !CommunityCatalog.IsCommunityKey(k) && !GuideCatalog.IsGuideKey(k) && !SiteNotice.IsAdminOnlyKey(k)).GroupBy(GroupOf))
+        foreach (var g in keys.Where(k => !CommunityCatalog.IsCommunityKey(k) && !GuideCatalog.IsGuideKey(k) && !SiteNotice.IsAdminOnlyKey(k) && !ThemeSettings.IsAdminOnlyKey(k)).GroupBy(GroupOf))
         {
             var area = AreaOf(g.Key);
             list.Add(new Group(g.Key, area, g.Count(), area.PageKey is { } page && await Routes.IsLiveAsync(page)));

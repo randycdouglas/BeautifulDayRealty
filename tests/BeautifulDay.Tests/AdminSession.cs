@@ -16,9 +16,9 @@ public sealed class AdminSession
     public static HttpClient NewClient<T>(WebApplicationFactory<T> factory, string baseAddress) where T : class =>
         factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = true, BaseAddress = new Uri(baseAddress) });
 
-    public static AdminSession Anonymous(SiteFactory factory) => new(NewClient(factory, "https://localhost"));
+    public static AdminSession Anonymous(WebApplicationFactory<Program> factory) => new(NewClient(factory, "https://localhost"));
 
-    public static async Task<AdminSession> SignedInAsync(SiteFactory factory, string email = SiteFactory.AdminEmail, string password = SiteFactory.AdminPassword)
+    public static async Task<AdminSession> SignedInAsync(WebApplicationFactory<Program> factory, string email = SiteFactory.AdminEmail, string password = SiteFactory.AdminPassword)
     {
         var session = Anonymous(factory);
         var response = await session.SubmitAsync("/account/login", "login", new() { ["Email"] = email, ["Password"] = password });

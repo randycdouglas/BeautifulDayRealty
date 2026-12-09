@@ -1,6 +1,7 @@
 using BeautifulDay.Web.Common;
 using BeautifulDay.Web.Components;
 using BeautifulDay.Web.Data;
+using BeautifulDay.Web.Themes;
 using System.Threading.RateLimiting;
 using BeautifulDay.Web.Common.Email;
 using Microsoft.AspNetCore.Antiforgery;
@@ -30,6 +31,13 @@ builder.Services.AddSingleton<TrustedProxies>();
 builder.Services.AddSingleton<IndexingPolicy>();
 builder.Services.AddSingleton<MediaStore>();
 builder.Services.AddSingleton<MediaLibrary>();
+
+// Themes (S12): Classic is the default; the chosen theme is one content block (site.theme).
+builder.Services.AddSingleton(BeautifulDay.Web.Themes.ClassicTheme.Definition);
+builder.Services.AddSingleton(BeautifulDay.Web.Themes.SignatureTheme.Definition);
+builder.Services.AddSingleton<BeautifulDay.Web.Themes.ThemeRegistry>();
+builder.Services.AddSingleton<BeautifulDay.Web.Themes.ThemeResolver>();
+builder.Services.AddScoped<BeautifulDay.Web.Themes.ThemeContext>();
 
 // Lead capture (S6): the schema gate, form tokens, mail and the outbox worker.
 builder.Services.AddSingleton(TimeProvider.System);
@@ -180,6 +188,7 @@ if (!development)
     if (config.GetValue("Security:HttpsRedirect", true)) app.UseHttpsRedirection();
     if (config.GetValue("Security:Hsts", true)) app.UseHsts();
 }
+app.UseThemePreview(config);
 app.UseAdminOnlyHostGate(config);
 if (!development)
 {
@@ -232,6 +241,7 @@ app.MapMedia();
 app.MapOutboxJob();
 app.MapLeadExport();
 app.MapAccountEndpoints();
+app.MapThemePreview();
 app.MapRazorComponents<App>();
 
 app.Run();

@@ -16,7 +16,7 @@ public class ComponentTests
 {
     private static async Task<string> RenderAsync<T>(Dictionary<string, object?> parameters) where T : IComponent
     {
-        await using var sp = new ServiceCollection().AddLogging().AddSingleton<Microsoft.Extensions.Configuration.IConfiguration>(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()).AddSingleton<NavigationManager, TestNavigation>().BuildServiceProvider();
+        await using var sp = new ServiceCollection().AddLogging().AddClassicTheme().AddSingleton<Microsoft.Extensions.Configuration.IConfiguration>(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()).AddSingleton<NavigationManager, TestNavigation>().BuildServiceProvider();
         await using var renderer = new HtmlRenderer(sp, sp.GetRequiredService<ILoggerFactory>());
         return await renderer.Dispatcher.InvokeAsync(async () =>
         {

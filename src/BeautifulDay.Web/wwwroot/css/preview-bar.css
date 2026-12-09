@@ -1,0 +1,8 @@
+/* The preview bar (S12 8.3): shown only on an admin-host preview. System fonts and its own colors so it looks the same over every theme. */
+.preview-bar { position: sticky; bottom: 0; z-index: 1000; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 20px; padding: 12px 16px; background: #111; color: #fff; font: 600 15px/1.4 system-ui, Arial, sans-serif; border-top: 3px solid #ffd666; }
+.preview-bar p { margin: 0; max-width: 60rem; }
+.preview-bar a { color: #ffd666; text-underline-offset: 4px; }
+.preview-bar form { margin: 0; }
+.preview-bar button { min-height: 44px; padding: 8px 18px; border: 2px solid #fff; background: #fff; color: #111; font: 700 15px/1.2 system-ui, Arial, sans-serif; cursor: pointer; }
+.preview-bar a:focus-visible, .preview-bar button:focus-visible { outline: 3px solid #ffd666; outline-offset: 3px; }
+@media print { .preview-bar { display: none; } }

@@ -756,12 +756,13 @@ public class LaunchGuardTests
     }
 
     [Fact]
-    public void The_one_colour_literal_in_the_components_is_the_theme_color()
+    public void The_one_colour_literal_for_the_page_is_each_themes_theme_color_and_no_component_has_one()
     {
         var found = Directory.EnumerateFiles(Web("Components"), "*.razor", SearchOption.AllDirectories)
             .SelectMany(f => Regex.Matches(File.ReadAllText(f), @"(?<![\w&/])#[0-9a-fA-F]{3,8}\b").Select(m => Path.GetFileName(f) + ":" + m.Value)).ToList();
-        Assert.Equal(["App.razor:#000000"], found);
-        Assert.Contains("<meta name=\"theme-color\" content=\"#000000\" />", File.ReadAllText(Web("Components/App.razor")));
+        Assert.Empty(found); // S12: the theme color is part of each theme definition
+        Assert.Contains("ThemeColor = \"#000000\"", File.ReadAllText(Web("Themes/ClassicTheme.cs")));
+        Assert.Contains("<meta name=\"theme-color\" content=\"@theme.ThemeColor\"", File.ReadAllText(Web("Components/App.razor")));
     }
 
     [Fact]

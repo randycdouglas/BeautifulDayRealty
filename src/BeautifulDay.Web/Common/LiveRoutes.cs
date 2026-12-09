@@ -39,6 +39,30 @@ public static class SiteNavItems
         new("accessibility", "Accessibility", "/accessibility"),
     ];
 
+    /// <summary>Signature header order (S12 13.3). <c>explore</c> is "Communities" when live, else "Guides", else absent; Classic's <see cref="Header"/> is not changed.</summary>
+    public static readonly IReadOnlyList<NavItem> SignatureHeader =
+    [
+        new("buy", "Buy", "/buy"),
+        new("sell", "Sell", "/sell"),
+        new("rentals", "Rent", "/rentals"),
+        new("our-team", "Our Team", "/our-team"),
+        new("explore", "Communities", "/communities"),
+    ];
+
+    public static async Task<List<NavItem>> SignatureHeaderAsync(ILiveRoutes routes)
+    {
+        var live = new List<NavItem>();
+        foreach (var item in SignatureHeader)
+        {
+            if (item.Key != "explore")
+            {
+                if (await routes.IsLiveAsync(item.Key)) live.Add(item);
+            }
+            else if (await routes.IsLiveAsync("communities")) live.Add(item);
+            else if (await routes.IsLiveAsync("guides")) live.Add(item with { Label = "Guides", Href = "/guides" });
+        }
+        return live;
+    }
     /// <summary>The items of <paramref name="items"/> whose target is live, in order.</summary>
     public static async Task<List<NavItem>> LiveAsync(IEnumerable<NavItem> items, ILiveRoutes routes)
     {

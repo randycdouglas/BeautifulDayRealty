@@ -1,0 +1,47 @@
+@page "/admin/appearance/use/{Key}"
+@layout AdminLayout
+@attribute [Authorize(Roles = AdminDefaults.Role)]
+@inherits AdminPageBase
+@inject ThemeRegistry Registry
+@inject ILogger<AppearanceUse> Log
+
+<PageTitle>Use @(theme?.DisplayName) | Appearance | Admin</PageTitle>
+
+@if (theme is not null)
+{
+    <nav aria-label="Breadcrumb" class="admin-crumbs"><a href="/admin/appearance">Appearance</a> / @theme.DisplayName</nav>
+    <h1>Use @theme.DisplayName?</h1>
+    <p>Visitors will see this theme right away. You can switch back at any time.</p>
+    <form method="post" @onsubmit="UseAsync" @formname="appearance-use" class="admin-form">
+        <AntiforgeryToken />
+        <div class="actions">
+            <button class="button" type="submit">Yes, use this theme</button>
+            <a class="button button--secondary" href="/admin/appearance">Cancel</a>
+        </div>
+    </form>
+}
+
+@code {
+    [Parameter] public string Key { get; set; } = "";
+
+    private ThemeDefinition? theme;
+    private string oldKey = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        theme = Registry.Find(Key);
+        if (theme is null) { Nav.NotFound(); return; }
+        oldKey = Registry.Resolve(ThemeSettings.Stored(await Content.GetAsync())).Key;
+        if (oldKey == theme.Key) Nav.NavigateTo("/admin/appearance");
+    }
+
+    private async Task UseAsync()
+    {
+        if (Registry.Find(Key) is not { } chosen) { Nav.NotFound(); return; }
+        var old = Registry.Resolve(ThemeSettings.Stored(await Content.GetAsync())).Key;
+        await ThemeSettings.SaveAsync(Factory, Content, Registry, chosen.Key);
+        Http?.Response.Cookies.Delete(ThemePreview.CookieName, new CookieOptions { Path = "/" });
+        Log.LogInformation("Theme changed from {Old} to {New} by {User}", old, chosen.Key, Http?.User.Identity?.Name);
+        RedirectSaved("/admin/appearance");
+    }
+}

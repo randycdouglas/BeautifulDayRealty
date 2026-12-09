@@ -1,0 +1,78 @@
+@page "/admin/appearance"
+@layout AdminLayout
+@attribute [Authorize(Roles = AdminDefaults.Role)]
+@inherits AdminPageBase
+@inject ThemeRegistry Registry
+@inject IConfiguration Config
+@inject ILogger<Appearance> Log
+
+<PageTitle>Appearance | Admin</PageTitle>
+
+<h1>Appearance</h1>
+<p class="lede">Choose how the website looks to visitors. Your words, photographs, team and forms stay the same.</p>
+
+@if (JustSaved)
+{
+    <SavedNotice Show="true" Message="@($"Saved. The website now uses {active.DisplayName}.")" />
+    @if (!string.IsNullOrWhiteSpace(Config["Site:CanonicalOrigin"]))
+    {
+        <p><a href="@Config["Site:CanonicalOrigin"]">View the website</a></p>
+    }
+}
+
+<p class="status">Visitors see: @active.DisplayName.</p>
+
+@if (active.Key != ThemeRegistry.DefaultKey)
+{
+    <form method="post" @onsubmit="SwitchBackAsync" @formname="appearance-classic" class="admin-form">
+        <AntiforgeryToken />
+        <div class="actions">
+            <button class="button button--secondary" type="submit">Switch back to Classic</button>
+        </div>
+    </form>
+}
+
+<ul class="theme-cards">
+    @foreach (var theme in Registry.All)
+    {
+        var current = theme.Key == active.Key;
+        <li class="theme-card@(current ? " theme-card--current" : "")">
+            <img src="@Assets[theme.PreviewImage]" width="@theme.PreviewWidth" height="@theme.PreviewHeight" alt="" loading="lazy" />
+            <h2>@theme.DisplayName</h2>
+            @if (current)
+            {
+                <p class="theme-card__current"><strong>In use now</strong></p>
+            }
+            <p>@theme.Description</p>
+            <div class="actions">
+                <form method="post" action="/admin/appearance/preview" target="_blank">
+                    <AntiforgeryToken />
+                    <input type="hidden" name="theme" value="@theme.Key" />
+                    <button class="button button--secondary" type="submit">Preview<span class="visually-hidden"> @theme.DisplayName (opens in a new tab)</span></button>
+                </form>
+                @if (!current)
+                {
+                    <a class="button" href="@("/admin/appearance/use/" + theme.Key)">Use this theme<span class="visually-hidden">: @theme.DisplayName</span></a>
+                }
+            </div>
+        </li>
+    }
+</ul>
+
+@code {
+    private ThemeDefinition active = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        active = Registry.Resolve(ThemeSettings.Stored(await Content.GetAsync()));
+    }
+
+    private async Task SwitchBackAsync()
+    {
+        var old = active.Key;
+        await ThemeSettings.SaveAsync(Factory, Content, Registry, ThemeRegistry.DefaultKey);
+        Http?.Response.Cookies.Delete(ThemePreview.CookieName, new CookieOptions { Path = "/" });
+        Log.LogInformation("Theme changed from {Old} to {New} by {User}", old, ThemeRegistry.DefaultKey, Http?.User.Identity?.Name);
+        RedirectSaved("/admin/appearance");
+    }
+}

@@ -1,0 +1,22 @@
+@inherits ClosingBand
+@if (!string.IsNullOrWhiteSpace(Headline) || !string.IsNullOrWhiteSpace(Body))
+{
+    <section class="section dark closing-band">
+        <div class="wrap split">
+            <div>
+                @if (!string.IsNullOrWhiteSpace(Headline))
+                {
+                    <h2><HeadlineText Text="@Headline" EmphasiseLastLine="true" Inline="true" /></h2>
+                }
+                @if (!string.IsNullOrWhiteSpace(Body))
+                {
+                    <RichText Text="@Body" />
+                }
+            </div>
+            @if (Actions is not null)
+            {
+                <div class="actions">@Actions</div>
+            }
+        </div>
+    </section>
+}

@@ -1,0 +1,20 @@
+@inject ThemeContext Theme
+
+<aside class="preview-bar" aria-label="Theme preview">
+    @if (choice.Theme.Key != choice.Active.Key)
+    {
+        <p>Preview of @choice.Theme.DisplayName. Only you can see this. Visitors still see @choice.Active.DisplayName. Forms do not send from a preview. <a href="@("/admin/appearance/use/" + choice.Theme.Key)">Use this theme</a></p>
+    }
+    else
+    {
+        <p>This is @choice.Theme.DisplayName, the theme visitors see now.</p>
+    }
+    <form method="post" action="/admin/appearance/preview/stop">
+        <AntiforgeryToken />
+        <button type="submit">Close preview</button>
+    </form>
+</aside>
+
+@code {
+    private ThemeChoice choice => Theme.Choice;
+}

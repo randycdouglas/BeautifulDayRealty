@@ -89,13 +89,23 @@ public static class SiteEndpoints
             if (IsAdminOnlyHost(config, context.Request.Host.Host))
             {
                 var path = context.Request.Path.Value ?? "/";
-                if (path == "/")
+                // A signed-in admin previewing a theme (S12 8.1) may read public pages; nothing else is let through, and a form sent from a preview saves nothing.
+                var previewing = context.Items.ContainsKey(Themes.ThemePreview.ItemKey);
+                var safeMethod = HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method);
+                if (path == "/" && !(previewing && safeMethod))
                 {
                     context.Response.Redirect(AdminDefaults.Home);
                     return;
                 }
-                var allowed = AdminHostExact.Contains(path, StringComparer.OrdinalIgnoreCase)
+                var allowed = path == "/" || AdminHostExact.Contains(path, StringComparer.OrdinalIgnoreCase)
                     || AdminHostPrefixes.Any(p => path.StartsWith(p, StringComparison.OrdinalIgnoreCase));
+                if (!allowed && previewing)
+                {
+                    if (safeMethod) { await next(context); return; }
+                    context.Response.StatusCode = StatusCodes.Status303SeeOther;
+                    context.Response.Headers.Location = context.Request.Path.ToUriComponent();
+                    return;
+                }
                 if (!allowed)
                 {
                     context.Response.StatusCode = StatusCodes.Status404NotFound;

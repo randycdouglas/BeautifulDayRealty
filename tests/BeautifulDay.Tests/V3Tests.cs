@@ -405,9 +405,10 @@ public class V1FontTests
     {
         var dir = RepoRoot.Combine("src", "BeautifulDay.Web", "wwwroot", "fonts");
         var files = Directory.GetFiles(dir, "*.woff2");
-        Assert.Equal(3, files.Length);
+        Assert.Equal(4, files.Length); // Classic's three, plus Playfair Display for the Signature theme (S12)
         Assert.Contains(files, f => f.EndsWith("cormorant-garamond-italic.woff2"));
-        Assert.True(files.Sum(f => new FileInfo(f).Length) <= 160 * 1024);
+        Assert.Contains(files, f => f.EndsWith("playfair-display.woff2"));
+        Assert.True(files.Where(f => !f.EndsWith("playfair-display.woff2")).Sum(f => new FileInfo(f).Length) <= 160 * 1024); // Classic's budget
         var css = File.ReadAllText(RepoRoot.Combine("src", "BeautifulDay.Web", "wwwroot", "css", "site.css"));
         Assert.Matches(@"@font-face \{ font-family: 'Cormorant Garamond'; font-style: italic;[^}]*cormorant-garamond-italic\.woff2", css);
         Assert.Contains("font-synthesis: none;", css);

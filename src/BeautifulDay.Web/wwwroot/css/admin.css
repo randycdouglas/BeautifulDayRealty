@@ -94,3 +94,11 @@
 .group-list__where { margin: 0 0 var(--space-2); color: var(--muted); font-size: var(--text-sm); max-width: 40rem; }
 .group-list__where .group-list__view { display: inline; padding: 0; font-weight: 400; margin-left: 0.35em; }
 .group-list__hidden { font-style: italic; margin-left: 0.35em; }
+
+/* Appearance (S12): theme cards. State is shown by text and a thicker border, never by color alone. */
+.theme-cards { list-style: none; margin: var(--space-6) 0 0; padding: 0; display: grid; gap: var(--space-6); grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); max-width: 56rem; }
+.theme-card { padding: var(--space-4); border: 1px solid var(--border); background: var(--white); }
+.theme-card--current { border-width: 4px; border-color: var(--ink); }
+.theme-card img { width: 100%; height: auto; border: 1px solid var(--rule); }
+.theme-card h2 { margin: var(--space-3) 0 var(--space-2); font-size: var(--text-xl); }
+.theme-card__current { margin: 0 0 var(--space-2); }

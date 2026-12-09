@@ -1,0 +1,90 @@
+@inject SiteContent Content
+@inject ILiveRoutes Routes
+
+<footer>
+    <div class="wrap footergrid">
+        <div>
+            <img class="footer-logo" src="@Assets["images/themes/signature/logo-dark-440.webp"]" width="440" height="221" alt="" loading="lazy" />
+            <NapBlock Settings="settings" />
+        </div>
+        @if (services.Count > 0)
+        {
+            <nav aria-label="Services">
+                <p class="footer-title">Services</p>
+                <ul class="footer-list">
+                    @foreach (var item in services)
+                    {
+                        <li><a href="@item.Href">@item.Label</a></li>
+                    }
+                </ul>
+            </nav>
+        }
+        @if (company.Count > 0)
+        {
+            <nav aria-label="Company">
+                <p class="footer-title">Company</p>
+                <ul class="footer-list">
+                    @foreach (var item in company)
+                    {
+                        <li><a href="@item.Href">@item.Label</a></li>
+                    }
+                </ul>
+            </nav>
+        }
+        @if (social.Count > 0)
+        {
+            <div>
+                <p class="footer-title">Follow</p>
+                <ul class="footer-list">
+                    @foreach (var (label, url) in social)
+                    {
+                        <li><ExternalLink Href="@url" Destination="@label">@label</ExternalLink></li>
+                    }
+                </ul>
+            </div>
+        }
+    </div>
+    @if (!string.IsNullOrWhiteSpace(settings.EqualHousingText) || !string.IsNullOrWhiteSpace(settings.LicenseText) || legal.Count > 0)
+    {
+        <div class="wrap footer-legal">
+            <div class="footer-legal__text">
+                @if (!string.IsNullOrWhiteSpace(settings.EqualHousingText))
+                {
+                    <p>@settings.EqualHousingText</p>
+                }
+                @if (!string.IsNullOrWhiteSpace(settings.LicenseText))
+                {
+                    <p>@settings.LicenseText</p>
+                }
+            </div>
+            @if (legal.Count > 0)
+            {
+                <nav aria-label="Legal">
+                    <ul class="footer-list footer-list--inline">
+                        @foreach (var item in legal)
+                        {
+                            <li><a href="@item.Href">@item.Label</a></li>
+                        }
+                    </ul>
+                </nav>
+            }
+        </div>
+    }
+</footer>
+
+@code {
+    private SiteSettings settings = new();
+    private List<NavItem> services = [], company = [], legal = [];
+    private readonly List<(string Label, string Url)> social = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        settings = (await Content.GetAsync()).Settings;
+        services = await SiteNavItems.LiveAsync(SiteNavItems.Services, Routes);
+        company = await SiteNavItems.LiveAsync(SiteNavItems.Company, Routes);
+        legal = await SiteNavItems.LiveAsync(SiteNavItems.Legal, Routes);
+        if (!string.IsNullOrWhiteSpace(settings.FacebookUrl)) social.Add(("Facebook", settings.FacebookUrl));
+        if (!string.IsNullOrWhiteSpace(settings.InstagramUrl)) social.Add(("Instagram", settings.InstagramUrl));
+        if (!string.IsNullOrWhiteSpace(settings.GoogleBusinessProfileUrl)) social.Add(("Google Business Profile", settings.GoogleBusinessProfileUrl));
+    }
+}

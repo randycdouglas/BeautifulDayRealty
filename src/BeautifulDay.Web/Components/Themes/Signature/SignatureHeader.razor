@@ -1,0 +1,40 @@
+@inject ILiveRoutes Routes
+@inject NavigationManager Navigation
+
+<header class="site-header">
+    <div class="wrap nav">
+        <a class="brand" href="/" aria-label="Beautiful Day Realty, home"><img src="@Assets["images/themes/signature/logo-light-440.webp"]" width="440" height="221" alt="Beautiful Day Realty, LLC" /></a>
+        @if (items.Count > 0 || contactLive)
+        {
+            <nav class="links" aria-label="Primary">
+                @foreach (var item in items)
+                {
+                    <a href="@item.Href" aria-current="@(IsCurrent(item) ? "page" : null)">@item.Label</a>
+                }
+                @if (contactLive)
+                {
+                    <a class="btn" href="/contact" aria-current="@(IsCurrentPath("/contact") ? "page" : null)">Contact us</a>
+                }
+            </nav>
+        }
+    </div>
+</header>
+
+@code {
+    private List<NavItem> items = [];
+    private bool contactLive;
+
+    protected override async Task OnInitializedAsync()
+    {
+        items = await SiteNavItems.SignatureHeaderAsync(Routes);
+        contactLive = await Routes.IsLiveAsync("contact");
+    }
+
+    private bool IsCurrent(NavItem item) => IsCurrentPath(item.Href);
+
+    private bool IsCurrentPath(string href)
+    {
+        var path = "/" + Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].TrimEnd('/');
+        return string.Equals(path, href, StringComparison.OrdinalIgnoreCase);
+    }
+}

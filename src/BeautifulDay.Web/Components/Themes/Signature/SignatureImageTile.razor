@@ -1,0 +1,19 @@
+@inherits ImageTile
+@if (Media is not null)
+{
+    <li class="tile@(Ratio == "4/5" ? " person" : "")">
+        <img class="photo@(string.IsNullOrEmpty(Media.FocusClass) ? null : " " + Media.FocusClass)" src="@Media.Src" srcset="@Media.SrcSet" sizes="@Sizes" width="@Media.Width" height="@Media.Height" alt="@Media.Alt" loading="lazy" />
+        <div class="body">
+            <h3>@Title</h3>
+            @if (!string.IsNullOrWhiteSpace(Text))
+            {
+                <p class="tile__text">@Text</p>
+            }
+            @if (!string.IsNullOrWhiteSpace(Role))
+            {
+                <p class="tile__role">@Role</p>
+            }
+            <a class="tile__link" href="@Href">@LinkLabel<span aria-hidden="true">&nbsp;→</span>@if (!string.IsNullOrWhiteSpace(HiddenLinkText)) { <span class="visually-hidden"> @HiddenLinkText</span> }</a>
+        </div>
+    </li>
+}

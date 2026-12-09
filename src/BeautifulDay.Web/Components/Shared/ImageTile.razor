@@ -1,23 +1,31 @@
+@inherits ThemedComponentBase
 @* An image-first tile: photograph, heading, text and one link. The photograph is not a second link. Never rendered without a photograph (V-6). *@
-@if (Media is not null)
+@if (ThemeOverride is { } replacement)
 {
-    <li class="tile">
-        <img class="@ImgClass" src="@Media.Src" srcset="@Media.SrcSet" sizes="@Sizes" width="@Media.Width" height="@Media.Height" alt="@Media.Alt" loading="lazy" />
-        <h3>@Title</h3>
-        @if (!string.IsNullOrWhiteSpace(Text))
-        {
-            <p class="tile__text">@Text</p>
-        }
-        @if (!string.IsNullOrWhiteSpace(Role))
-        {
-            <p class="tile__role">@Role</p>
-        }
-        <a class="tile__link" href="@Href">@LinkLabel<span aria-hidden="true">&nbsp;→</span>@if (!string.IsNullOrWhiteSpace(HiddenLinkText)) { <span class="visually-hidden"> @HiddenLinkText</span> }</a>
-    </li>
+    <DynamicComponent Type="replacement" Parameters="Forwarded" />
+}
+else
+{
+    if (Media is not null)
+    {
+        <li class="tile">
+            <img class="@ImgClass" src="@Media.Src" srcset="@Media.SrcSet" sizes="@Sizes" width="@Media.Width" height="@Media.Height" alt="@Media.Alt" loading="lazy" />
+            <h3>@Title</h3>
+            @if (!string.IsNullOrWhiteSpace(Text))
+            {
+                <p class="tile__text">@Text</p>
+            }
+            @if (!string.IsNullOrWhiteSpace(Role))
+            {
+                <p class="tile__role">@Role</p>
+            }
+            <a class="tile__link" href="@Href">@LinkLabel<span aria-hidden="true">&nbsp;→</span>@if (!string.IsNullOrWhiteSpace(HiddenLinkText)) { <span class="visually-hidden"> @HiddenLinkText</span> }</a>
+        </li>
+    }
 }
 
 @code {
-    private string ImgClass => "tile__media" + (Ratio == "4/5" ? " tile__media--portrait" : "") + (string.IsNullOrEmpty(Media?.FocusClass) ? "" : " " + Media.FocusClass);
+    protected string ImgClass => "tile__media" + (Ratio == "4/5" ? " tile__media--portrait" : "") + (string.IsNullOrEmpty(Media?.FocusClass) ? "" : " " + Media.FocusClass);
     [Parameter, EditorRequired] public string Title { get; set; } = "";
     [Parameter] public string? Text { get; set; }
     /// <summary>A line under the heading (an agent's role).</summary>

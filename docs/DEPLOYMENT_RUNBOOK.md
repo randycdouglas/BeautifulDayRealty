@@ -198,6 +198,9 @@ Planned in `REMAINING_SLICES_RELEASE_PLAN.md`; build one commit per slice, publi
 7. **Smoke test** (section 3.1, including the forms, headers, CSP and `no-transform` lines).
 8. **The site is still closed to search engines.** Nothing in this release changes `Site:LaunchApproved`. Launching is section 5.
 
+### 2.3a The S12 release (themes)
+
+Themes: nothing to import. Classic stays in use until the owner chooses otherwise under Appearance. No schema script, no configuration key. To look at Signature first, sign in on the admin address, open Appearance and press Preview (it opens in a new tab and only you can see it). To publish it, press "Use this theme" and then "Yes, use this theme"; "Switch back to Classic" undoes it in one click. Nothing is cached at Cloudflare for page HTML, so no purge is needed.
 ### 2.4 Things not done on purpose (S10)
 
 - **No custom `web.config`.** The SDK-generated one is published as it is. A locked configuration section on shared hosting turns a header tweak into a site-wide 500.19, which is not worth the risk for removing `X-Powered-By`; the `Server` header therefore still comes from IIS. Optional follow-up, by hand with a rollback ready: try `<httpProtocol><customHeaders><remove name="X-Powered-By" /></customHeaders></httpProtocol>` and `<security><requestFiltering removeServerHeader="true" /></security>` in the server's `web.config`.

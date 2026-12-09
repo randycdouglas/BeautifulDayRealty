@@ -1,28 +1,36 @@
+@inherits ThemedComponentBase
 @* Full-bleed photographic hero when an image is supplied (Large: the home hero; otherwise a compact page intro); a text intro otherwise. Never a placeholder image. *@
-@if (HasImage)
+@if (ThemeOverride is { } replacement)
 {
-    <section class="hero hero--photo @(Size == HeroSize.Large ? "hero--home" : "hero--page")">
-        <img class="hero-image@(string.IsNullOrEmpty(focusClass) ? null : " " + focusClass)" src="@src" srcset="@srcSet" sizes="@sizes" width="@width" height="@height" alt="@alt" loading="eager" fetchpriority="high" />
-        <div class="hero__text">
-            @HeroText
-        </div>
-    </section>
+    <DynamicComponent Type="replacement" Parameters="Forwarded" />
 }
 else
 {
-    <section class="hero hero--text">
-        <div class="container">
-            <div class="hero__text reading">
+    if (HasImage)
+    {
+        <section class="hero hero--photo @(Size == HeroSize.Large ? "hero--home" : "hero--page")">
+            <img class="hero-image@(string.IsNullOrEmpty(focusClass) ? null : " " + focusClass)" src="@src" srcset="@srcSet" sizes="@sizes" width="@width" height="@height" alt="@alt" loading="eager" fetchpriority="high" />
+            <div class="hero__text">
                 @HeroText
             </div>
-        </div>
-    </section>
+        </section>
+    }
+    else
+    {
+        <section class="hero hero--text">
+            <div class="container">
+                <div class="hero__text reading">
+                    @HeroText
+                </div>
+            </div>
+        </section>
+    }
 }
 
 @code {
     public enum HeroSize { Normal, Large }
 
-    private RenderFragment HeroText => @<text>
+    protected RenderFragment HeroText => @<text>
         @if (!string.IsNullOrWhiteSpace(Eyebrow))
         {
             <p class="eyebrow">@Eyebrow</p>
@@ -59,11 +67,11 @@ else
     /// <summary>Empty string marks the image decorative.</summary>
     [Parameter] public string? ImageAlt { get; set; }
 
-    private string? src, srcSet, sizes;
-    private int? width, height;
-    private string alt = "", focusClass = "";
+    protected string? src, srcSet, sizes;
+    protected int? width, height;
+    protected string alt = "", focusClass = "";
 
-    private bool HasImage => !string.IsNullOrWhiteSpace(src);
+    protected bool HasImage => !string.IsNullOrWhiteSpace(src);
 
     protected override void OnParametersSet()
     {

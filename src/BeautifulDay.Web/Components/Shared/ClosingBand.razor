@@ -1,23 +1,31 @@
-@if (!string.IsNullOrWhiteSpace(Headline) || !string.IsNullOrWhiteSpace(Body))
+@inherits ThemedComponentBase
+@if (ThemeOverride is { } replacement)
 {
-    <section class="closing-band section surface-linen">
-        <div class="container">
-            <div class="closing-band__inner">
-            @if (!string.IsNullOrWhiteSpace(Headline))
-            {
-                <h2><HeadlineText Text="@Headline" EmphasiseLastLine="true" Inline="true" /></h2>
-            }
-            @if (!string.IsNullOrWhiteSpace(Body))
-            {
-                <RichText Text="@Body" />
-            }
-            @if (Actions is not null)
-            {
-                <div class="actions">@Actions</div>
-            }
+    <DynamicComponent Type="replacement" Parameters="Forwarded" />
+}
+else
+{
+    if (!string.IsNullOrWhiteSpace(Headline) || !string.IsNullOrWhiteSpace(Body))
+    {
+        <section class="closing-band section surface-linen">
+            <div class="container">
+                <div class="closing-band__inner">
+                @if (!string.IsNullOrWhiteSpace(Headline))
+                {
+                    <h2><HeadlineText Text="@Headline" EmphasiseLastLine="true" Inline="true" /></h2>
+                }
+                @if (!string.IsNullOrWhiteSpace(Body))
+                {
+                    <RichText Text="@Body" />
+                }
+                @if (Actions is not null)
+                {
+                    <div class="actions">@Actions</div>
+                }
+                </div>
             </div>
-        </div>
-    </section>
+        </section>
+    }
 }
 
 @code {

@@ -1,35 +1,57 @@
-<!DOCTYPE html>
-<html lang="en">
+@if (choice is not null)
+{
+    var theme = choice.Theme;
+    <!DOCTYPE html>
+    <html lang="en">
 
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <base href="/" />
-    <meta name="theme-color" content="#000000" />
-    @if (!Policy.IsIndexable(HttpContext))
-    {
-        <meta name="robots" content="noindex" />
-    }
-    <link rel="preload" href="@Assets["fonts/cormorant-garamond.woff2"]" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="@Assets["fonts/dm-sans.woff2"]" as="font" type="font/woff2" crossorigin />
-    @if (HttpContext?.Request.Path == "/")
-    {
-        @* The home page headline ends in the italic face; preload it there only. *@
-        <link rel="preload" href="@Assets["fonts/cormorant-garamond-italic.woff2"]" as="font" type="font/woff2" crossorigin />
-    }
-    <link rel="stylesheet" href="@Assets["css/site.css"]" />
-    <link rel="icon" href="/favicon.ico" sizes="any" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <HeadOutlet />
-</head>
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <base href="/" />
+        <meta name="theme-color" content="@theme.ThemeColor" />
+        @if (!Policy.IsIndexable(HttpContext))
+        {
+            <meta name="robots" content="noindex" />
+        }
+        @foreach (var font in theme.FontPreloads)
+        {
+            if (!font.HomeOnly || HttpContext?.Request.Path == "/")
+            {
+                <link rel="preload" href="@Assets[font.Asset]" as="font" type="font/woff2" crossorigin />
+            }
+        }
+        <link rel="stylesheet" href="@Assets[theme.Stylesheet]" />
+        @if (choice.IsPreview)
+        {
+            <link rel="stylesheet" href="@Assets["css/preview-bar.css"]" />
+        }
+        <link rel="icon" href="/favicon.ico" sizes="any" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <HeadOutlet />
+    </head>
 
-<body>
-    <Routes />
-</body>
+    <body class="@theme.BodyClass">
+        <Routes />
+        @if (choice.IsPreview)
+        {
+            <ThemePreviewBar />
+        }
+    </body>
 
-</html>
+    </html>
+}
 
 @code {
     [Inject] private IndexingPolicy Policy { get; set; } = default!;
+    [Inject] private ThemeResolver Resolver { get; set; } = default!;
+    [Inject] private ThemeContext Context { get; set; } = default!;
     [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
+    private ThemeChoice? choice;
+
+    protected override async Task OnInitializedAsync()
+    {
+        choice = await Resolver.ResolveAsync(HttpContext);
+        Context.Choice = choice;
+    }
 }

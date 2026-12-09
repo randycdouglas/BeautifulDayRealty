@@ -127,7 +127,7 @@ public class CommunityComponentTests
 {
     private static async Task<string> RenderAsync<T>(Dictionary<string, object?> parameters) where T : IComponent
     {
-        await using var sp = new ServiceCollection().AddLogging().BuildServiceProvider();
+        await using var sp = new ServiceCollection().AddLogging().AddClassicTheme().BuildServiceProvider();
         await using var renderer = new HtmlRenderer(sp, sp.GetRequiredService<ILoggerFactory>());
         return await renderer.Dispatcher.InvokeAsync(async () => (await renderer.RenderComponentAsync<T>(ParameterView.FromDictionary(parameters))).ToHtmlString());
     }
