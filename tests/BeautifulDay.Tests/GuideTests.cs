@@ -156,7 +156,7 @@ public class GuideSeedTests : IDisposable
 /// <summary>Public pages for the guides, with the published flags and sources changed per test.</summary>
 public static class GuideTestHelpers
 {
-    public static async Task SetAsync(SiteFactory factory, string slug, bool published, string? reviewed = "2026-12-08", string? sources = null)
+    public static async Task SetAsync(Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program> factory, string slug, bool published, string? reviewed = "2026-12-08", string? sources = null)
     {
         var db = await factory.Services.GetRequiredService<IDbContextFactory<SiteDbContext>>().CreateDbContextAsync();
         await using (db)

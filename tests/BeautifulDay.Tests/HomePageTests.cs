@@ -53,7 +53,7 @@ public class HomePageTests(SiteFactory factory) : IClassFixture<SiteFactory>
             Assert.False(url.StartsWith("//") || url.Contains("://"), "Cross-origin reference: " + url);
         }
         Assert.Empty(doc.QuerySelectorAll("script[src]"));
-        Assert.Empty(doc.QuerySelectorAll("script"));
+        Assert.Empty(doc.QuerySelectorAll("script:not([type='application/ld+json'])")); // structured data is the only script element
     }
 
     [Fact]

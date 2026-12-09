@@ -137,7 +137,7 @@ public class NavigationShellTests(AllLiveSiteFactory factory) : IClassFixture<Al
         Assert.Equal(new[] { "Buy", "Sell", "Explore", "Our Team", "Let’s talk" }, labels);
         Assert.Equal("/communities", menu.QuerySelectorAll("a").First(a => a.TextContent.Trim() == "Explore").GetAttribute("href"));
         Assert.Empty(menu.QuerySelectorAll("a[aria-current]")); // "/" is not a nav item
-        Assert.Empty(doc.QuerySelectorAll("script"));
+        Assert.Empty(doc.QuerySelectorAll("script:not([type='application/ld+json'])"));
         Assert.NotNull(doc.QuerySelector("header a.button[href='/contact']"));
         Assert.Equal(4, doc.QuerySelectorAll("nav").Length); // primary + footer Services, Company and Legal
     }

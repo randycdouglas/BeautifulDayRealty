@@ -6,14 +6,10 @@
 
 @if (agent is not null)
 {
-    <PageHead Title="@($"{agent.Name} | {Snap.Settings.DisplayName}")" Description="@agent.MetaDescription" />
+    <PageHead Title="@($"{agent.Name} | {Snap.Settings.DisplayName}")" Description="@agent.MetaDescription" OgType="profile" OgMedia="agent.PhotoMedia" />
 
     <Breadcrumbs Items="Crumbs" />
-    @if (jsonLd is not null)
-    {
-        @* Structured data: one script element (BD section 7); the JSON encoder escapes angle brackets, so no value can close it. *@
-        @((MarkupString)("<script type=\"application/ld+json\">" + jsonLd + "</script>"))
-    }
+    <JsonLd Json="@jsonLd" />
 
     <section class="section">
         <div class="container">

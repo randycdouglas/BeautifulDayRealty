@@ -60,7 +60,8 @@ Cloudflare settings this deployment relies on:
 - `admin` record present and **proxied** like `@` and `www` (an unproxied admin host still works, but its requests then come from untrusted addresses).
 - SSL/TLS mode **Full (strict)**. Never Flexible.
 - **Always Use HTTPS: on** (the app also redirects; this saves a round trip to the origin).
-- **HSTS at Cloudflare: off.** The application sends the header (30 days, no subdomains, until S10 reviews it); two sources would disagree.
+- **HSTS at Cloudflare: off.** The application sends the header (`Security:HstsDays`, 30 days until launch, then 365; no subdomains, no preload, because the search service lives on a sibling subdomain run by another application); two sources would disagree.
+- **Scrape Shield: Email Address Obfuscation off. Speed: Rocket Loader off. No automatic Web Analytics (RUM) injection.** The site forbids all script (Content Security Policy `script-src 'none'`), so these features cannot work and would only cause console errors and "[email protected]" in place of addresses. The application also sends `Cache-Control: ... no-transform` on every HTML page, which asks Cloudflare not to rewrite the page, but switching the features off is the clean fix. Check once, and again if the zone's defaults are ever reset.
 - The redirect rule above is optional. If present, its expression must be exactly `http.host eq "beautifuldayrealty.com"`; it must never match `admin` or `www`.
 - No Page Rule, Transform Rule or Worker that rewrites `robots.txt` or strips `X-Robots-Tag`. Leave "Crawler Hints", "AI bots" managed `robots.txt` and similar features off until launch so the application's `robots.txt` is the one served.
 - Do not cache HTML at the edge (the default); "Cache Everything" would serve stale pages after an admin edit.
@@ -134,7 +135,11 @@ First deploy order: create the server's `appsettings.Local.json` (1.5) → impor
 
 ## 2. Every release
 
-1. **Verify locally.** `dotnet build` (0 warnings, `TreatWarningsAsErrors`) and `dotnet test` on the commit being released.
+1. **Verify locally.** Run the release check from the repository root; it builds (0 warnings), runs both test projects, writes `.local\schema.sql`, publishes to the local folder `.local\publish` and checks the package (no `appsettings.Local.json`, no `App_Data`, the seed photographs and fonts present, `appsettings.Production.json` unlaunched and secret-free). It never uploads anything and never calls `publish-prod.ps1`:
+   ```powershell
+   pwsh -NoProfile -ExecutionPolicy Bypass -File scripts\release-check.ps1
+   ```
+   (`-SkipA11y` leaves out the browser tests.) The folder can be run locally with `dotnet .local\publish\BeautifulDay.Web.dll` under `ASPNETCORE_ENVIRONMENT=Development` (LocalDB); request `/healthz` and `/`. IIS in-process hosting itself can only be exercised where IIS or IIS Express is installed; the same build shape is already running on the host.
 2. **Back up** the database in the panel (Backups) and the media folder. Note the time. **(verify)**
 3. **Generate the schema script** from the repo root:
    ```powershell
@@ -180,6 +185,25 @@ What is new on the server in this release, and nothing else:
 6. **Check** `/our-team`, each profile, and the home page ("Meet Karly" feature, and the agent cards once two are public). Redeploy once and confirm the portraits are still there (`App_Data/media` is left alone).
 7. Update the owner-supplied table in `PHOTO_CREDITS.md` (Uploaded column).
 
+### 2.3 The S5–S10 release (communities, guides, search links, notice, lead capture, SEO and hardening)
+
+Planned in `REMAINING_SLICES_RELEASE_PLAN.md`; build one commit per slice, publish once.
+
+1. **Back up** the database and the `Media:Path` folder (panel).
+2. **Schema.** One new migration for the whole release, `AddLeads` (tables `Leads` and `OutboxEmails`; nothing existing is altered). `scripts\release-check.ps1` writes `.local\schema.sql`; import it in the panel (idempotent), before or after publishing. It is an *optional* migration at startup: until it is imported the four request pages show no form (the phone and email show instead) and admin says the forms are waiting for the database update; within about 30 seconds of the import the forms switch on, with no redeploy. S5 to S10 add no other schema.
+3. **Check Site settings, "Search service address" is blank** until the search site is live (gate G8). If it still holds `https://search.beautifuldayrealty.com`, the home button, the Buy page and community pages link to a site that does not answer.
+4. **Publish** with `scripts\publish-prod.ps1` (the only script that deploys). First start seeds the new content blocks and page rows (insert-missing only), makes Houma, Bayou Cane and Thibodaux public (text-only; West End hidden), and creates the six guides as **drafts** (nothing public until the owner publishes each in admin).
+5. **Mail (optional, no redeploy).** `Email:*` in the server's `appsettings.Local.json` (section 1.5), then "Send new inquiries to" in admin and Send test email.
+6. **Cloudflare** (section 1.3): Email Address Obfuscation off, Rocket Loader off.
+7. **Smoke test** (section 3.1, including the forms, headers, CSP and `no-transform` lines).
+8. **The site is still closed to search engines.** Nothing in this release changes `Site:LaunchApproved`. Launching is section 5.
+
+### 2.4 Things not done on purpose (S10)
+
+- **No custom `web.config`.** The SDK-generated one is published as it is. A locked configuration section on shared hosting turns a header tweak into a site-wide 500.19, which is not worth the risk for removing `X-Powered-By`; the `Server` header therefore still comes from IIS. Optional follow-up, by hand with a rollback ready: try `<httpProtocol><customHeaders><remove name="X-Powered-By" /></customHeaders></httpProtocol>` and `<security><requestFiltering removeServerHeader="true" /></security>` in the server's `web.config`.
+- **Lighthouse / PageSpeed is not run by the build** (the repository has no Node). The measurable budgets (CSS size, no script, fonts, hero weight, CLS, no third-party request) are tests; a PageSpeed Insights run on the live address is a launch step (section 5).
+- **Link previews** use the home page photograph, or the logo if there is none (both WebP). If a platform shows previews badly, supply a 1200 × 630 JPEG and it can be wired in.
+
 ## 3. Smoke test after deploy
 
 ### 3.1 Every deploy, including the early (unlaunched) one
@@ -201,6 +225,19 @@ curl.exe -sI https://site115684.siteasp.net/                          # 200, not
 curl.exe -s -H "X-Internal-Token: <Internal:JobToken>" https://www.beautifuldayrealty.com/internal/diag
 ```
 
+Headers, sitemap and CSP (S10), same style:
+
+```powershell
+curl.exe -sI https://www.beautifuldayrealty.com/    # Content-Security-Policy (script-src 'none'), X-Content-Type-Options: nosniff, Referrer-Policy, X-Frame-Options: DENY, Permissions-Policy, Cross-Origin-Opener-Policy: same-origin, Strict-Transport-Security: max-age=2592000, Cache-Control: ... no-transform
+curl.exe -sI https://www.beautifuldayrealty.com/no-such-page     # 404 with the same headers
+curl.exe -s -o NUL -w "%{http_code}" https://www.beautifuldayrealty.com/sitemap.xml    # 404 while unlaunched
+curl.exe -s https://www.beautifuldayrealty.com/robots.txt          # unlaunched: Disallow: / and no Sitemap: line
+```
+
+- `/internal/diag` shows `launch approved: no` and `indexable: no` after every deploy until launch.
+- Forms: with the schema imported, `/contact` shows the form; send one test inquiry, see the thank-you page, find it in admin under Inquiries, delete it (section 1.5). Without the import the page shows the phone and email instead and `/internal/diag` says `lead capture: off (AddLeads pending)`.
+- In the browser console on home, a community, a guide and `/contact`: **no Content Security Policy message and no failed request**; `view-source` shows the JSON-LD blocks in the head. An email address on `/contact` or in the footer shows as an address, not "[email protected]" (if it does not, Cloudflare Email Address Obfuscation is still on: section 1.3).
+- Cloudflare check (once): Scrape Shield Email Address Obfuscation off, Rocket Loader off, no automatic Web Analytics.
 - In a browser: home, `/buy`, `/sell`, `/contact` show their copy (a page with a heading and no text means seeding did not run: stop and report); the logo and fonts load; no console errors; no request to another origin; a made-up URL shows the branded 404; no redirect loop on any of the three names.
 - `view-source` of home: canonical is `https://www.beautifuldayrealty.com/`, and there **is** a `noindex` robots meta.
 - Read the `/internal/diag` output and record it in the appendix the first time:
@@ -243,7 +280,7 @@ Admin's setup checklist reports "not ready to launch" while any gate is open.
 - [ ] **G4** Lead notification address set; production mail configured (`Email:*` in `appsettings.Local.json`), tested, SPF/DKIM/DMARC for the sending domain in place.
 - [ ] **G5** Karly's profile approved (and each other agent only when confirmed).
 - [ ] **G6** DNS for `www`, apex redirect and `admin` live; SSL valid on all three; `Site:CanonicalOrigin` is `https://www.beautifuldayrealty.com`.
-- [ ] **G7** The owner's explicit approval to go live, recorded by the launch commit: set `"LaunchApproved": true` under `Site` in `appsettings.Production.json`, commit with the approval noted in the message, redeploy. Then check on `www`: no `X-Robots-Tag` header, no `noindex` meta on home, `robots.txt` no longer `Disallow: /`; and on `admin` and `siteasp.net`: still blocked. To close the site to robots again, set it back to `false` and redeploy. Do this last, after every other gate.
+- [ ] **G7** The owner's explicit approval to go live, recorded by the launch commit (procedure below). Do this last, after every other gate.
 - [ ] **G8** `SearchBaseUrl` (blank until the search site is live; then `https://search.beautifuldayrealty.com`) answers over https and shows the firm's search, **or** clear the setting in admin so no search CTA renders. On the search side, the tenant return-host allowlist must list `beautifuldayrealty.com` (a step in the other repository).
 - [ ] Facts hidden until confirmed stay hidden (no placeholder phone, no fabricated testimonials, no statistics).
 - [ ] Manual accessibility pass (keyboard, 200% text, 400% zoom, 320 px, screen reader, reduced motion) and Lighthouse budgets (`ARCHITECTURE.md` section 7) on the live URL.
@@ -251,6 +288,20 @@ Admin's setup checklist reports "not ready to launch" while any gate is open.
 - [ ] Rotate any credential that appeared in chat or screenshots (database password, Web Deploy password, mail password). Remove `Admin:Password` from the server's `appsettings.Local.json`. Create a second admin account.
 - [ ] If the app pool idles, set an external pinger on `/healthz` or a scheduler calling `POST /internal/run/outbox` with `Internal:JobToken` (**verify** the endpoint once implemented; the panel may have a keep-alive option).
 - [ ] Submit the sitemap in Google Search Console and Bing Webmaster Tools once the site is live.
+
+### 5.1 Launch procedure (only on the owner's explicit instruction)
+
+State: `Site:LaunchApproved` in `appsettings.Production.json` (committed, `false`). `IndexingPolicy` reads it on every request. A guard test (`Production_configuration_is_not_launched`) pins it to `false`, so an accidental flip fails the build; the launch commit changes the setting and that test's expectation together.
+
+1. Every gate on the admin dashboard is met (its headline says "Search engines are blocked: the site is not launched." until then); guides and communities that should be public are published; the privacy policy is approved.
+2. **One commit:** `Site:LaunchApproved: true`, `Security:HstsDays: 365` (both in `appsettings.Production.json`), and the guard test expectation. Message: `Launch: approved by {owner} on {date}`.
+3. `pwsh scripts\release-check.ps1`, then `scripts\publish-prod.ps1`.
+4. Verify on `www`: no `X-Robots-Tag`, no robots meta on home, `robots.txt` lists the four disallows and a `Sitemap:` line, `/sitemap.xml` lists the live routes (200, `application/xml`), `Strict-Transport-Security: max-age=31536000`. On `admin.` and `*.siteasp.net`: still `X-Robots-Tag: noindex, nofollow`, `Disallow: /`, `/sitemap.xml` 404. `/internal/diag` shows `launch approved: yes`; `indexable: yes` on `www` only.
+5. Submit the sitemap in Google Search Console and Bing Webmaster Tools; run PageSpeed Insights on home, a community, a guide and `/home-valuation` (budgets in `ARCHITECTURE.md` section 7: Performance at least 95, Accessibility 100, LCP at most 2.0 s); do the manual accessibility pass.
+
+### 5.2 Emergency close (no redeploy)
+
+Add `"Site": { "LaunchApproved": false }` to the server's `appsettings.Local.json` (loaded last, wins, reloads on change). Remove the entry to reopen. That file must never hold `true`: the launch commit is the record of approval. `/internal/diag` prints the effective `launch approved` and `indexable` values; read it after every deploy.
 
 ## Appendix: this deployment's identifiers (no secrets)
 

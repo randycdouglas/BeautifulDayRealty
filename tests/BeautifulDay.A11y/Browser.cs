@@ -67,3 +67,16 @@ public sealed class Site<TFactory> : IAsyncLifetime where TFactory : SiteFactory
         return page;
     }
 }
+
+/// <summary>
+/// Waits for CSS transitions to finish before a measurement. Links, buttons and the menu button fade colors over 0.2 s; axe reads the
+/// color it sees at that instant, so a check right after a click or hover can catch a half-faded color and report a false contrast failure.
+/// </summary>
+public static class Settle
+{
+    public static async Task AnimationsAsync(IPage page)
+    {
+        await page.Mouse.MoveAsync(0, 0); // nothing under the pointer is left mid-hover
+        await page.WaitForFunctionAsync("() => document.getAnimations().every(a => a.playState !== 'running')", null, new() { Timeout = 5000 });
+    }
+}

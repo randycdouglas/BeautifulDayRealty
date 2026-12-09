@@ -1,3 +1,7 @@
+@using BeautifulDay.Web.Seo
+@inject IConfiguration Config
+@inject NavigationManager Navigation
+
 @if (Items.Count > 0)
 {
     <nav class="breadcrumbs" aria-label="Breadcrumb">
@@ -20,6 +24,8 @@
             }
         </ol>
     </nav>
+    @* The structured data comes from the crumbs shown above, so the two can never disagree (S10 H-6). *@
+    <JsonLd Json="@JsonLdBuilder.Breadcrumbs(origin, Items.Select(c => (c.Label, c.Href)).ToList(), PageMeta.CanonicalUrl(origin, new Uri(Navigation.Uri).AbsolutePath))" />
 }
 
 @code {
@@ -27,4 +33,8 @@
 
     /// <summary>Crumbs after Home; the last one is the current page.</summary>
     [Parameter] public IReadOnlyList<Crumb> Items { get; set; } = [];
+
+    private string? origin;
+
+    protected override void OnInitialized() => origin = Config["Site:CanonicalOrigin"];
 }

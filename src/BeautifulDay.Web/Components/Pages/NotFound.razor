@@ -1,4 +1,5 @@
 @page "/not-found"
+@page "/{*unmatched}"
 @inject SiteContent Content
 @inject ILiveRoutes Routes
 
@@ -28,6 +29,8 @@ else
 }
 
 @code {
+    /// <summary>Catches every URL no other page matches (S10). The page answers 404 itself and renders in this request, so a cold content cache is awaited like on any other page.</summary>
+    [Parameter] public string? Unmatched { get; set; }
     [CascadingParameter] private HttpContext? Http { get; set; }
 
     private SiteSnapshot snap = SiteSnapshot.Empty;
@@ -36,6 +39,10 @@ else
 
     protected override async Task OnInitializedAsync()
     {
+        if (Http is { Response.HasStarted: false, Response.StatusCode: StatusCodes.Status200OK })
+        {
+            Http.Response.StatusCode = StatusCodes.Status404NotFound;
+        }
         snap = await Content.GetAsync();
         contactLive = await Routes.IsLiveAsync("contact");
         formHeadline = snap.Block("formerror.headline") ?? "We could not process that form";

@@ -28,7 +28,11 @@ public static class StartupChecks
         throw new InvalidOperationException(message);
     }
 
-    /// <summary>Checks 1 to 5 (no database).</summary>
+    public const int DefaultHstsDays = 30;
+    public const int MinHstsDays = 1;
+    public const int MaxHstsDays = 730;
+
+    /// <summary>Checks 1 to 6 (no database).</summary>
     public static List<string> Configuration(IConfiguration config, IHostEnvironment env, TrustedProxies trusted)
     {
         var failures = new List<string>();
@@ -88,6 +92,11 @@ public static class StartupChecks
 
         // 5. Forwarded header entries.
         failures.AddRange(trusted.Errors);
+
+        // 6. HSTS lifetime (S10 H-8).
+        var hsts = (config["Security:HstsDays"] ?? "").Trim();
+        if (hsts.Length > 0 && (!int.TryParse(hsts, out var days) || days < MinHstsDays || days > MaxHstsDays))
+            failures.Add($"Security:HstsDays must be a whole number of days from {MinHstsDays} to {MaxHstsDays}.");
         return failures;
     }
 

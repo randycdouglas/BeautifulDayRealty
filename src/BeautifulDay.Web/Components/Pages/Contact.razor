@@ -1,11 +1,14 @@
 @page "/contact"
 @inherits LeadPageBase
+@inject IConfiguration Config
+@using BeautifulDay.Web.Seo
 
 <PageHead PageKey="contact" />
 
 @if (Found)
 {
     <Breadcrumbs Items="Crumbs" />
+    <JsonLd Json="@JsonLdBuilder.Brokerage(Config["Site:CanonicalOrigin"], Snap.Settings)" />
     <Hero Image="HeroImage" Headline="@B("contact.1.headline")" Body="@B("contact.1.body")" />
     <LeadForm Kind="LeadKind.Contact" InterestQuery="@InterestQuery" AgentQuery="@AgentQuery" UtmSourceQuery="@UtmSourceQuery" UtmMediumQuery="@UtmMediumQuery" UtmCampaignQuery="@UtmCampaignQuery" />
     <ContactPanel Settings="Snap.Settings" Headline="@B("form.panel.headline")" />

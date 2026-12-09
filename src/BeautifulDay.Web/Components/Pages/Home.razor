@@ -2,12 +2,14 @@
 @inherits LivePageBase
 @using BeautifulDay.Web.SearchContract
 @inject IConfiguration Config
+@using BeautifulDay.Web.Seo
 @inject TimeProvider Time
 
 <PageHead PageKey="home" />
 
 @if (Found)
 {
+    <JsonLd Json="@JsonLdBuilder.Brokerage(Config["Site:CanonicalOrigin"], Snap.Settings)" />
     <Hero Size="Hero.HeroSize.Large" Image="HeroImage" Eyebrow="@B("home.1.eyebrow")" Headline="@B("home.1.headline")" EmphasiseLastLine="true" Body="@B("home.1.body")">
         <Actions>
             @* First button: the configured listing search when there is one; otherwise /buy (V-8). Never an invented address. *@

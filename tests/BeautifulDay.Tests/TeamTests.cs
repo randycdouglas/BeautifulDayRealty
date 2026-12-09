@@ -229,7 +229,8 @@ public class TeamPublicTests(SiteFactory factory) : IClassFixture<SiteFactory>
         await factory.UpdateAgentAsync("angela-fanguy", a => { a.Bio = "Angela writes her own words.\n\n<script>alert(1)</script>"; a.AreasText = "Houma\nThibodaux\n\nGray"; });
         var full = await factory.GetDocAsync("/our-team/angela-fanguy");
         Assert.Contains("Angela writes her own words.", full.DocumentElement.TextContent);
-        Assert.Equal("application/ld+json", Assert.Single(full.QuerySelectorAll("script")).GetAttribute("type")); // only the structured data; the typed script is text
+        Assert.Empty(full.QuerySelectorAll("script:not([type='application/ld+json'])")); // only structured data (Person and breadcrumbs); the typed script is text
+        Assert.Equal(2, full.QuerySelectorAll("script[type='application/ld+json']").Length);
         Assert.Contains("<script>alert(1)</script>", full.QuerySelector("main")!.TextContent);
         Assert.Equal("Local perspective", full.QuerySelector("main h2")!.TextContent.Trim());
         Assert.Equal(["Houma", "Thibodaux", "Gray"], full.QuerySelectorAll("main ul li").Select(l => l.TextContent.Trim()));
@@ -304,7 +305,7 @@ public class TeamPublicTests(SiteFactory factory) : IClassFixture<SiteFactory>
         Assert.DoesNotContain("</script>", json, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("<", json);
         using var parsed = JsonDocument.Parse(json);
-        Assert.Equal("</script><b>x", parsed.RootElement.GetProperty("@graph")[0].GetProperty("name").GetString());
+        Assert.Equal("</script><b>x", parsed.RootElement.GetProperty("name").GetString());
         Assert.Null(BeautifulDay.Web.Seo.JsonLdBuilder.AgentProfile("", new SiteSettings(), agent));
     }
 
@@ -398,11 +399,12 @@ public class TeamJsonLdTests(JsonLdSiteFactory factory) : IClassFixture<JsonLdSi
         await factory.MakeAgentPublicAsync("karly-rodrigue");
         await factory.UpdateAgentAsync("karly-rodrigue", a => { a.Email = "private@example.test"; a.PhoneVerified = false; a.Bio = "Some bio"; });
         var doc = await factory.GetDocAsync("/our-team/karly-rodrigue");
-        var script = Assert.Single(doc.QuerySelectorAll("script"));
-        Assert.Equal("application/ld+json", script.GetAttribute("type"));
-        using var json = JsonDocument.Parse(script.TextContent);
-        var graph = json.RootElement.GetProperty("@graph");
-        var person = graph.EnumerateArray().Single(n => n.GetProperty("@type").GetString() == "Person");
+        var scripts = doc.QuerySelectorAll("script").ToList();
+        Assert.All(scripts, s => Assert.Equal("application/ld+json", s.GetAttribute("type")));
+        Assert.Equal(2, scripts.Count); // the person and the breadcrumbs (one source for the visible and the structured crumbs)
+        var documents = scripts.Select(s => JsonDocument.Parse(s.TextContent)).ToList();
+        var person = Assert.Single(documents, d => d.RootElement.GetProperty("@type").GetString() == "Person").RootElement;
+        var script = scripts.Single(s => s.TextContent.Contains("\"Person\""));
         Assert.Equal("Karly Rodrigue", person.GetProperty("name").GetString());
         Assert.Equal("Broker & Owner", person.GetProperty("jobTitle").GetString());
         Assert.StartsWith("http", person.GetProperty("url").GetString());
@@ -411,15 +413,16 @@ public class TeamJsonLdTests(JsonLdSiteFactory factory) : IClassFixture<JsonLdSi
         Assert.False(person.TryGetProperty("telephone", out _));
         foreach (var banned in new[] { "email", "aggregateRating", "review", "award", "hasCredential", "description", "sameAs", "knowsAbout" })
             Assert.False(person.TryGetProperty(banned, out _), banned);
-        Assert.Contains(graph.EnumerateArray(), n => n.GetProperty("@type").GetString() == "BreadcrumbList");
+        Assert.Single(documents, d => d.RootElement.GetProperty("@type").GetString() == "BreadcrumbList");
+        Assert.DoesNotContain("private@example.test", string.Concat(scripts.Select(s => s.TextContent)));
         Assert.DoesNotContain("private@example.test", script.TextContent);
 
         await factory.UpdateAgentAsync("karly-rodrigue", a => a.PhoneVerified = true);
         var again = await factory.GetDocAsync("/our-team/karly-rodrigue");
-        using var json2 = JsonDocument.Parse(Assert.Single(again.QuerySelectorAll("script")).TextContent);
-        Assert.Equal("(985) 870-0790", json2.RootElement.GetProperty("@graph")[0].GetProperty("telephone").GetString());
+        using var json2 = JsonDocument.Parse(again.QuerySelectorAll("script").Single(s => s.TextContent.Contains("\"Person\"")).TextContent);
+        Assert.Equal("(985) 870-0790", json2.RootElement.GetProperty("telephone").GetString());
 
         await factory.MakeAgentPublicAsync("angela-fanguy");
-        Assert.Empty((await factory.GetDocAsync("/our-team")).QuerySelectorAll("script"));
+        Assert.DoesNotContain((await factory.GetDocAsync("/our-team")).QuerySelectorAll("script"), s => s.TextContent.Contains("\"Person\""));
     }
 }

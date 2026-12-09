@@ -4,7 +4,7 @@
 
 @if (community is not null)
 {
-    <PageHead PageKey="@CommunityCatalog.PageKey(Slug)" />
+    <PageHead PageKey="@CommunityCatalog.PageKey(Slug)" OgMedia="community.HeroPhoto" />
     <Breadcrumbs Items="Crumbs" />
 
     <Hero Image="heroImage" Headline="@community.Headline" Body="@community.HeroLine">

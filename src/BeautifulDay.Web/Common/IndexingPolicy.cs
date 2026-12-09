@@ -6,9 +6,12 @@ namespace BeautifulDay.Web.Common;
 /// </summary>
 public sealed class IndexingPolicy(IHostEnvironment env, IConfiguration config)
 {
+    /// <summary>True when the site is launched: Production with <c>Site:LaunchApproved</c> true (S10 H-9). Says nothing about a particular host.</summary>
+    public bool IsLaunched => env.IsProduction() && config.GetValue<bool>("Site:LaunchApproved");
+
     public bool IsIndexable(string? requestHost)
     {
-        if (!env.IsProduction() || !config.GetValue<bool>("Site:LaunchApproved")) return false;
+        if (!IsLaunched) return false;
         return string.Equals(requestHost, CanonicalHost(config), StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(requestHost);
     }
 

@@ -170,10 +170,10 @@ Dashboard (new leads, setup checklist, drafts awaiting review), **Leads**, **Sit
 ## 8. SEO
 
 - Per-page `<title>` and meta description from `SitePage` (spec section 10 values). Patterns for data-driven pages: `{Name} | Beautiful Day Realty` (agents), `{Name} Real Estate & Community Guide | Beautiful Day Realty` (communities), `{Title} | Beautiful Day Realty` (guides).
-- Canonical URLs on `Site:CanonicalOrigin` with tracking parameters stripped; Open Graph tags; default Open Graph image is the logo file.
+- Canonical URLs on `Site:CanonicalOrigin`: lower-case path, query, fragment and trailing slash removed (`Seo/PageMeta.cs`). Open Graph and `twitter:card` tags on every indexable page (not thank-you, not-found, error); the image is the page's own photograph, else the home hero photograph, else the logo file (S10 H-5). `theme-color` is black.
 - JSON-LD, built only from filled fields: the brokerage `RealEstateAgent` node on `/` and `/contact` exactly as `brokerage.schema.template.json` (plus `telephone`, `email` and `sameAs` when those settings are filled, the phone only when verified); `Person` linked to the brokerage on approved agent profiles; `BreadcrumbList` on inner pages; `Article` on published guides. No rating, review or FAQ markup.
 - **NAP single source:** name and address are rendered only by `NapBlock` and the JSON-LD builder, both from `SiteSettings`.
-- `sitemap.xml` lists exactly the live routes of section 3.1 (not `/thanks`, not admin), with `lastmod`. `robots.txt` disallows `/thanks/`, `/admin`, `/account` and `/internal`.
+- `sitemap.xml` (built by `Seo/SiteMap.cs`) lists exactly the live routes of section 3.1 (not `/thanks`, not admin), with `lastmod`, and exists only when the response is indexable (404 otherwise); `robots.txt` carries the `Sitemap:` line only then. `robots.txt` disallows `/thanks/`, `/admin`, `/account` and `/internal`.
 - Indexing is closed until launch: unless the environment is Production, `Site:LaunchApproved` is true and the host is the canonical host, every response carries `X-Robots-Tag: noindex, nofollow`, every page carries `noindex`, and `robots.txt` is `Disallow: /` (slice D1).
 
 ## 9. Accessibility and performance

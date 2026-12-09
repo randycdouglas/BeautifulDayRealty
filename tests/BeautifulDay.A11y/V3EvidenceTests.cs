@@ -28,7 +28,7 @@ public class V3EvidenceTests(Site<SiteFactory> site) : IClassFixture<Site<SiteFa
 
     private async Task<IPage> OpenAsync(string url, int w, int h)
     {
-        var context = await site.Browser.NewContextAsync(new() { ViewportSize = new() { Width = w, Height = h }, IgnoreHTTPSErrors = true });
+        var context = await site.Browser.NewContextAsync(new() { ViewportSize = new() { Width = w, Height = h }, IgnoreHTTPSErrors = true, BypassCSP = true /* the contrast measurement injects a style tag to hide the text; the site policy forbids inline style */ });
         var page = await context.NewPageAsync();
         await page.GotoAsync(url, new() { WaitUntil = WaitUntilState.NetworkIdle });
         await page.EvaluateAsync("document.fonts.ready");

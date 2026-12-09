@@ -549,7 +549,7 @@ Acceptance:
 - Headers on every response; the site runs under its own CSP with no console violations.
 - Axe sweep over every public route with all content published in a test database: zero violations. Manual pass recorded: keyboard only, 200% text, 400% zoom, 320 px, a screen reader, reduced motion.
 - Lighthouse mobile on home, a community, a guide and `/home-valuation`: Performance at least 95, Accessibility 100, LCP at most 2.0 s, CLS at most 0.05; budgets in `ARCHITECTURE.md` section 7 met (figures in the report).
-- The publish script produces a folder that runs under IIS in-process hosting on the development machine. Nothing is uploaded anywhere.
+- `scripts/release-check.ps1` publishes to `.local/publish` and checks the package; the folder runs with `dotnet BeautifulDay.Web.dll` on the development machine (IIS in-process hosting itself only where IIS or IIS Express is installed). Nothing is uploaded anywhere.
 
 ## S11. Newsletter (DEFERRED by the owner, 2026-12-08)
 

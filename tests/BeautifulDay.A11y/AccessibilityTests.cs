@@ -129,6 +129,7 @@ public class NavigationMenuTests(Site<AllLiveSiteFactory> site) : IClassFixture<
             if (width == 375)
             {
                 await page.Locator("summary").ClickAsync();
+                await Settle.AnimationsAsync(page); // the menu button fades its colors for 0.2 s after a click; measure once settled
                 results = await page.RunAxe();
                 Assert.True(results.Violations.Length == 0, "menu open @375: " + string.Join("; ", results.Violations.Select(v => $"{v.Id}: {v.Help}")));
             }

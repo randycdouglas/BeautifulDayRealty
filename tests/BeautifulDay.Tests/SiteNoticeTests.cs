@@ -88,7 +88,7 @@ public class SiteNoticeTests
 }
 
 /// <summary>The site with a clock the tests move by hand.</summary>
-public sealed class NoticeSiteFactory : SiteFactory
+public class NoticeSiteFactory : SiteFactory
 {
     public TestClock Clock { get; } = new();
 

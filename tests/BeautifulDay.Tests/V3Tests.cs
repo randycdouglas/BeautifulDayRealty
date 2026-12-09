@@ -135,7 +135,7 @@ public class V1HomeTests(SiteFactory factory) : IClassFixture<SiteFactory>
     public async Task Home_section_order_is_hero_trust_services_and_closing_when_no_agent_is_public()
     {
         var doc = await factory.GetDocAsync("/");
-        var order = doc.QuerySelectorAll("main > *").Select(e => e.ClassList.Contains("hero") ? "hero" : e.ClassList.Contains("trust-strip") ? "trust" : e.ClassList.Contains("closing-band") ? "closing" : "section").ToArray();
+        var order = doc.QuerySelectorAll("main > *").Where(e => e.LocalName != "script").Select(e => e.ClassList.Contains("hero") ? "hero" : e.ClassList.Contains("trust-strip") ? "trust" : e.ClassList.Contains("closing-band") ? "closing" : "section").ToArray();
         Assert.Equal(new[] { "hero", "trust", "section", "section", "closing" }, order); // services, then the communities band (S5)
     }
 }

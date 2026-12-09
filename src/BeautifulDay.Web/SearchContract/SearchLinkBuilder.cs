@@ -56,10 +56,7 @@ public static class SearchLinkBuilder
     /// <summary>The return link for a page of this site (the canonical origin plus the path only), or null when one must not be sent.</summary>
     public static string? ReturnUrlFor(string? canonicalOrigin, string path)
     {
-        if (string.IsNullOrWhiteSpace(canonicalOrigin)) return null;
-        var cut = path.IndexOfAny(['?', '#']);
-        var clean = cut >= 0 ? path[..cut] : path;
-        var url = canonicalOrigin.Trim().TrimEnd('/') + "/" + clean.TrimStart('/');
+        var url = BeautifulDay.Web.Seo.PageMeta.CanonicalUrl(canonicalOrigin, path);
         return IsAcceptableReturnUrl(url) ? url : null;
     }
 

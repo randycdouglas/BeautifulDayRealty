@@ -1,11 +1,14 @@
 @page "/guides/{Slug}"
 @inject SiteContent Content
 @inject NavigationManager Navigation
+@inject IConfiguration Config
+@using BeautifulDay.Web.Seo
 
 @if (guide is not null)
 {
-    <PageHead PageKey="@GuideCatalog.PageKey(Slug)" />
+    <PageHead PageKey="@GuideCatalog.PageKey(Slug)" OgType="article" OgMedia="ogMedia" />
     <Breadcrumbs Items="Crumbs" />
+    <JsonLd Json="@jsonLd" />
 
     <article class="guide">
         @if (heroImage is not null)
@@ -95,6 +98,8 @@
 
     private Guide? guide;
     private MediaImage? heroImage;
+    private Media? ogMedia;
+    private string? jsonLd;
     private List<Guide> related = [];
     private SiteSnapshot Snap = SiteSnapshot.Empty;
     private IReadOnlyList<Breadcrumbs.Crumb> Crumbs = [];
@@ -109,6 +114,8 @@
             return;
         }
         heroImage = Community.PlacePhotoOk(guide.Page.HeroMedia) ? MediaImage.From(guide.Page.HeroMedia!) : null;
+        ogMedia = heroImage is not null ? guide.Page.HeroMedia : null;
+        jsonLd = JsonLdBuilder.GuideArticle(Config["Site:CanonicalOrigin"], Snap.Settings, guide);
         Crumbs = [new("Guides", "/guides"), new(guide.Title ?? "Guide")];
         var all = Snap.PublicGuides;
         var index = all.ToList().FindIndex(g => g.Slug == guide.Slug);

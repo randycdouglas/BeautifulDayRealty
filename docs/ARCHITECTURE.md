@@ -49,7 +49,7 @@ C:\Users\rdouglas\source\repos\
     docs\
       beautiful-day-handoff\       read-only creative handoff
       contracts\SEARCH_URL_CONTRACT.md
-    scripts\                       publish.ps1 (S10)
+    scripts\                       make-schema.ps1, release-check.ps1 (checks and packages, never uploads), publish-prod.ps1 (the only script that deploys), save-deploy-password.ps1
     src\
       BeautifulDay.Web\
         Components\                App.razor, Routes.razor, Layout\, Pages\, Shared\ (public), Admin\
@@ -140,7 +140,7 @@ Rules:
 
 ## 4. Configuration keys
 
-`ConnectionStrings:Default`, `Site:CanonicalOrigin`, `Site:RedirectHosts`, `Site:LaunchApproved`, `ForwardedHeaders:KnownNetworks`, `ForwardedHeaders:KnownProxies`, `Security:HttpsRedirect`, `Security:Hsts`, `DataProtection:KeyPath`, `Media:Path`, `Admin:Hosts`, `Admin:Email`, `Admin:Password`, `Email:*`, `Internal:JobToken`, `Search:DefaultBaseUrl`, `Content:ShowDrafts` (Development only). Everything else is an admin setting in the database.
+`ConnectionStrings:Default`, `Site:CanonicalOrigin`, `Site:RedirectHosts`, `Site:LaunchApproved`, `ForwardedHeaders:KnownNetworks`, `ForwardedHeaders:KnownProxies`, `Security:HttpsRedirect`, `Security:Hsts`, `Security:HstsDays` (1 to 730, default 30; launch sets 365), `Security:LoginRateLimit:Permits` and `:WindowMinutes` (default 10 per 5 minutes per client address), `DataProtection:KeyPath`, `Media:Path`, `Admin:Hosts`, `Admin:Email`, `Admin:Password`, `Email:*` (Host, Port, User, Password, From), `LeadCapture:*` (RateLimit:Permits, RateLimit:WindowMinutes, Worker:Enabled), `Internal:JobToken`, `Search:DefaultBaseUrl`, `Content:ShowDrafts` (Development only). Everything else is an admin setting in the database.
 
 `Search:DefaultBaseUrl` only supplies the initial value of the admin setting `SiteSettings.SearchBaseUrl` when the settings row is first created. `appsettings.Production.json` and `appsettings.Development.json` both leave it blank (S8: the search site is not live yet, so a fresh database ships no search link). After that the admin setting is the truth: the owner enters the address when the search site answers, and can clear it to hide every search link.
 

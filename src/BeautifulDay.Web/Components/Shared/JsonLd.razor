@@ -1,0 +1,12 @@
+@if (Json is not null)
+{
+    @* Structured data: one script element of type application/ld+json. It is written in the page body, not through HeadContent,
+       because only one HeadContent per page takes effect (PageHead owns it). The JSON is built by JsonLdBuilder with the default
+       encoder, which escapes angle brackets, so no value can close the element. The only place a script element is written (S10 section 4). *@
+    @((MarkupString)("<script type=\"application/ld+json\">" + Json + "</script>"))
+}
+
+@code {
+    /// <summary>One serialized JSON-LD document, or null to render nothing.</summary>
+    [Parameter] public string? Json { get; set; }
+}

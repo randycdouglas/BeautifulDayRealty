@@ -86,7 +86,8 @@ builder.Services.AddHttpsRedirection(o =>
 });
 builder.Services.AddHsts(o =>
 {
-    o.MaxAge = TimeSpan.FromDays(30);
+    // S10 H-8: the lifetime is a setting (default 30 days); launch raises it to 365. Startup checks reject a value outside 1 to 730.
+    o.MaxAge = TimeSpan.FromDays(Math.Clamp(builder.Configuration.GetValue("Security:HstsDays", StartupChecks.DefaultHstsDays), StartupChecks.MinHstsDays, StartupChecks.MaxHstsDays));
     o.IncludeSubDomains = false;
     o.Preload = false;
 });
@@ -108,6 +109,19 @@ builder.Services.AddRateLimiter(o =>
 {
     o.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
     {
+        // Sign-in posts (S10 H-10): 10 per client address per 5 minutes, on top of Identity lockout.
+        if (HttpMethods.IsPost(context.Request.Method) && string.Equals(context.Request.Path.Value?.TrimEnd('/'), AdminDefaults.LoginPath, StringComparison.OrdinalIgnoreCase))
+        {
+            var loginSettings = context.RequestServices.GetRequiredService<IConfiguration>();
+            var loginKey = "login:" + (ClientAddress.Resolve(context, context.RequestServices.GetRequiredService<TrustedProxies>())?.ToString() ?? "unknown");
+            return RateLimitPartition.GetFixedWindowLimiter(loginKey, _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = Math.Max(1, loginSettings.GetValue("Security:LoginRateLimit:Permits", 10)),
+                Window = TimeSpan.FromMinutes(Math.Max(1, loginSettings.GetValue("Security:LoginRateLimit:WindowMinutes", 5))),
+                QueueLimit = 0,
+                AutoReplenishment = true,
+            });
+        }
         if (!HttpMethods.IsPost(context.Request.Method) || LeadForms.ForPath(context.Request.Path.Value) is null)
         {
             return RateLimitPartition.GetNoLimiter("not-a-lead-post");
@@ -151,13 +165,14 @@ else
     await AdminBootstrap.RunAsync(app.Services, config);
 }
 
-// Order: forwarded headers, canonical redirect, HTTPS redirection, HSTS, indexing header, admin-only host gate,
+// Order: forwarded headers, security headers, indexing header, canonical redirect, HTTPS redirection, HSTS, admin-only host gate,
 // exception handler and status pages, antiforgery, endpoints (D1.3). The indexing header sits before the redirects so
 // that the apex 301 and the HTTPS redirect carry it too (D1 acceptance, Indexing).
 if (!app.Services.GetRequiredService<TrustedProxies>().IsEmpty)
 {
     app.UseForwardedHeaders();
 }
+app.UseSecurityHeaders();
 app.UseIndexingHeader();
 app.UseCanonicalRedirect(config);
 if (!development)
@@ -211,6 +226,7 @@ app.Use(async (context, next) =>
 app.MapStaticAssets();
 app.MapHealthChecks("/healthz");
 app.MapRobots();
+app.MapSitemap();
 app.MapDiagnostics();
 app.MapMedia();
 app.MapOutboxJob();

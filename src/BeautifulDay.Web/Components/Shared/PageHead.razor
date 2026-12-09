@@ -1,3 +1,4 @@
+@using BeautifulDay.Web.Seo
 @inject SiteContent Content
 @inject NavigationManager Navigation
 @inject IndexingPolicy Policy
@@ -12,6 +13,25 @@
     @if (!NoIndex && canonical is not null)
     {
         <link rel="canonical" href="@canonical" />
+        <meta property="og:site_name" content="@siteName" />
+        <meta property="og:type" content="@OgType" />
+        <meta property="og:title" content="@title" />
+        @if (!string.IsNullOrWhiteSpace(description))
+        {
+            <meta property="og:description" content="@description" />
+        }
+        <meta property="og:url" content="@canonical" />
+        @if (image is not null)
+        {
+            <meta property="og:image" content="@image.Url" />
+            <meta property="og:image:width" content="@image.Width" />
+            <meta property="og:image:height" content="@image.Height" />
+            @if (!string.IsNullOrWhiteSpace(image.Alt))
+            {
+                <meta property="og:image:alt" content="@image.Alt" />
+            }
+        }
+        <meta name="twitter:card" content="summary_large_image" />
     }
     @if (NoIndex && Policy.IsIndexable(HttpContext))
     {
@@ -28,23 +48,30 @@
     [Parameter] public bool NoIndex { get; set; }
     /// <summary>Overrides the page row's description (data-driven pages).</summary>
     [Parameter] public string? Description { get; set; }
+    /// <summary><c>website</c> (default), <c>profile</c> for an agent or <c>article</c> for a guide.</summary>
+    [Parameter] public string OgType { get; set; } = "website";
+    /// <summary>The page's own photograph for link previews; otherwise the home photograph or the logo (H-5).</summary>
+    [Parameter] public Media? OgMedia { get; set; }
     [CascadingParameter] private HttpContext? HttpContext { get; set; }
 
     private string title = "";
+    private string siteName = "";
     private string? description;
     private string? canonical;
+    private PageMeta.OgImageInfo? image;
 
     protected override async Task OnInitializedAsync()
     {
         var snap = await Content.GetAsync();
         var page = PageKey is null ? null : snap.Page(PageKey);
         title = page?.Title is { Length: > 0 } t ? t : Title ?? snap.Settings.DisplayName;
+        siteName = string.IsNullOrWhiteSpace(snap.Settings.DisplayName) ? "Beautiful Day Realty" : snap.Settings.DisplayName;
         description = Description ?? page?.MetaDescription;
-        var origin = (Config["Site:CanonicalOrigin"] ?? "").Trim().TrimEnd('/');
-        if (origin.Length > 0)
+        var origin = PageMeta.Origin(Config["Site:CanonicalOrigin"]);
+        if (origin is not null)
         {
-            var path = Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0];
-            canonical = origin + "/" + path.TrimStart('/');
+            canonical = PageMeta.CanonicalUrl(origin, new Uri(Navigation.Uri).AbsolutePath);
+            image = PageMeta.Image(origin, OgMedia, snap);
         }
     }
 }

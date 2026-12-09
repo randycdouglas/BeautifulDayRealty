@@ -3,6 +3,7 @@
 @attribute [Authorize(Roles = AdminDefaults.Role)]
 @inherits AdminPageBase
 @inject IConfiguration Config
+@inject IndexingPolicy Indexing
 @inject TimeProvider Time
 @inject LeadSchema Schema
 @inject BeautifulDay.Web.Common.Email.MailSettings Mail
@@ -16,6 +17,7 @@
     var open = gates.Where(g => !g.Met).ToList();
     <section aria-labelledby="launch-heading" class="admin-panel">
         <h2 id="launch-heading">Launch gates</h2>
+        <p>@(Indexing.IsLaunched ? "The site is launched: search engines may index www." : "Search engines are blocked: the site is not launched.")</p>
         @if (open.Count > 0)
         {
             <p class="status status--open"><strong>Not ready to launch.</strong> @open.Count of @gates.Count gates are open.</p>

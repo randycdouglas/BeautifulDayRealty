@@ -20,6 +20,7 @@ public class SiteFactory : WebApplicationFactory<Program>
     /// <summary>A throwaway media folder, so uploads in tests never touch the project folder.</summary>
     public string MediaFolder { get; } = Path.Combine(Path.GetTempPath(), "bdr-media-" + Guid.NewGuid().ToString("N"));
 
+    protected virtual string? LoginPermits => "100000";
     protected virtual bool EverythingLive => false;
     protected virtual bool ShowDrafts => false;
     protected virtual string? BootstrapEmail => AdminEmail;
@@ -30,6 +31,8 @@ public class SiteFactory : WebApplicationFactory<Program>
         builder.UseSetting("ConnectionStrings:Default",
             $"Server=(localdb)\\MSSQLLocalDB;Database={dbName};Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true");
         builder.UseSetting("Media:Path", MediaFolder);
+        // Many tests sign in from the same (unset) client address; the sign-in limit itself is tested with its real values (S10 H-10).
+        if (LoginPermits is not null) builder.UseSetting("Security:LoginRateLimit:Permits", LoginPermits);
         if (BootstrapEmail is not null) builder.UseSetting("Admin:Email", BootstrapEmail);
         if (BootstrapPassword is not null) builder.UseSetting("Admin:Password", BootstrapPassword);
         if (ShowDrafts) builder.UseSetting("Content:ShowDrafts", "true");

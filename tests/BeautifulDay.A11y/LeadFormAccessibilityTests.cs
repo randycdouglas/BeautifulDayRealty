@@ -105,6 +105,6 @@ public class LeadFormAccessibilityTests(Site<SiteFactory> site) : IClassFixture<
         page.Request += (_, r) => { if (!r.Url.StartsWith(site.BaseUrl) && !r.Url.StartsWith("data:")) foreign.Add(r.Url); };
         await page.ReloadAsync(new() { WaitUntil = WaitUntilState.NetworkIdle });
         Assert.Empty(foreign);
-        Assert.Equal(0, await page.Locator("script").CountAsync());
+        Assert.Equal(0, await page.Locator("script:not([type='application/ld+json'])").CountAsync());
     }
 }

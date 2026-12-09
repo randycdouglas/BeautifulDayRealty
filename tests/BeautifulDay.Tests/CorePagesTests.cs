@@ -193,7 +193,8 @@ public class CorePagesTests(SiteFactory factory) : IClassFixture<SiteFactory>
     public async Task No_number_phone_or_email_on_a_fresh_database(string route)
     {
         var doc = await factory.GetDocAsync(route);
-        doc.QuerySelector(".lead-form")?.Remove(); // select options such as "Within 3 months" are form copy, not claims
+        doc.QuerySelector(".lead-form")?.Remove();
+        foreach (var script in doc.QuerySelectorAll("script").ToList()) script.Remove(); // structured data is not visible text // select options such as "Within 3 months" are form copy, not claims
         var text = Spec.PageText(doc).Replace("210 Edith St", "").Replace("70360", "");
         Assert.DoesNotMatch(@"\d", text);
         Assert.Empty(doc.QuerySelectorAll("a[href^='tel:'], a[href^='mailto:']"));
