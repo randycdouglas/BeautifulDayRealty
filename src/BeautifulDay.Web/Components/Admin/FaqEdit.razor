@@ -41,7 +41,7 @@
     [Parameter] public int? Id { get; set; }
 
     /// <summary>The pages that show a FAQ section. A later slice adds a key here when it adds a section.</summary>
-    public static readonly IReadOnlyList<string> PageKeys = ["sell"];
+    public static readonly IReadOnlyList<string> PageKeys = ["buy", "sell", "relocate", "rentals"];
 
     private string pageKey = PageKeys[0], question = "", answer = "", sortOrder = "";
     private bool published = true;

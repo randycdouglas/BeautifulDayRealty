@@ -12,6 +12,15 @@
 
     <ResourceLinks Surface="linen" Headline="@B("relocate.2.headline")" Body="@B("relocate.2.body")" Links="@links" />
 
+    @if (faqs.Count > 0)
+    {
+        <section class="section">
+            <div class="container">
+                <FaqList Items="faqs" />
+            </div>
+        </section>
+    }
+
     <ClosingBand Headline="@B("relocate.3.headline")" Body="@B("relocate.3.body")">
         <Actions><Cta Href="/contact">Contact Us</Cta></Actions>
     </ClosingBand>
@@ -19,6 +28,13 @@
 
 @code {
     protected override string PageKey => "relocate";
+    private IReadOnlyList<Faq> faqs = [];
+
+    protected override Task OnLoadedAsync()
+    {
+        faqs = Snap.FaqsFor("relocate");
+        return Task.CompletedTask;
+    }
 
     private static readonly IReadOnlyList<Breadcrumbs.Crumb> Crumbs = [new("Relocate")];
     private static readonly IReadOnlyList<(string Href, string Label)> links = [("/communities", "Explore Communities")];

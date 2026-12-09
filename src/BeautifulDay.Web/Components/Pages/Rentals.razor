@@ -13,10 +13,26 @@
     <ContentSection Surface="linen" Headline="@B("rentals.2.headline")" Body="@B("rentals.2.body")">
         <Actions><Cta Href="/contact?interest=rentals">Send an Inquiry</Cta></Actions>
     </ContentSection>
+
+    @if (faqs.Count > 0)
+    {
+        <section class="section">
+            <div class="container">
+                <FaqList Items="faqs" />
+            </div>
+        </section>
+    }
 }
 
 @code {
     protected override string PageKey => "rentals";
+    private IReadOnlyList<Faq> faqs = [];
+
+    protected override Task OnLoadedAsync()
+    {
+        faqs = Snap.FaqsFor("rentals");
+        return Task.CompletedTask;
+    }
 
     private static readonly IReadOnlyList<Breadcrumbs.Crumb> Crumbs = [new("Rentals")];
 }
