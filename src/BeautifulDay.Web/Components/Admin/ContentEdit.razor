@@ -28,7 +28,7 @@
         @for (var i = 0; i < blocks.Count; i++)
         {
             var block = blocks[i];
-            <Field Id="@FieldId(i)" Label="@ContentGroups.Describe(block.Key, HeadlineFor(block.Key))" Hint="@("Block " + block.Key)" Value="@values[block.Key]" Error="@Err(FieldId(i))"
+            <Field Id="@FieldId(i)" Label="@ContentGroups.Describe(block.Key, HeadlineFor(block.Key))" Value="@values[block.Key]" Error="@Err(FieldId(i))"
                    Rows="@(block.Key.EndsWith(".headline") || block.Key.EndsWith(".subject") ? 2 : 7)" MaxLength="@MaxLength" />
         }
         <button class="button" type="submit">Save content</button>

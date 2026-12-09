@@ -90,8 +90,24 @@
     public static string Describe(string key, string? sectionHeadline = null)
     {
         var parts = key.Split('.');
-        if (parts.Length == 2 && parts[0] is "ack" or "formerror" or "thanks" && FieldLabel(parts[1]) is { } twoPartField) return twoPartField;
-        if (parts.Length != 3 || parts[1].Length == 0 || parts[2].Length == 0) return key;
+        if (parts.Any(p => p.Length == 0)) return key;
+        if (key == "notice.storm.text") return "Storm banner – Message";
+        if (key == "notice.storm.link") return "Storm banner – Link wording";
+        if (parts.Length == 2) return parts[1] switch
+        {
+            "headline" => "Page heading",
+            "body" => "Page text",
+            "notice" => "Disclaimer",
+            "consent" => "Consent line under the form",
+            _ => FieldLabel(parts[1])!,
+        };
+        if (parts.Length == 4)
+        {
+            var card = char.ToUpperInvariant(parts[2][0]) + parts[2][1..];
+            var cardField = parts[3] switch { "title" => "Title", "text" => "Text", "link" => "Link wording", var o => FieldLabel(o)! };
+            return int.TryParse(parts[1], out var s) ? $"Section {s} – {card} card – {cardField}" : $"{card} card – {cardField}";
+        }
+        if (parts.Length != 3) return key;
         var section = parts[1] switch
         {
             var n when int.TryParse(n, out var i) => i == 1 ? "Section 1 (top of page)" : $"Section {i}",

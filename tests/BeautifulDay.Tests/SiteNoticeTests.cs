@@ -380,10 +380,10 @@ public class NoticeAdminTests(NoticeSiteFactory factory) : IClassFixture<NoticeS
         var notice = groups.QuerySelectorAll(".group-list li").Single(li => li.GetAttribute("data-group") == "notice");
         Assert.Contains("2 items", notice.TextContent);
         var edit = await (await admin).GetDocAsync("/admin/content/notice");
-        var hints = edit.QuerySelectorAll(".field__hint").Select(h => h.TextContent).ToList();
-        Assert.Contains("Block notice.storm.text", hints);
-        Assert.Contains("Block notice.storm.link", hints);
-        Assert.DoesNotContain(hints, h => h is "Block notice.text" or "Block notice.until" or "Block notice.tone" or "Block notice.link.url" or "Block notice.link.label");
+        var hints = edit.QuerySelectorAll("label").Select(h => h.TextContent.Trim()).ToList();
+        Assert.Contains("Storm banner – Message", hints);
+        Assert.Contains("Storm banner – Link wording", hints);
+        Assert.Equal(2, hints.Count(h => h.StartsWith("Storm banner")));
     }
 
     [Fact]
