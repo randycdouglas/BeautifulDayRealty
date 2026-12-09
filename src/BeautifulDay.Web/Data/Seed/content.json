@@ -174,6 +174,51 @@
       "pageKey": "sell",
       "question": "What should I do before listing?",
       "answer": "Gather property records, discuss repairs and disclosures, and review insurance and flood information. We can help you decide which preparations make sense."
+    },
+    {
+      "pageKey": "buy",
+      "question": "How do I get started buying a home?",
+      "answer": "Start with a conversation about what you need and your budget. We recommend talking with a lender early to get pre-approved, so you know your price range before you start touring homes."
+    },
+    {
+      "pageKey": "buy",
+      "question": "Does it cost me anything to work with a buyer's agent?",
+      "answer": "How a buyer's agent is paid is agreed in writing before we start working together. We will explain the options and any costs to you up front, so there are no surprises."
+    },
+    {
+      "pageKey": "buy",
+      "question": "Should I check flood zones and insurance before I make an offer?",
+      "answer": "Yes. In South Louisiana it is wise to look up the flood zone and get insurance quotes for the specific address early, while you can still change your mind. Our flood guide explains where to start."
+    },
+    {
+      "pageKey": "relocate",
+      "question": "Can you help if I am moving from out of state?",
+      "answer": "Yes. We can talk by phone or video, share information about the areas you are considering and help you plan visits so your time here is well spent."
+    },
+    {
+      "pageKey": "relocate",
+      "question": "Which communities do you serve?",
+      "answer": "We work in Houma and the surrounding communities of Terrebonne and Lafourche parishes, including Thibodaux and Bayou Cane."
+    },
+    {
+      "pageKey": "relocate",
+      "question": "What is in the relocation guide?",
+      "answer": "It gathers practical information for planning a move to the area. Request it on our relocation guide page and we will send it to you."
+    },
+    {
+      "pageKey": "rentals",
+      "question": "How do I ask about a rental?",
+      "answer": "Send us an inquiry with the area, timing and type of home you are looking for, and we will follow up with you."
+    },
+    {
+      "pageKey": "rentals",
+      "question": "Do you help with both long-term and short-term rentals?",
+      "answer": "Tell us what you are looking for and how long you plan to stay, and we will let you know how we can help."
+    },
+    {
+      "pageKey": "rentals",
+      "question": "What should I have ready when I apply to rent?",
+      "answer": "Requirements vary by property, but it helps to have identification, proof of income and contact details for past landlords ready."
     }
   ]
 }

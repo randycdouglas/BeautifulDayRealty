@@ -183,6 +183,7 @@ public static class Seeder
 
         await ApplyContentUpdatesAsync(db, updates ?? LoadUpdates());
         await ApplySettingsDraftsAsync(db);
+        await ApplyStarterFaqsAsync(db, seed);
         await ApplyAltFixesAsync(db);
 
         try
@@ -243,6 +244,24 @@ public static class Seeder
         foreach (var media in await db.Media.Where(m => m.Alt.Contains("storey")).ToListAsync())
         {
             media.Alt = media.Alt.Replace("storey", "story");
+        }
+        db.SeedSets.Add(new SeedSet { Name = setName, AppliedUtc = DateTime.UtcNow });
+    }
+
+    /// <summary>Starter questions for pages that have none yet (set faq-2): a page that already has any question, published or not, is left alone.</summary>
+    private static async Task ApplyStarterFaqsAsync(SiteDbContext db, SeedContent seed)
+    {
+        const string setName = "faq-2";
+        if (await db.SeedSets.AnyAsync(s => s.Name == setName) || db.SeedSets.Local.Any(s => s.Name == setName)) return;
+        var pagesWithQuestions = (await db.Faqs.Select(f => f.PageKey).Distinct().ToListAsync())
+            .Concat(db.Faqs.Local.Select(f => f.PageKey)).ToHashSet();
+        foreach (var group in seed.Faqs.GroupBy(f => f.PageKey).Where(g => !pagesWithQuestions.Contains(g.Key)))
+        {
+            var order = 0;
+            foreach (var faq in group)
+            {
+                db.Faqs.Add(new Faq { PageKey = faq.PageKey, Question = faq.Question, Answer = faq.Answer, SortOrder = order++, Published = true });
+            }
         }
         db.SeedSets.Add(new SeedSet { Name = setName, AppliedUtc = DateTime.UtcNow });
     }

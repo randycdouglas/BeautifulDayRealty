@@ -83,7 +83,7 @@ public class SeedCopyTests
             if (Spec.V1Exceptions.Contains(key)) continue; // owner-approved corrections of 2026-12-08, DESIGN_DECISIONS.md V-1
             Assert.True(Spec.InSpec(text), $"{key} is not verbatim from the spec: {text}");
         }
-        foreach (var faq in Seeder.LoadContent().Faqs)
+        foreach (var faq in Seeder.LoadContent().Faqs.Where(f => f.PageKey == "sell")) // the buy, relocate and rentals starters (faq-2) are drafts for the broker
         {
             Assert.True(Spec.InSpec(faq.Question) && Spec.InSpec(faq.Answer), "FAQ not verbatim: " + faq.Question);
         }
@@ -115,8 +115,10 @@ public class SeedCopyTests
         Assert.Contains("form.panel.headline", blocks.Keys);
         Assert.Contains("privacy.headline", blocks.Keys);
         Assert.Contains("accessibility.body", blocks.Keys);
-        var faq = Assert.Single(Seeder.LoadContent().Faqs);
-        Assert.Equal("sell", faq.PageKey);
+        var faqs = Seeder.LoadContent().Faqs;
+        Assert.Single(faqs, f => f.PageKey == "sell");
+        Assert.All(faqs, f => Assert.Contains(f.PageKey, BeautifulDay.Web.Components.Admin.FaqEdit.PageKeys));
+        foreach (var page in new[] { "buy", "relocate", "rentals" }) Assert.Equal(3, faqs.Count(f => f.PageKey == page));
     }
 }
 
@@ -159,7 +161,7 @@ public class CorePagesTests(SiteFactory factory) : IClassFixture<SiteFactory>
         }
         if (route == "/sell")
         {
-            var faq = Seeder.LoadContent().Faqs.Single();
+            var faq = Seeder.LoadContent().Faqs.Single(f => f.PageKey == "sell");
             Assert.Contains(Spec.Norm(faq.Question), text);
             Assert.Contains(Spec.Norm(faq.Answer), text);
         }
@@ -271,7 +273,7 @@ public class CorePagesTests(SiteFactory factory) : IClassFixture<SiteFactory>
     {
         var doc = await factory.GetDocAsync("/sell");
         var faq = Assert.Single(doc.QuerySelectorAll("main details.faq"));
-        Assert.Equal(Seeder.LoadContent().Faqs.Single().Question, faq.QuerySelector("summary")!.TextContent.Trim());
+        Assert.Equal(Seeder.LoadContent().Faqs.Single(f => f.PageKey == "sell").Question, faq.QuerySelector("summary")!.TextContent.Trim());
     }
 
     [Fact]

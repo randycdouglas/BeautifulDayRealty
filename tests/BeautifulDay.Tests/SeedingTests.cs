@@ -86,8 +86,9 @@ public sealed class SeedingTests : IDisposable
         await db.SaveChangesAsync();
 
         await Seeder.SeedAsync(db, "");
-        var faq = Assert.Single(db.Faqs);
+        var faq = Assert.Single(db.Faqs, f => f.PageKey == "sell"); // faq-2 leaves a page that already has a question alone
         Assert.Equal("Existing?", faq.Question);
+        foreach (var page in new[] { "buy", "relocate", "rentals" }) Assert.Equal(3, db.Faqs.Count(f => f.PageKey == page));
         Assert.Contains(db.SeedSets, s => s.Name == Seeder.FaqSetName);
     }
 
