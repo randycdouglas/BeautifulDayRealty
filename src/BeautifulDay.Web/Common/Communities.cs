@@ -26,6 +26,9 @@ public sealed record Community(string Slug, string Name, string? Headline, strin
 {
     public string Path => "/communities/" + Slug;
 
+    /// <summary>The community's stored search query in canonical form (S8), or null when blank or invalid.</summary>
+    public string? SearchQuery { get; init; }
+
     /// <summary>The one rule every reader uses.</summary>
     public bool IsPublic => Page.Published && Name.Length > 0 && !string.IsNullOrWhiteSpace(Headline);
 

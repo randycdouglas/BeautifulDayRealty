@@ -1,5 +1,7 @@
 @page "/"
 @inherits LivePageBase
+@using BeautifulDay.Web.SearchContract
+@inject IConfiguration Config
 
 <PageHead PageKey="home" />
 
@@ -163,7 +165,9 @@
     /// <summary>Buy, Sell, Relocate, Rentals in that order; a card shows only when its page is live and has a photograph (V-6).</summary>
     protected override async Task OnLoadedAsync()
     {
-        searchHome = SearchLinks.Home(Snap.Settings);
+        searchHome = SearchTarget.From(Snap.Settings) is { } target
+            ? SearchLinkBuilder.Home(target, SearchLinkBuilder.ReturnUrlFor(Config["Site:CanonicalOrigin"], "/"))
+            : null;
         // Communities band (S5 C-5): photo tiles only when Houma, Thibodaux and the region photograph all have an acceptable photograph; otherwise text, never a mix.
         featured = CommunityCatalog.HomeFeatured.Select(Snap.PublicCommunity).Where(c => c?.CardPhoto is not null).Select(c => c!).ToList();
         var region = Snap.Page("communities")?.CardMedia;

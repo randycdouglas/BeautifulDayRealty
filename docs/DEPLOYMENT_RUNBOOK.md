@@ -223,7 +223,7 @@ curl.exe -s -H "X-Internal-Token: <Internal:JobToken>" https://www.beautifuldayr
 - Submit a test lead on each form; confirm it appears in admin Leads and (once mail is on) the notification arrives; the outbox drains.
 - Upload a test photograph in admin, confirm it appears at `/media/...` and that the file is in `Media:Path`, not in the site folder; redeploy once and confirm it survives.
 - Sign in, redeploy, confirm you are still signed in (key ring persisted outside the site folder).
-- Search links: with `Search:DefaultBaseUrl` seeded, each search CTA goes to `https://search.beautifuldayrealty.com/...`; open one (gate G8).
+- Search links: with the search address blank (the default), the home page's first button goes to `/buy` and no other search link shows. Once the owner sets the address, use the Test link under Site settings, "Listing search" (gate G8).
 - No hidden content leaks: agents, communities, guides and testimonials marked unapproved/unpublished do not appear anywhere (page, sitemap, JSON-LD).
 
 ## 4. Rollback
@@ -244,7 +244,7 @@ Admin's setup checklist reports "not ready to launch" while any gate is open.
 - [ ] **G5** Karly's profile approved (and each other agent only when confirmed).
 - [ ] **G6** DNS for `www`, apex redirect and `admin` live; SSL valid on all three; `Site:CanonicalOrigin` is `https://www.beautifuldayrealty.com`.
 - [ ] **G7** The owner's explicit approval to go live, recorded by the launch commit: set `"LaunchApproved": true` under `Site` in `appsettings.Production.json`, commit with the approval noted in the message, redeploy. Then check on `www`: no `X-Robots-Tag` header, no `noindex` meta on home, `robots.txt` no longer `Disallow: /`; and on `admin` and `siteasp.net`: still blocked. To close the site to robots again, set it back to `false` and redeploy. Do this last, after every other gate.
-- [ ] **G8** `SearchBaseUrl` (`https://search.beautifuldayrealty.com`) answers over https and shows the firm's search, **or** clear the setting in admin so no search CTA renders. On the search side, the tenant return-host allowlist must list `beautifuldayrealty.com` (a step in the other repository).
+- [ ] **G8** `SearchBaseUrl` (blank until the search site is live; then `https://search.beautifuldayrealty.com`) answers over https and shows the firm's search, **or** clear the setting in admin so no search CTA renders. On the search side, the tenant return-host allowlist must list `beautifuldayrealty.com` (a step in the other repository).
 - [ ] Facts hidden until confirmed stay hidden (no placeholder phone, no fabricated testimonials, no statistics).
 - [ ] Manual accessibility pass (keyboard, 200% text, 400% zoom, 320 px, screen reader, reduced motion) and Lighthouse budgets (`ARCHITECTURE.md` section 7) on the live URL.
 - [ ] Backups: confirm the panel's database backup works and that the key and media folders are copied somewhere you control.

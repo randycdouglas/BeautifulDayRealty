@@ -2,6 +2,7 @@
 @layout AdminLayout
 @attribute [Authorize(Roles = AdminDefaults.Role)]
 @inherits AdminPageBase
+@using BeautifulDay.Web.SearchContract
 
 <PageTitle>Site settings | Admin</PageTitle>
 
@@ -63,8 +64,17 @@
             <legend>Listing search</legend>
             <Field Id="SearchBaseUrl" Label="Search service address" Type="text" Value="@m.SearchBaseUrl" Error="@Err("SearchBaseUrl")" MaxLength="300"
                    Hint="An https address with no path and no slash at the end. Leave blank to hide every search link." />
-            <Field Id="SearchAccountKey" Label="Search account key" Value="@m.SearchAccountKey" Error="@Err("SearchAccountKey")" MaxLength="100" Hint="Leave blank unless the search service gave you one." />
+            <Field Id="SearchAccountKey" Label="Search account key" Value="@m.SearchAccountKey" Error="@Err("SearchAccountKey")" MaxLength="100" Hint="Leave blank unless the search service gave you one. Lower-case letters, digits, hyphen or underscore." />
             <CheckField Id="SearchSendReturnUrl" Label="Add a link back to this site on search links" Value="m.SearchSendReturnUrl" />
+            @if (savedTarget is not null)
+            {
+                var testHref = SearchLinkBuilder.Home(savedTarget, null);
+                <p class="field__hint">Test link: <a href="@testHref" rel="noopener noreferrer">@testHref</a>. Open it. If the search site does not load, clear the address above and save; every search link on the site disappears until you set it again.</p>
+            }
+            else
+            {
+                <p class="field__hint">No search address is set. The home page's first button goes to the Buy page, and no other search link is shown.</p>
+            }
         </fieldset>
 
         <button class="button" type="submit">Save settings</button>
@@ -73,11 +83,13 @@
 
 @code {
     private SiteSettings? m;
+    private SearchTarget? savedTarget;
 
     protected override async Task OnInitializedAsync()
     {
         await using var db = await Factory.CreateDbContextAsync();
         m = await db.SiteSettings.AsNoTracking().FirstAsync();
+        savedTarget = SearchTarget.From(m);
     }
 
     private async Task SaveAsync()

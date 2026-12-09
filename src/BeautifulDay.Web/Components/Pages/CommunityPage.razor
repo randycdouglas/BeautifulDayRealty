@@ -7,7 +7,9 @@
     <PageHead PageKey="@CommunityCatalog.PageKey(Slug)" />
     <Breadcrumbs Items="Crumbs" />
 
-    <Hero Image="heroImage" Headline="@community.Headline" Body="@community.HeroLine" />
+    <Hero Image="heroImage" Headline="@community.Headline" Body="@community.HeroLine">
+        <Actions><SearchLink Class="button" Query="@community.SearchQuery">Search @community.Name homes</SearchLink></Actions>
+    </Hero>
 
     <ContentSection Headline="@Snap.Block("community.2.headline")" Body="@Snap.Block("community.2.body")">
         <ChildContent>

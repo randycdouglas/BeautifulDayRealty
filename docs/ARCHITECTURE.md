@@ -142,7 +142,7 @@ Rules:
 
 `ConnectionStrings:Default`, `Site:CanonicalOrigin`, `Site:RedirectHosts`, `Site:LaunchApproved`, `ForwardedHeaders:KnownNetworks`, `ForwardedHeaders:KnownProxies`, `Security:HttpsRedirect`, `Security:Hsts`, `DataProtection:KeyPath`, `Media:Path`, `Admin:Hosts`, `Admin:Email`, `Admin:Password`, `Email:*`, `Internal:JobToken`, `Search:DefaultBaseUrl`, `Content:ShowDrafts` (Development only). Everything else is an admin setting in the database.
 
-`Search:DefaultBaseUrl` only supplies the initial value of the admin setting `SiteSettings.SearchBaseUrl` when the settings row is first created. `appsettings.Production.json` sets it to `https://search.beautifuldayrealty.com` (owner decision, 2026-12-08); `appsettings.Development.json` leaves it blank. After that the admin setting is the truth: it can be changed, or cleared to hide every search CTA.
+`Search:DefaultBaseUrl` only supplies the initial value of the admin setting `SiteSettings.SearchBaseUrl` when the settings row is first created. `appsettings.Production.json` and `appsettings.Development.json` both leave it blank (S8: the search site is not live yet, so a fresh database ships no search link). After that the admin setting is the truth: the owner enters the address when the search site answers, and can clear it to hide every search link.
 
 ## 5. Environments and domains
 
@@ -151,11 +151,11 @@ Rules:
 | This site (`Site:CanonicalOrigin`) | `https://localhost:7101` | `https://www.beautifuldayrealty.com` |
 | Redirected to the site | | `beautifuldayrealty.com` (301, path kept) |
 | Admin | `https://localhost:7101/admin` | `https://admin.beautifuldayrealty.com/admin` |
-| Search service it links to (other repo) | blank by default; `https://localhost:7102` with account key `beautifulday` when testing against a local search service | **`https://search.beautifuldayrealty.com`** by default (Karly's tenant host; there is no separate platform domain yet, so no account key). Still editable in admin |
+| Search service it links to (other repo) | blank by default; `https://localhost:7102` with account key `beautifulday` when testing against a local search service | blank until the owner sets it in admin (the future tenant host is `https://search.beautifuldayrealty.com`; there is no separate platform domain yet, so no account key) |
 
 On the search side, the tenant's return-host allowlist lists `beautifuldayrealty.com` (which also allows `www`). That is a deployment step in the other repository.
 
-The site builds, tests and runs without the search service. With `SearchBaseUrl` blank every search call-to-action is absent. Because production defaults to a real address, launch gate G8 (BD section 10) requires that address to answer before launch, or the setting to be cleared.
+The site builds, tests and runs without the search service. With `SearchBaseUrl` blank every search call-to-action is absent and the home page's first button goes to `/buy`. Links are built by `SearchContract/SearchLinkBuilder` (contract version 1, `docs/contracts/SEARCH_URL_CONTRACT.md`); the server never probes the address. Launch gate G8 (BD section 10) requires a set address to answer before launch, or the setting to be left blank.
 
 ## 6. Testing
 

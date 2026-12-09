@@ -1,4 +1,5 @@
 using BeautifulDay.Web.Common;
+using BeautifulDay.Web.SearchContract;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 
@@ -36,7 +37,11 @@ public sealed class SiteSnapshot(SiteSettings settings, IReadOnlyDictionary<stri
         {
             var key = CommunityCatalog.PageKey(slug);
             string? Text(string suffix) => blocks.TryGetValue(key + suffix, out var v) && !string.IsNullOrWhiteSpace(v) ? v.Trim() : null;
-            return new Community(slug, Text(".name") ?? "", Text(".1.headline"), Text(".1.body"), Text(".2.body"), pages[key]);
+            return new Community(slug, Text(".name") ?? "", Text(".1.headline"), Text(".1.body"), Text(".2.body"), pages[key])
+            {
+                // S8 S-5: re-validated on every read; an invalid stored value behaves as blank.
+                SearchQuery = Text(".search") is { } stored && SearchQueryWriter.Canonicalize(stored) is { Error: null, Query.Length: > 0 } ok ? ok.Query : null,
+            };
         }).ToList();
 
     private IReadOnlyList<Community>? publicCommunities;

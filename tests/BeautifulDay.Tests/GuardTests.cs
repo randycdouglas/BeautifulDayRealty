@@ -241,4 +241,33 @@ public class HygieneGuardTests
         Assert.Contains("appsettings.Local.json\" CopyToPublishDirectory=\"Never\"", project);
         Assert.Contains("Content Remove=\"App_Data", project);
     }
-}
+
+    [Fact]
+    public void Only_the_search_link_component_home_and_the_two_admin_editors_use_the_link_builder()
+    {
+        var allowed = new[] { "SearchLink.razor", "Home.razor", "SettingsEdit.razor", "CommunityEdit.razor" };
+        var offenders = Directory.EnumerateFiles(RepoRoot.Combine("src"), "*.razor", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && File.ReadAllText(f).Contains("SearchLinkBuilder"))
+            .Select(Path.GetFileName).Where(n => !allowed.Contains(n)).ToList();
+        Assert.Empty(offenders);
+    }
+
+    [Fact]
+    public void No_public_razor_file_writes_a_search_url_by_hand()
+    {
+        foreach (var folder in new[] { "Pages", "Shared", "Layout" })
+        {
+            foreach (var file in Directory.EnumerateFiles(Web($"Components/{folder}"), "*.razor"))
+            {
+                var text = File.ReadAllText(file);
+                Assert.False(text.Contains("/search?") || text.Contains("returnUrl="), Path.GetFileName(file));
+            }
+        }
+    }
+
+    [Fact]
+    public void The_contract_copy_states_the_version_the_code_implements_and_the_old_helper_is_gone()
+    {
+        Assert.Contains($"Contract version: {BeautifulDay.Web.SearchContract.SearchContractInfo.Version}", File.ReadAllText(RepoRoot.Combine("docs", "contracts", "SEARCH_URL_CONTRACT.md")));
+        Assert.False(File.Exists(Web("Common/SearchLinks.cs")));
+    }}

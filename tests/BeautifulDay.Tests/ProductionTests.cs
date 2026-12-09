@@ -43,7 +43,7 @@ internal static class Http
 public class ProductionSeedingTests(ProductionSiteFactory factory) : IClassFixture<ProductionSiteFactory>
 {
     [Fact]
-    public async Task Empty_migrated_database_serves_home_and_every_s2_route_and_seeds_the_search_url()
+    public async Task Empty_migrated_database_serves_home_and_every_s2_route_and_seeds_a_blank_search_address()
     {
         var home = await factory.GetAsync(Http.Www + "/");
         Assert.Equal(HttpStatusCode.OK, home.StatusCode);
@@ -53,7 +53,7 @@ public class ProductionSeedingTests(ProductionSiteFactory factory) : IClassFixtu
             Assert.Equal(HttpStatusCode.OK, (await factory.GetAsync(Http.Www + route)).StatusCode);
         }
         await using var db = await factory.Services.GetRequiredService<IDbContextFactory<SiteDbContext>>().CreateDbContextAsync();
-        Assert.Equal("https://search.beautifuldayrealty.com", (await db.SiteSettings.SingleAsync()).SearchBaseUrl);
+        Assert.Equal("", (await db.SiteSettings.SingleAsync()).SearchBaseUrl); // S8 S-2: the search site is not live, so a fresh database ships no search link
     }
 }
 

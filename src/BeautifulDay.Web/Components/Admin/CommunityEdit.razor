@@ -2,6 +2,7 @@
 @layout AdminLayout
 @attribute [Authorize(Roles = AdminDefaults.Role)]
 @inherits AdminPageBase
+@using BeautifulDay.Web.SearchContract
 
 <PageTitle>@(heading) | Communities | Admin</PageTitle>
 
@@ -23,6 +24,13 @@
         <Field Id="HeroLine" Label="Introduction" Value="@heroLine" Error="@Err("HeroLine")" Rows="3" MaxLength="1000" Hint="Shown under the heading and on the community's tile." />
         <Field Id="Body" Label="More about this place" Value="@body" Error="@Err("Body")" Rows="10" MaxLength="8000"
                Hint="Optional. A blank line starts a new paragraph. Use ## Heading for a heading, a line starting with - for a list, **bold** and [label](/contact) for a link." />
+
+        <Field Id="SearchQuery" Label="Search link" Value="@searchQuery" Error="@Err("SearchQuery")" MaxLength="2000"
+               Hint="Optional. Run the search you want on the search site, then paste the results address here (or just the part after the question mark). It is saved in a standard form. Leave blank to link to the search home page." />
+        @if (testLink is not null)
+        {
+            <p class="field__hint">Test link: <a href="@testLink" rel="noopener noreferrer">@testLink</a></p>
+        }
 
         <div class="field">
             <label for="HeroMediaId">Hero photograph</label>
@@ -62,7 +70,8 @@
 
     private SitePage? page;
     private List<Media> media = [];
-    private string name = "", title = "", description = "", headline = "", heroLine = "", body = "";
+    private string name = "", title = "", description = "", headline = "", heroLine = "", body = "", searchQuery = "";
+    private string? testLink;
     private int? heroId, cardId;
     private bool published;
 
@@ -80,6 +89,9 @@
         string Block(string suffix) => blocks.GetValueOrDefault(Key + suffix, "").Trim();
         (name, headline, heroLine, body) = (Block(".name"), Block(".1.headline"), Block(".1.body"), Block(".2.body"));
         (title, description, heroId, cardId, published) = (page.Title, page.MetaDescription, page.HeroMediaId, page.CardMediaId, page.Published);
+        searchQuery = Block(".search");
+        if (SearchTarget.From((await Content.GetAsync()).Settings) is { } target && searchQuery.Length > 0 && SearchQueryWriter.Canonicalize(searchQuery) is { Error: null, Query.Length: > 0 } stored)
+            testLink = SearchLinkBuilder.Results(target, stored.Query, null);
     }
 
     private string? CheckPhoto(string field, int? id)
@@ -95,7 +107,7 @@
     private async Task SaveAsync()
     {
         name = F("Name"); title = F("Title"); description = FText("MetaDescription"); headline = F("Headline");
-        heroLine = FText("HeroLine"); body = FText("Body"); published = Checked("Published");
+        heroLine = FText("HeroLine"); body = FText("Body"); published = Checked("Published"); searchQuery = F("SearchQuery");
         heroId = int.TryParse(F("HeroMediaId"), out var hid) ? hid : null;
         cardId = int.TryParse(F("CardMediaId"), out var cid) ? cid : null;
 
@@ -112,6 +124,8 @@
         if (body.Length > 8000) Errors["Body"] = "The text must be 8000 characters or fewer.";
         if (published && name.Length == 0 && !Errors.ContainsKey("Name")) Errors["Name"] = "Enter the name before publishing.";
         if (published && headline.Length == 0) Errors["Headline"] = "Enter the heading before publishing.";
+        var canonical = SearchQueryWriter.Canonicalize(searchQuery);
+        if (canonical.Error is not null) Errors["SearchQuery"] = canonical.Error;
         if (CheckPhoto("HeroMediaId", heroId) is { } heroProblem) Errors["HeroMediaId"] = heroProblem;
         if (CheckPhoto("CardMediaId", cardId) is { } cardProblem) Errors["CardMediaId"] = cardProblem;
         if ((heroId is not null || cardId is not null) && !Checked("PhotoLocationConfirmed"))
@@ -126,7 +140,7 @@
         var row = await db.SitePages.FirstAsync(p => p.Key == Key);
         row.Title = title; row.MetaDescription = description; row.HeroMediaId = heroId; row.CardMediaId = cardId; row.Published = published;
         var existing = await db.ContentBlocks.Where(b => b.Key.StartsWith(Key + ".")).ToDictionaryAsync(b => b.Key);
-        foreach (var (suffix, text) in new[] { (".name", name), (".1.headline", headline), (".1.body", heroLine), (".2.body", body) })
+        foreach (var (suffix, text) in new[] { (".name", name), (".1.headline", headline), (".1.body", heroLine), (".2.body", body), (".search", canonical.Query ?? "") })
         {
             if (existing.TryGetValue(Key + suffix, out var block)) block.Text = text;
             else if (text.Length > 0) db.ContentBlocks.Add(new ContentBlock { Key = Key + suffix, Text = text });

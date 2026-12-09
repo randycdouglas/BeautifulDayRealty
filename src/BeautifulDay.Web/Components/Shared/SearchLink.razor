@@ -1,0 +1,28 @@
+@* A link into the listing search. Renders nothing when no search address is configured. *@
+@using BeautifulDay.Web.SearchContract
+@inject SiteContent Content
+@inject IConfiguration Config
+@inject NavigationManager Navigation
+
+@if (href is not null)
+{
+    <ExternalLink Href="@href" Destination="property search" Class="@Class">@ChildContent@if (Arrow) {<span aria-hidden="true">&nbsp;↗</span>}</ExternalLink>
+}
+
+@code {
+    /// <summary>A canonical query (for a community), or null or empty to link to the search home.</summary>
+    [Parameter] public string? Query { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public bool Arrow { get; set; } = true;
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private string? href;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var snap = await Content.GetAsync();
+        if (SearchTarget.From(snap.Settings) is not { } target) return;
+        var returnUrl = SearchLinkBuilder.ReturnUrlFor(Config["Site:CanonicalOrigin"], new Uri(Navigation.Uri).AbsolutePath);
+        href = string.IsNullOrEmpty(Query) ? SearchLinkBuilder.Home(target, returnUrl) : SearchLinkBuilder.Results(target, Query, returnUrl);
+    }
+}

@@ -151,6 +151,10 @@ public static partial class SettingsValidator
             else if (value.Length > 0 && !IsHttpsUrl(value)) errors[field] = $"The {label} must start with https://.";
         }
 
+        if (s.SearchAccountKey.Length > 0 && !errors.ContainsKey(nameof(s.SearchAccountKey)) && !(s.SearchAccountKey.Length <= 64 && s.SearchAccountKey.All(c => c is >= 'a' and <= 'z' or >= '0' and <= '9' or '-' or '_')))
+        {
+            errors[nameof(s.SearchAccountKey)] = "The account key may contain only lower-case letters, digits, hyphens and underscores.";
+        }
         if (s.SearchBaseUrl.Length > 300) errors[nameof(s.SearchBaseUrl)] = "The search address must be 300 characters or fewer.";
         else if (s.SearchBaseUrl.Length > 0 && !IsHttpsOrigin(s.SearchBaseUrl))
         {
@@ -209,7 +213,7 @@ public static class LaunchChecklist
             new("G7", "Owner's approval to launch recorded", config.GetValue<bool>("Site:LaunchApproved"),
                 "Set by the launch commit (Site:LaunchApproved), never in admin. Do this last.", "/admin"),
             new("G8", "Search address answers, or is cleared", searchOk,
-                s.SearchBaseUrl.Length == 0 ? "No search address is set, so no search link shows." : "Open the address and confirm it shows the firm's search before launch.", "/admin/settings#SearchBaseUrl"),
+                s.SearchBaseUrl.Length == 0 ? "No search address is set, so the home page button goes to the Buy page and no other search link shows." : "Open the address and confirm it shows the firm's search before launch.", "/admin/settings#SearchBaseUrl"),
             new("G9", "Home photographs in place, with their origin recorded", photographyReady,
                 "The home hero and the Buy, Sell and Relocate cards each need a photograph whose source is recorded (not Unknown). Choose them under Pages; record the source under Photos.", "/admin/pages/home"),
         ];

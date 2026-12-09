@@ -35,7 +35,7 @@ Single tenant, single database. Every page is static SSR.
 | Community and guide copy | Briefs from the spec | Seeded **unpublished**; published by Karly after review |
 | Privacy policy | Draft sentence only | Seeded; approval is a launch gate |
 | Photographs | None | Images are optional everywhere; a missing image is omitted, never substituted |
-| Search service address | Decided: `https://search.beautifuldayrealty.com` for now | `SiteSettings.SearchBaseUrl`, initial value from `Search:DefaultBaseUrl` (that address in Production, blank in Development); editable; blank hides every search CTA |
+| Search service address | Blank until the search site is live (S8; then `https://search.beautifuldayrealty.com`) | `SiteSettings.SearchBaseUrl`, initial value from `Search:DefaultBaseUrl` (blank in Production and Development since S8); editable; blank hides every search CTA |
 
 Seed copy is the spec's copy. It states no numbers, awards, years in business or response times. Phone numbers are data, never literals in Razor or code outside the seeder's JSON.
 

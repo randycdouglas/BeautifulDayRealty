@@ -6,8 +6,9 @@
 @if (Found)
 {
     <Breadcrumbs Items="Crumbs" />
-    @* The spec's "Search Homes" CTA arrives with S8. *@
-    <Hero Image="HeroImage" Headline="@B("buy.1.headline")" Body="@B("buy.1.body")" />
+    <Hero Image="HeroImage" Headline="@B("buy.1.headline")" Body="@B("buy.1.body")">
+        <Actions><SearchLink Class="button">Search Homes</SearchLink></Actions>
+    </Hero>
 
     <ContentSection Surface="linen" Headline="@B("buy.2.headline")">
         <ChildContent><Steps Text="@B("buy.2.body")" /></ChildContent>
