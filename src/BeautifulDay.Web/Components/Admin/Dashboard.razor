@@ -24,7 +24,7 @@
         }
         else
         {
-            <p class="status status--done"><strong>Every launch gate is met.</strong> Launching is still the owner's decision.</p>
+            <p class="status status--done"><strong>Every launch gate is met.</strong>@(Indexing.IsLaunched ? " The site is live." : " The site is ready to launch.")</p>
         }
         <ul class="checklist">
             @foreach (var gate in gates)
