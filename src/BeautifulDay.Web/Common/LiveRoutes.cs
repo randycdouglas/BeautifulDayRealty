@@ -82,7 +82,7 @@ public sealed class LiveRoutes(SiteContent content) : ILiveRoutes
     public static readonly IReadOnlySet<string> Implemented = new HashSet<string>
     {
         "home", "buy", "sell", "relocate", "rentals", "contact",
-        "home-valuation", "showing", "relocation-guide", "privacy", "accessibility", "our-team", "communities",
+        "home-valuation", "showing", "relocation-guide", "privacy", "accessibility", "our-team", "communities", "guides",
     };
 
     /// <summary>The pages that have a card on the home page (V1.5); only these take a card photograph.</summary>
@@ -108,12 +108,19 @@ public sealed class LiveRoutes(SiteContent content) : ILiveRoutes
             // A community page (S5): live while it is public.
             return (await content.GetAsync()).PublicCommunity(pageKey[communityPrefix.Length..]) is not null;
         }
+        const string guidePrefix = "guides/";
+        if (pageKey.StartsWith(guidePrefix, StringComparison.Ordinal))
+        {
+            // A guide (S7): live while it is published and complete.
+            return (await content.GetAsync()).PublicGuide(pageKey[guidePrefix.Length..]) is not null;
+        }
         if (!Implemented.Contains(pageKey)) return false;
         var snap = await content.GetAsync();
         var page = snap.Page(pageKey);
         if (page is not { Published: true }) return false;
         // The team page exists once somebody is public (BD 3.2 rule 2).
         if (pageKey == "communities") return snap.PublicCommunities.Count > 0;
+        if (pageKey == "guides") return snap.PublicGuides.Count > 0;
         return pageKey != "our-team" || snap.PublicAgents.Count > 0;
     }
 }

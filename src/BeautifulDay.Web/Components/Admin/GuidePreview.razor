@@ -1,0 +1,66 @@
+@page "/admin/guides/{Slug}/preview"
+@layout AdminLayout
+@attribute [Authorize(Roles = AdminDefaults.Role)]
+@inherits AdminPageBase
+
+<PageTitle>Preview @(heading) | Guides | Admin</PageTitle>
+
+@if (guide is not null)
+{
+    <nav aria-label="Breadcrumb" class="admin-crumbs"><a href="/admin/guides">Guides</a> / <a href="/admin/guides/@Slug">@heading</a> / Preview</nav>
+    <p class="notice">Preview. This is how the guide will read. It is not public until it is published.</p>
+    <article class="guide">
+        <h1>@heading</h1>
+        @if (!string.IsNullOrWhiteSpace(guide.Summary))
+        {
+            <p class="hero__lede">@guide.Summary</p>
+        }
+        <p class="guide__meta">By @(string.IsNullOrWhiteSpace(guide.Author) ? "(no author yet)" : guide.Author) · @(guide.ReviewedOn is { } reviewed ? GuideText.ReviewedLabel(reviewed) : "Not reviewed yet")</p>
+        <div class="reading guide__body">
+            @if (Snap.Block("guide.notice") is { } notice)
+            {
+                <p class="guide__notice">@notice</p>
+            }
+            @if (Snap.Block("guide.2.headline") is { } bodyHeading)
+            {
+                <h2>@bodyHeading</h2>
+            }
+            <RichText Text="@guide.Body" />
+        </div>
+        <div class="reading guide__sources">
+            @if (Snap.Block("guide.3.headline") is { } sourcesHeading)
+            {
+                <h2>@sourcesHeading</h2>
+            }
+            <ul class="resource-links">
+                @foreach (var source in guide.Sources)
+                {
+                    if (source.Url.Length > 0 && SettingsValidator.IsHttpsUrl(source.Url) && source.Url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+                    {
+                        <li><ExternalLink Href="@source.Url" Destination="@source.Label">@source.Label</ExternalLink></li>
+                    }
+                    else
+                    {
+                        <li>@source.Label (@(source.Url.Length == 0 ? "no address yet" : "address must start with https://"))</li>
+                    }
+                }
+            </ul>
+        </div>
+    </article>
+}
+
+@code {
+    [Parameter] public string Slug { get; set; } = "";
+
+    private Guide? guide;
+    private SiteSnapshot Snap = SiteSnapshot.Empty;
+    private string heading => string.IsNullOrWhiteSpace(guide?.Title) ? Slug : guide!.Title!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!GuideCatalog.IsKnown(Slug)) { Nav.NotFound(); return; }
+        Snap = await Content.GetAsync();
+        guide = Snap.Guides.FirstOrDefault(g => g.Slug == Slug);
+        if (guide is null) Nav.NotFound();
+    }
+}

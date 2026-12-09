@@ -1,0 +1,37 @@
+@page "/admin/guides"
+@layout AdminLayout
+@attribute [Authorize(Roles = AdminDefaults.Role)]
+@inherits AdminPageBase
+
+<PageTitle>Guides | Admin</PageTitle>
+
+<h1>Guides</h1>
+<p class="lede">A guide becomes public only after you have reviewed it: set the reviewed date, check every source link, then tick Published.</p>
+
+<div class="table-wrap">
+    <table class="admin-table">
+        <caption class="visually-hidden">Guides</caption>
+        <thead>
+            <tr><th scope="col">Title</th><th scope="col">Address</th><th scope="col">Status</th><th scope="col">Reviewed</th><th scope="col">Actions</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var guide in guides)
+            {
+                var label = string.IsNullOrWhiteSpace(guide.Title) ? guide.Slug : guide.Title;
+                <tr>
+                    <th scope="row">@label</th>
+                    <td>@guide.Path</td>
+                    <td>@GuideAdmin.Status(guide)</td>
+                    <td>@(guide.ReviewedOn is { } reviewed ? reviewed.ToString("yyyy-MM-dd") : "Not reviewed")</td>
+                    <td><a href="/admin/guides/@guide.Slug">Edit<span class="visually-hidden"> @label</span></a> · <a href="/admin/guides/@guide.Slug/preview">Preview<span class="visually-hidden"> @label</span></a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    private IReadOnlyList<Guide> guides = [];
+
+    protected override async Task OnInitializedAsync() => guides = (await Content.GetAsync()).Guides;
+}

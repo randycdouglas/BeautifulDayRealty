@@ -98,6 +98,11 @@
         <p>@communities.Count(c => c.IsPublic) public, @communities.Count(c => !c.IsPublic) hidden. <a href="/admin/communities">Manage communities</a>.</p>
     </section>
 
+    <section aria-labelledby="guides-heading" class="admin-panel">
+        <h2 id="guides-heading">Guides</h2>
+        <p>@guides.Count(g => g.IsPublic) public, @guides.Count(g => !g.IsPublic) drafts. <a href="/admin/guides">Review guides</a>.</p>
+    </section>
+
     <section aria-labelledby="drafts-heading" class="admin-panel">
         <h2 id="drafts-heading">Pages switched off</h2>
         @if (switchedOff.Count == 0)
@@ -124,6 +129,7 @@
     private List<Media> unknownSource = [];
     private List<Agent> agents = [];
     private IReadOnlyList<Community> communities = [];
+    private IReadOnlyList<Guide> guides = [];
     private bool leadsReady, mailConfigured;
     private int newLeads, unsent;
     private string settingsNotify = "";
@@ -145,10 +151,12 @@
             newLeads = await db.Leads.CountAsync(l => l.Status == LeadStatus.New);
             unsent = await db.OutboxEmails.CountAsync(o => o.SentUtc == null && (o.FailedUtc != null || o.LastError != ""));
         }
-        communities = (await Content.GetAsync()).Communities;
+        var snapshot = await Content.GetAsync();
+        communities = snapshot.Communities;
+        guides = snapshot.Guides;
         loaded = true;
         gates = LaunchChecklist.Gates(settings, Config, agentApproved: agents.Any(a => a.IsBroker && a.IsPublic()), photographyReady: LaunchChecklist.PhotographyReady(pages), mailConfigured: mailConfigured);
         recommended = LaunchChecklist.Recommended(settings, pages, Config);
-        switchedOff = pages.Values.Where(p => !p.Published && !CommunityCatalog.IsCommunityKey(p.Key)).OrderBy(p => p.Key).ToList();
+        switchedOff = pages.Values.Where(p => !p.Published && !CommunityCatalog.IsCommunityKey(p.Key) && !GuideCatalog.IsGuideKey(p.Key)).OrderBy(p => p.Key).ToList();
     }
 }

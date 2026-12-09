@@ -34,7 +34,7 @@
     protected override async Task OnInitializedAsync()
     {
         await using var db = await Factory.CreateDbContextAsync();
-        pages = (await db.SitePages.AsNoTracking().OrderBy(p => p.Key).ToListAsync()).Where(p => !CommunityCatalog.IsCommunityKey(p.Key)).ToList();
+        pages = (await db.SitePages.AsNoTracking().OrderBy(p => p.Key).ToListAsync()).Where(p => !CommunityCatalog.IsCommunityKey(p.Key) && !GuideCatalog.IsGuideKey(p.Key)).ToList();
     }
 
     private static string Status(SitePage entry) =>

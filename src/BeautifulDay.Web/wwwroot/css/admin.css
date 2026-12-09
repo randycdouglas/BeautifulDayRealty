@@ -53,7 +53,7 @@
 .checklist__body { display: flex; flex-direction: column; gap: var(--space-1); }
 .checklist__detail { color: var(--muted); font-size: var(--text-sm); }
 
-.table-wrap { overflow-x: auto; max-width: 100%; }
+.table-wrap { position: relative; overflow-x: auto; max-width: 100%; }
 .admin-table { border-collapse: collapse; width: 100%; background: var(--white); }
 .admin-table th, .admin-table td { text-align: left; padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--taupe); vertical-align: top; }
 .admin-table thead th { background: var(--taupe); font-weight: 700; }

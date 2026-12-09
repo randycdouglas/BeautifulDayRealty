@@ -14,7 +14,7 @@ public class AdminAccessibilityTests(Site<SiteFactory> site) : IClassFixture<Sit
     private static readonly string[] Routes =
     [
         "/admin", "/admin/settings", "/admin/pages", "/admin/pages/buy", "/admin/content", "/admin/content/home",
-        "/admin/faqs", "/admin/faqs/new", "/admin/media", "/admin/team", "/admin/communities", "/admin/communities/houma", "/account/password", "/admin/leads", "/admin/leads/mail",
+        "/admin/faqs", "/admin/faqs/new", "/admin/media", "/admin/team", "/admin/communities", "/admin/communities/houma", "/admin/guides", "/admin/guides/jobs", "/admin/guides/jobs/preview", "/account/password", "/admin/leads", "/admin/leads/mail",
     ];
 
     /// <summary>One inquiry for the detail and delete pages (a throwaway value in a throwaway database).</summary>

@@ -1,0 +1,6 @@
+@* The byline and reviewed date of a public guide (the date is always present once a guide is public). *@
+<p class="guide__meta">By @Guide.Author · @if (Guide.ReviewedOn is { } reviewed) { <time datetime="@reviewed.ToString("yyyy-MM-dd")">@GuideText.ReviewedLabel(reviewed)</time> }</p>
+
+@code {
+    [Parameter, EditorRequired] public Guide Guide { get; set; } = default!;
+}

@@ -1,0 +1,155 @@
+@page "/admin/guides/{Slug}"
+@layout AdminLayout
+@attribute [Authorize(Roles = AdminDefaults.Role)]
+@inherits AdminPageBase
+
+<PageTitle>@(heading) | Guides | Admin</PageTitle>
+
+@if (page is not null)
+{
+    <nav aria-label="Breadcrumb" class="admin-crumbs"><a href="/admin/guides">Guides</a> / @heading</nav>
+    <h1>@heading</h1>
+    <SavedNotice Show="JustSaved" />
+    <p class="notice">General information only. No premiums, prices, percentages or statistics; no promise that a property will or will not flood; no school ratings; describe places, not people. Open every source link before publishing.</p>
+    <p><a href="/admin/guides/@Slug/preview">Preview this guide</a> (opens the formatted article, even while it is a draft).</p>
+    <ErrorSummary Errors="Errors" />
+
+    <form method="post" @onsubmit="SaveAsync" @formname="guide-edit" class="admin-form">
+        <AntiforgeryToken />
+        <Field Id="Headline" Label="Title" Value="@headline" Error="@Err("Headline")" MaxLength="200" Hint="The main heading of the guide. Required to publish." />
+        <p><strong>Web address:</strong> /guides/@Slug (it never changes, even if the title does)</p>
+        <Field Id="Title" Label="Browser title" Value="@title" Error="@Err("Title")" Required="true" MaxLength="200" Hint="Shown in the browser tab and in search results." />
+        <Field Id="MetaDescription" Label="Search description" Value="@description" Error="@Err("MetaDescription")" Rows="3" MaxLength="500" />
+        <Field Id="Summary" Label="Summary" Value="@summary" Error="@Err("Summary")" Rows="3" MaxLength="500" Hint="Shown under the title and on the guides list." />
+        <Field Id="Body" Label="Article" Value="@body" Error="@Err("Body")" Rows="24" MaxLength="20000"
+               Hint="A blank line starts a new paragraph. Use ## Heading for a heading, a line starting with - for a list, **bold** and [label](/path or https://…) for a link. Required to publish." />
+        <Field Id="Author" Label="Author" Value="@author" Error="@Err("Author")" MaxLength="100" Hint="Shown as &quot;By …&quot;. Required to publish." />
+        <Field Id="ReviewedOn" Label="Reviewed on" Value="@reviewedOn" Error="@Err("ReviewedOn")" Type="date" Hint="The day you read the guide and checked its sources. Required to publish; it cannot be in the future." />
+        <Field Id="Sources" Label="Sources" Value="@sources" Error="@Err("Sources")" Rows="6"
+               Hint="One source per line: Label | https://address. For example: FloodSmart, the National Flood Insurance Program | https://www.floodsmart.gov/. Open every link before publishing. A guide needs at least one source, and every source needs an address." />
+
+        <div class="field">
+            <label for="HeroMediaId">Hero photograph</label>
+            <p class="field__hint" id="HeroMediaId-hint">Optional. With none the guide opens with text only. Upload under <a href="/admin/media">Photos</a> first and record the source.</p>
+            @if (Err("HeroMediaId") is { } heroError) { <p class="validation-message" id="HeroMediaId-error"><span class="visually-hidden">Error: </span>@heroError</p> }
+            <select id="HeroMediaId" name="HeroMediaId" aria-describedby="@(Err("HeroMediaId") is null ? "HeroMediaId-hint" : "HeroMediaId-hint HeroMediaId-error")">
+                <option value="" selected="@(heroId is null)">None (text only)</option>
+                @foreach (var item in media)
+                {
+                    <option value="@item.Id" selected="@(heroId == item.Id)">@CommunityAdmin.Describe(item)</option>
+                }
+            </select>
+        </div>
+        <CheckField Id="Published" Label="Published" Value="published" Error="@Err("Published")"
+                    Hint="When unticked the guide answers 404 and is left out of every list and link. To publish, the guide needs a title, article, author, reviewed date and at least one source, with an https address on every source." />
+
+        <button class="button" type="submit">Save guide</button>
+    </form>
+}
+
+@code {
+    [Parameter] public string Slug { get; set; } = "";
+
+    private SitePage? page;
+    private List<Media> media = [];
+    private string title = "", description = "", headline = "", summary = "", body = "", author = "", reviewedOn = "", sources = "";
+    private int? heroId;
+    private bool published;
+
+    private string heading => page is null ? "Guide" : headline.Length > 0 ? headline : Slug;
+    private string Key => GuideCatalog.PageKey(Slug);
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!GuideCatalog.IsKnown(Slug)) { Nav.NotFound(); return; }
+        await using var db = await Factory.CreateDbContextAsync();
+        page = await db.SitePages.AsNoTracking().FirstOrDefaultAsync(p => p.Key == Key);
+        if (page is null) { Nav.NotFound(); return; }
+        media = await db.Media.AsNoTracking().OrderByDescending(m => m.Id).ToListAsync();
+        var blocks = await db.ContentBlocks.AsNoTracking().Where(b => b.Key.StartsWith(Key + ".")).ToDictionaryAsync(b => b.Key, b => b.Text);
+        string Block(string suffix) => blocks.GetValueOrDefault(Key + suffix, "").Trim();
+        (headline, summary, body, author, reviewedOn, sources) = (Block(".1.headline"), Block(".1.body"), Block(".2.body"), Block(".author"), Block(".reviewed"), Block(".sources"));
+        (title, description, heroId, published) = (page.Title, page.MetaDescription, page.HeroMediaId, page.Published);
+    }
+
+    private async Task SaveAsync()
+    {
+        headline = F("Headline"); title = F("Title"); description = FText("MetaDescription"); summary = FText("Summary");
+        body = FText("Body"); author = F("Author"); reviewedOn = F("ReviewedOn"); sources = FText("Sources"); published = Checked("Published");
+        heroId = int.TryParse(F("HeroMediaId"), out var hid) ? hid : null;
+
+        await using var db = await Factory.CreateDbContextAsync();
+        media = await db.Media.AsNoTracking().OrderByDescending(m => m.Id).ToListAsync();
+
+        if (headline.Length > 200) Errors["Headline"] = "The title must be 200 characters or fewer.";
+        if (title.Length == 0) Errors["Title"] = "Enter the browser title.";
+        else if (title.Length > 200) Errors["Title"] = "The browser title must be 200 characters or fewer.";
+        if (description.Length > 500) Errors["MetaDescription"] = "The search description must be 500 characters or fewer.";
+        if (summary.Length > 500) Errors["Summary"] = "The summary must be 500 characters or fewer.";
+        if (body.Length > 20000) Errors["Body"] = "The article must be 20,000 characters or fewer.";
+        if (author.Length > 100) Errors["Author"] = "The author must be 100 characters or fewer.";
+
+        DateOnly? reviewed = null;
+        if (reviewedOn.Length > 0)
+        {
+            reviewed = GuideText.ParseReviewed(reviewedOn);
+            if (reviewed is null) Errors["ReviewedOn"] = "Enter the reviewed date as a date (year-month-day).";
+            else if (reviewed.Value > DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1)) Errors["ReviewedOn"] = "The reviewed date cannot be in the future.";
+        }
+
+        var parsed = GuideText.ParseSources(sources);
+        if (parsed.Count > 20) Errors["Sources"] = "Use 20 sources or fewer.";
+        else
+        {
+            foreach (var source in parsed)
+            {
+                if (source.Url.Length > 0 && !(SettingsValidator.IsHttpsUrl(source.Url) && source.Url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)))
+                {
+                    Errors["Sources"] = $"The address of \"{source.Label}\" must start with https://.";
+                    break;
+                }
+            }
+        }
+
+        if (heroId is { } chosenId)
+        {
+            var chosen = media.FirstOrDefault(m => m.Id == chosenId);
+            if (chosen is null) Errors["HeroMediaId"] = "Choose one of the uploaded photographs, or none.";
+            else if (chosen.Source == MediaSource.Unknown) Errors["HeroMediaId"] = "Record where this photograph came from first (under Photos), then choose it again.";
+            else if (!chosen.IsDecorative && string.IsNullOrWhiteSpace(chosen.Alt)) Errors["HeroMediaId"] = "This photograph has no description. Add one under Photos first.";
+        }
+
+        foreach (var (field, label, text) in new[] { ("Headline", "the title", headline), ("Summary", "the summary", summary), ("Body", "the article", body) })
+        {
+            var hits = CopyRules.Find(text);
+            if (hits.Count > 0 && !Errors.ContainsKey(field)) Errors[field] = $"Remove \"{hits[0]}\" from {label}. Guides must not make promises, rankings or claims about safety, crime, schools or flooding.";
+        }
+        if (!Errors.ContainsKey("Body") && (body.Contains('%') || System.Text.RegularExpressions.Regex.IsMatch(body, @"\$\s?\d")))
+            Errors["Body"] = "Guides must not state percentages or dollar figures.";
+
+        if (published && Errors.Count == 0)
+        {
+            var candidate = new Guide(Slug, headline.Length > 0 ? headline : null, summary.Length > 0 ? summary : null, body.Length > 0 ? body : null,
+                author.Length > 0 ? author : null, reviewed, parsed, new SitePage { Key = Key, Published = true });
+            var problems = candidate.Problems();
+            if (problems.Count > 0) Errors["Published"] = "This guide cannot be published yet. " + string.Join(" ", problems);
+        }
+        if (Errors.Count > 0) return;
+
+        var row = await db.SitePages.FirstAsync(p => p.Key == Key);
+        row.Title = title; row.MetaDescription = description; row.HeroMediaId = heroId; row.Published = published;
+        var existing = await db.ContentBlocks.Where(b => b.Key.StartsWith(Key + ".")).ToDictionaryAsync(b => b.Key);
+        foreach (var (suffix, text) in new[]
+        {
+            (".1.headline", headline), (".1.body", summary), (".2.body", body), (".author", author),
+            (".reviewed", reviewed is { } r ? r.ToString("yyyy-MM-dd") : ""), (".sources", GuideText.WriteSources(parsed)),
+        })
+        {
+            if (existing.TryGetValue(Key + suffix, out var block)) block.Text = text;
+            else if (text.Length > 0) db.ContentBlocks.Add(new ContentBlock { Key = Key + suffix, Text = text });
+        }
+        await db.SaveChangesAsync();
+        Content.Invalidate();
+        RedirectSaved("/admin/guides/" + Slug);
+    }
+}

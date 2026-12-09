@@ -1,0 +1,47 @@
+@page "/guides"
+@inherits LivePageBase
+
+@if (Found)
+{
+    <PageHead PageKey="guides" Description="@description" />
+    <Breadcrumbs Items="Crumbs" />
+
+    <Hero Image="HeroImage" Headline="@B("guides.1.headline")" Body="@B("guides.1.body")" EmphasiseLastLine="true" />
+
+    <section class="section">
+        <div class="container">
+            @if (B("guides.2.headline") is { } heading)
+            {
+                <h2>@heading</h2>
+            }
+            @if (B("guides.2.body") is { } intro)
+            {
+                <div class="reading"><RichText Text="@intro" /></div>
+            }
+            <TileGrid>
+                @foreach (var guide in Snap.PublicGuides)
+                {
+                    <TextTile Title="@guide.Title" Text="@guide.Summary" LinkLabel="Read the guide" Href="@guide.Path" HiddenLinkText="@guide.Title" />
+                }
+            </TileGrid>
+        </div>
+    </section>
+
+    <ClosingBand Headline="@B("guide.cta.headline")" Body="@B("guide.cta.body")">
+        <Actions><Cta Href="/contact">Contact Us</Cta></Actions>
+    </ClosingBand>
+}
+
+@code {
+    protected override string PageKey => "guides";
+
+    private static readonly IReadOnlyList<Breadcrumbs.Crumb> Crumbs = [new("Guides")];
+
+    private string? description;
+
+    protected override Task OnLoadedAsync()
+    {
+        description = GuideText.IndexDescription(Snap);
+        return Task.CompletedTask;
+    }
+}

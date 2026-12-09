@@ -79,7 +79,7 @@
         await using var db = await Factory.CreateDbContextAsync();
         var keys = await db.ContentBlocks.AsNoTracking().Select(b => b.Key).ToListAsync();
         var titles = await db.SitePages.AsNoTracking().ToDictionaryAsync(p => p.Key, p => p.Title);
-        groups = keys.Where(k => !CommunityCatalog.IsCommunityKey(k)).GroupBy(GroupOf).OrderBy(g => g.Key)
+        groups = keys.Where(k => !CommunityCatalog.IsCommunityKey(k) && !GuideCatalog.IsGuideKey(k)).GroupBy(GroupOf).OrderBy(g => g.Key)
             .Select(g => new Group(g.Key, titles.ContainsKey(g.Key) ? $"{g.Key}: {titles[g.Key]}" : g.Key == "agent" ? "agent: Agent profile pages" : ExtraGroupLabel(g.Key), g.Count()))
             .ToList();
     }

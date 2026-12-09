@@ -247,6 +247,14 @@ fieldset.field > legend { display: block; padding: 0; font-weight: 600; margin-b
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; } }
 
+/* Guides (S7): a reading column, the byline, the "not advice" notice and headings inside the article. */
+.guide__header { padding-bottom: var(--space-6); }
+.guide__header .hero__lede { margin-bottom: 16px; }
+.guide__meta { font-size: .875rem; color: var(--accent); margin: 0 0 16px; }
+.guide__notice { border-left: 3px solid var(--rule-strong); padding-left: 16px; font-size: .9375rem; margin: 0 0 var(--space-6); }
+.guide__body h3 { margin-top: 2em; }
+.guide__body h2 + h3, .guide__body h2 + p { margin-top: 0; }
+.guide__sources .resource-links { margin-top: var(--space-4); }
 @media print {
  .lead-form { display: none; }
  body { background: var(--white); color: var(--black); }
@@ -255,4 +263,7 @@ fieldset.field > legend { display: block; padding: 0; font-weight: 600; margin-b
  .hero--photo::before { display: none; }
  .site-footer a, .surface-dark :is(h1,h2,h3) { color: var(--black); }
  a[href^="http"]::after { content: " (" attr(href) ")"; font-size: .875rem; }
+ body:has(.guide) :is(.breadcrumbs, .site-footer, .site-nav), .guide ~ .closing-band, .guide ~ .guide__related { display: none; }
+ .guide__sources a::after { content: " (" attr(href) ")"; }
+ h2, h3 { break-after: avoid; }
 }

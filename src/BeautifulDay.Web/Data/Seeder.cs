@@ -27,6 +27,12 @@ public static class Seeder
         ("community-bayou-cane", "Bayou Cane Real Estate & Community Guide | Beautiful Day Realty", "Explore Bayou Cane, Louisiana, with practical homebuying and relocation guidance from Beautiful Day Realty.", true),
         ("community-thibodaux", "Thibodaux Real Estate & Community Guide | Beautiful Day Realty", "Explore Thibodaux, Louisiana, with practical homebuying and relocation guidance from Beautiful Day Realty.", true),
         ("community-west-end", "West End Real Estate & Community Guide | Beautiful Day Realty", "Explore the West End area with practical homebuying and relocation guidance from Beautiful Day Realty.", false),
+        ("guide-flood-zones-insurance", "Flood zones and insurance in South Louisiana | Beautiful Day Realty", "Understand flood maps and insurance questions before buying.", false),
+        ("guide-hurricane-preparedness", "Preparing your home for hurricane season | Beautiful Day Realty", "Plan ahead for storm season and protect important records.", false),
+        ("guide-waterfront-living", "What to know about bayou and waterfront living | Beautiful Day Realty", "Explore the practical considerations of owning waterfront property.", false),
+        ("guide-schools", "Finding school information in Terrebonne and Lafourche | Beautiful Day Realty", "Find official school information and verify attendance boundaries.", false),
+        ("guide-jobs", "Working in South Louisiana | Beautiful Day Realty", "Explore local employment resources and commute considerations.", false),
+        ("guide-culture-food", "Discover South Louisiana food, culture and festivals | Beautiful Day Realty", "Explore the traditions and local experiences that make South Louisiana distinctive.", false),
     ];
 
     /// <summary>The embedded seed copy (<c>Data/Seed/content.json</c>): spec section 6 verbatim, plus functional text for 404 and error pages.</summary>

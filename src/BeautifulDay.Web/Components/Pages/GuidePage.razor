@@ -1,0 +1,117 @@
+@page "/guides/{Slug}"
+@inject SiteContent Content
+@inject NavigationManager Navigation
+
+@if (guide is not null)
+{
+    <PageHead PageKey="@GuideCatalog.PageKey(Slug)" />
+    <Breadcrumbs Items="Crumbs" />
+
+    <article class="guide">
+        @if (heroImage is not null)
+        {
+            <Hero Image="heroImage" Headline="@guide.Title" Body="@guide.Summary" />
+        }
+        else
+        {
+            <header class="section guide__header">
+                <div class="container">
+                    <div class="reading">
+                        <h1>@guide.Title</h1>
+                        @if (!string.IsNullOrWhiteSpace(guide.Summary))
+                        {
+                            <p class="hero__lede">@guide.Summary</p>
+                        }
+                        <GuideMeta Guide="guide" />
+                    </div>
+                </div>
+            </header>
+        }
+        <section class="section guide__body">
+            <div class="container">
+                <div class="reading">
+                    @if (heroImage is not null)
+                    {
+                        <GuideMeta Guide="guide" />
+                    }
+                    @if (Snap.Block("guide.notice") is { } notice)
+                    {
+                        <p class="guide__notice">@notice</p>
+                    }
+                    @if (Snap.Block("guide.2.headline") is { } bodyHeading)
+                    {
+                        <h2>@bodyHeading</h2>
+                    }
+                    <RichText Text="@guide.Body" />
+                </div>
+            </div>
+        </section>
+        @if (guide.Sources.Any(s => s.Url.Length > 0))
+        {
+            <section class="section surface-linen guide__sources">
+                <div class="container">
+                    <div class="reading">
+                        @if (Snap.Block("guide.3.headline") is { } sourcesHeading)
+                        {
+                            <h2>@sourcesHeading</h2>
+                        }
+                        <ul class="resource-links">
+                            @foreach (var source in guide.Sources.Where(s => s.Url.Length > 0))
+                            {
+                                <li><ExternalLink Href="@source.Url" Destination="@source.Label">@source.Label</ExternalLink></li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+            </section>
+        }
+    </article>
+
+    @if (related.Count > 0)
+    {
+        <section class="section guide__related">
+            <div class="container">
+                @if (Snap.Block("guide.related.headline") is { } relatedHeading)
+                {
+                    <h2>@relatedHeading</h2>
+                }
+                <ul class="tile-grid link-rule-list">
+                    @foreach (var other in related)
+                    {
+                        <li><a href="@other.Path">@other.Title<span aria-hidden="true"> →</span></a></li>
+                    }
+                </ul>
+            </div>
+        </section>
+    }
+
+    <ClosingBand Headline="@Snap.Block("guide.cta.headline")" Body="@Snap.Block("guide.cta.body")">
+        <Actions><Cta Href="/contact">Contact Us</Cta></Actions>
+    </ClosingBand>
+}
+
+@code {
+    [Parameter] public string Slug { get; set; } = "";
+
+    private Guide? guide;
+    private MediaImage? heroImage;
+    private List<Guide> related = [];
+    private SiteSnapshot Snap = SiteSnapshot.Empty;
+    private IReadOnlyList<Breadcrumbs.Crumb> Crumbs = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        Snap = await Content.GetAsync();
+        guide = Snap.PublicGuide(Slug);
+        if (guide is null)
+        {
+            Navigation.NotFound();
+            return;
+        }
+        heroImage = Community.PlacePhotoOk(guide.Page.HeroMedia) ? MediaImage.From(guide.Page.HeroMedia!) : null;
+        Crumbs = [new("Guides", "/guides"), new(guide.Title ?? "Guide")];
+        var all = Snap.PublicGuides;
+        var index = all.ToList().FindIndex(g => g.Slug == guide.Slug);
+        related = Enumerable.Range(1, all.Count - 1).Select(i => all[(index + i) % all.Count]).Take(3).ToList();
+    }
+}

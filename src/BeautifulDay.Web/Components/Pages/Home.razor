@@ -112,7 +112,25 @@
     {
         <ContentSection Draft="true" Intro="true" Surface="ink" Eyebrow="@B("home.6.eyebrow")" Headline="@B("home.6.headline")" />
     }
-    @if (Drafts.Enabled)
+    @if (Snap.PublicGuides.Count > 0)
+    {
+        <section class="section">
+            <div class="container">
+                <SectionIntro Eyebrow="@B("home.7.eyebrow")" Headline="@B("home.7.headline")" />
+                <ul class="tile-grid link-rule-list">
+                    @foreach (var guide in Snap.PublicGuides.Take(3))
+                    {
+                        <li><a href="@guide.Path">@guide.Title<span aria-hidden="true"> →</span></a></li>
+                    }
+                </ul>
+                @if (Snap.PublicGuides.Count > 3)
+                {
+                    <p class="section-more"><a class="tile__link" href="/guides">All guides<span aria-hidden="true">&nbsp;→</span></a></p>
+                }
+            </div>
+        </section>
+    }
+    else if (Drafts.Enabled)
     {
         <ContentSection Draft="true" Intro="true" Eyebrow="@B("home.7.eyebrow")" Headline="@B("home.7.headline")" />
     }

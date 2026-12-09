@@ -46,6 +46,23 @@ public sealed class SiteSnapshot(SiteSettings settings, IReadOnlyDictionary<stri
 
     public Community? PublicCommunity(string slug) => PublicCommunities.FirstOrDefault(c => string.Equals(c.Slug, slug, StringComparison.Ordinal));
 
+    /// <summary>One entry per catalog slug whose page row exists, in catalog order (S7). Public pages use <see cref="PublicGuides"/>.</summary>
+    public IReadOnlyList<Guide> Guides { get; } = GuideCatalog.Slugs
+        .Where(slug => pages.ContainsKey(GuideCatalog.PageKey(slug)))
+        .Select(slug =>
+        {
+            var key = GuideCatalog.PageKey(slug);
+            string? Text(string suffix) => blocks.TryGetValue(key + suffix, out var v) && !string.IsNullOrWhiteSpace(v) ? v.Trim() : null;
+            return new Guide(slug, Text(".1.headline"), Text(".1.body"), Text(".2.body"), Text(".author"), GuideText.ParseReviewed(Text(".reviewed")), GuideText.ParseSources(Text(".sources")), pages[key]);
+        }).ToList();
+
+    private IReadOnlyList<Guide>? publicGuides;
+
+    /// <summary>The guides that pass <see cref="Guide.IsPublic"/>, in catalog order.</summary>
+    public IReadOnlyList<Guide> PublicGuides => publicGuides ??= Guides.Where(g => g.IsPublic).ToList();
+
+    public Guide? PublicGuide(string slug) => PublicGuides.FirstOrDefault(g => string.Equals(g.Slug, slug, StringComparison.Ordinal));
+
     /// <summary>Placeholder for the first render pass of a component that is still awaiting the real snapshot.</summary>
     public static SiteSnapshot Empty { get; } = new(new SiteSettings(), new Dictionary<string, SitePage>(), new Dictionary<string, string>(), [], []);
 }

@@ -61,6 +61,7 @@ public static class CopyRules
         "safe neighborhood", "safest", "low crime", "crime rate", "good schools", "best schools", "top-rated school",
         "school rating", "school ranking", "great schools", "family-friendly", "perfect for families", "exclusive neighborhood",
         "desirable neighborhood", "does not flood", "never flooded", "no flood risk", "won't flood",
+        "guaranteed", "will not flood", "flood-proof", "risk-free", "cheapest", "lowest premium", "best school", "#1",
     ];
 
     /// <summary>The banned phrases found in <paramref name="text"/> (case-insensitive, whole phrase).</summary>
