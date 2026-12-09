@@ -18,43 +18,53 @@
 
         <fieldset>
             <legend>The firm</legend>
-            <Field Id="LegalName" Label="Legal name" Value="@m.LegalName" Error="@Err("LegalName")" Required="true" MaxLength="200" />
-            <Field Id="DisplayName" Label="Display name" Value="@m.DisplayName" Error="@Err("DisplayName")" Required="true" MaxLength="200" />
-            <Field Id="Tagline" Label="Tagline" Value="@m.Tagline" Error="@Err("Tagline")" MaxLength="300" />
+            <Field Id="LegalName" Label="Legal name" Value="@m.LegalName" Error="@Err("LegalName")" Required="true" MaxLength="200"
+                   Hint="Where it appears: in bold above the address in the website footer and on the Contact page." />
+            <Field Id="DisplayName" Label="Display name" Value="@m.DisplayName" Error="@Err("DisplayName")" Required="true" MaxLength="200"
+                   Hint="Where it appears: the browser tab title, link previews on Facebook and text messages, the forms and the emails the site sends." />
+            <Field Id="Tagline" Label="Tagline" Value="@m.Tagline" Error="@Err("Tagline")" MaxLength="300"
+                   Hint="Where it appears: not shown on the website yet. Kept for later use." />
         </fieldset>
 
         <fieldset>
             <legend>Address</legend>
+            <p class="field__hint">Where it appears: the street, city, state and postal code show together in the website footer and on the Contact page.</p>
             <Field Id="Street" Label="Street" Value="@m.Street" Error="@Err("Street")" MaxLength="200" Autocomplete="off" />
             <Field Id="City" Label="City" Value="@m.City" Error="@Err("City")" MaxLength="100" />
             <Field Id="State" Label="State" Value="@m.State" Error="@Err("State")" MaxLength="50" />
             <Field Id="Postal" Label="Postal code" Value="@m.Postal" Error="@Err("Postal")" MaxLength="20" InputMode="numeric" />
-            <Field Id="AreasServedText" Label="Areas served" Value="@m.AreasServedText" Error="@Err("AreasServedText")" Rows="3" MaxLength="2000" Hint="One area per line." />
+            <Field Id="AreasServedText" Label="Areas served" Value="@m.AreasServedText" Error="@Err("AreasServedText")" Rows="3" MaxLength="2000"
+                   Hint="One area per line. Where it appears: not shown on the website yet. Each agent's service areas are set under Team." />
         </fieldset>
 
         <fieldset>
             <legend>Contact</legend>
             <Field Id="Phone" Label="Brokerage phone" Type="tel" Value="@m.Phone" Error="@Err("Phone")" MaxLength="50" InputMode="tel"
-                   Hint="Shown on the site only when it is marked verified." />
+                   Hint="Shown on the site only when it is marked verified. Where it appears: the website footer, the Contact page, the home page and agent pages without their own number, and inquiry emails." />
             <CheckField Id="PhoneVerified" Label="This phone number has been confirmed by the broker" Value="m.PhoneVerified" Error="@Err("PhoneVerified")" />
-            <Field Id="Email" Label="Public email address" Type="email" Value="@m.Email" Error="@Err("Email")" MaxLength="200" />
-            <Field Id="HoursText" Label="Office hours" Value="@m.HoursText" Error="@Err("HoursText")" Rows="3" MaxLength="2000" Hint="Shown exactly as typed; use a line for each day or range." />
+            <Field Id="Email" Label="Public email address" Type="email" Value="@m.Email" Error="@Err("Email")" MaxLength="200"
+                   Hint="Where it appears: the website footer, the Contact page and next to every inquiry form." />
+            <Field Id="HoursText" Label="Office hours" Value="@m.HoursText" Error="@Err("HoursText")" Rows="3" MaxLength="2000"
+                   Hint="Shown exactly as typed; use a line for each day or range. Where it appears: under the address in the website footer and on the Contact page." />
             <Field Id="LicenseText" Label="License and disclosure line" Value="@m.LicenseText" Error="@Err("LicenseText")" MaxLength="500"
-                   Hint="Use the wording the Louisiana Real Estate Commission requires, as supplied by the broker." />
-            <Field Id="EqualHousingText" Label="Equal Housing statement" Value="@m.EqualHousingText" Error="@Err("EqualHousingText")" MaxLength="500" />
+                   Hint="Use the wording the Louisiana Real Estate Commission requires, as supplied by the broker. Where it appears: the bottom of every page and on each agent's page." />
+            <Field Id="EqualHousingText" Label="Equal Housing statement" Value="@m.EqualHousingText" Error="@Err("EqualHousingText")" MaxLength="500"
+                   Hint="Where it appears: the bottom of every page, beside the license line." />
         </fieldset>
 
         <fieldset>
             <legend>Inquiries and privacy</legend>
             <Field Id="LeadNotifyEmails" Label="Send new inquiries to" Value="@m.LeadNotifyEmails" Error="@Err("LeadNotifyEmails")" MaxLength="1000"
-                   Hint="One or more email addresses, separated by commas." />
-            <CheckField Id="SendAcknowledgements" Label="Email visitors a confirmation that their request was received" Value="m.SendAcknowledgements" Hint="Off by default. Needs mail to be set up on the server." />
+                   Hint="One or more email addresses, separated by commas. Where it appears: not on the website; these people get an email for each new inquiry." />
+            <CheckField Id="SendAcknowledgements" Label="Email visitors a confirmation that their request was received" Value="m.SendAcknowledgements"
+                        Hint="Off by default. Needs mail to be set up on the server. Where it appears: an email to the visitor; its wording is under Content, Confirmation email." />
             <Field Id="PrivacyVersion" Label="Privacy policy version" Value="@m.PrivacyVersion" Error="@Err("PrivacyVersion")" MaxLength="50"
-                   Hint="Leave blank until the broker has approved the privacy policy. Stored with each inquiry." />
+                   Hint="Leave blank until the broker has approved the privacy policy. Where it appears: not on the website; it is saved with each inquiry as a record of which policy the visitor saw." />
         </fieldset>
 
         <fieldset>
             <legend>Social links</legend>
+            <p class="field__hint">Where they appear: as icons in the website footer. A blank address hides its icon.</p>
             <Field Id="FacebookUrl" Label="Facebook address" Type="url" Value="@m.FacebookUrl" Error="@Err("FacebookUrl")" MaxLength="300" Hint="Must start with https://." />
             <Field Id="InstagramUrl" Label="Instagram address" Type="url" Value="@m.InstagramUrl" Error="@Err("InstagramUrl")" MaxLength="300" Hint="Must start with https://." />
             <Field Id="GoogleBusinessProfileUrl" Label="Google Business Profile address" Type="url" Value="@m.GoogleBusinessProfileUrl" Error="@Err("GoogleBusinessProfileUrl")" MaxLength="300" Hint="Must start with https://." />
@@ -63,9 +73,11 @@
         <fieldset>
             <legend>Listing search</legend>
             <Field Id="SearchBaseUrl" Label="Search service address" Type="text" Value="@m.SearchBaseUrl" Error="@Err("SearchBaseUrl")" MaxLength="300"
-                   Hint="An https address with no path and no slash at the end. Leave blank to hide every search link." />
-            <Field Id="SearchAccountKey" Label="Search account key" Value="@m.SearchAccountKey" Error="@Err("SearchAccountKey")" MaxLength="100" Hint="Leave blank unless the search service gave you one. Lower-case letters, digits, hyphen or underscore." />
-            <CheckField Id="SearchSendReturnUrl" Label="Add a link back to this site on search links" Value="m.SearchSendReturnUrl" />
+                   Hint="An https address with no path and no slash at the end. Leave blank to hide every search link. Where it appears: the Search homes button on the home page and the search links on the Buy page and community pages." />
+            <Field Id="SearchAccountKey" Label="Search account key" Value="@m.SearchAccountKey" Error="@Err("SearchAccountKey")" MaxLength="100"
+                   Hint="Leave blank unless the search service gave you one. Lower-case letters, digits, hyphen or underscore. Where it appears: not visible; it is added to search links so the search site knows they came from you." />
+            <CheckField Id="SearchSendReturnUrl" Label="Add a link back to this site on search links" Value="m.SearchSendReturnUrl"
+                        Hint="Where it appears: on the search site, as a link back to the page the visitor came from." />
             @if (savedTarget is not null)
             {
                 var testHref = SearchLinkBuilder.Home(savedTarget, null);
