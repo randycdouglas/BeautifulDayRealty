@@ -2,16 +2,16 @@
 
 .admin-header { padding-block: var(--space-4); border-bottom: 1px solid var(--charcoal); }
 .admin-header__inner { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-6); }
-.admin-header__brand { margin: 0; font: 600 var(--text-lg)/1.2 var(--font-heading); }
+.admin-header__brand { flex: 1 1 100%; margin: 0; font: 600 var(--text-lg)/1.2 var(--font-heading); }
 .admin-header__brand span { font: 600 var(--text-xs)/1 var(--font-body); letter-spacing: .12em; text-transform: uppercase; color: var(--silver); margin-left: var(--space-2); }
-.admin-header__signout { margin-left: auto; }
+.admin-header__signout { flex: 0 0 auto; align-self: flex-start; margin: 0 0 0 auto; }
 .admin-header__signout .button { min-height: 44px; padding-block: var(--space-2); }
-.admin-nav { flex: 1 1 100%; order: 3; }
+.admin-nav { flex: 1 1 100%; min-width: 0; }
 .admin-nav ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); }
 .admin-nav a { display: inline-block; min-height: 44px; padding: var(--space-3) 0; color: var(--ivory); text-decoration: none; font-weight: 500; }
 .admin-nav a:hover { text-decoration: underline; }
 .admin-nav a[aria-current=page] { text-decoration: underline; text-decoration-thickness: 2px; font-weight: 600; }
-@media (min-width: 64rem) { .admin-nav { flex: 0 1 auto; order: 0; } }
+@media (min-width: 40rem) { .admin-nav { flex: 1 1 0; } }
 
 .admin-main { padding-block: var(--space-8) var(--space-16); min-height: 60vh; }
 .admin-main h1 { font-size: var(--text-h2); }

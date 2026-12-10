@@ -21,9 +21,9 @@ internal static class ThemeDocs
 
     public static bool LinksSheet(IHtmlDocument doc, string fragment) => doc.QuerySelectorAll("link[rel=stylesheet]").Any(l => (l.GetAttribute("href") ?? "").Contains(fragment));
 
-    /// <summary>Everything in the head that carries meaning for search and sharing, with the theme's own stylesheet, preloads and color left out.</summary>
+    /// <summary>Everything in the head that carries meaning for search and sharing, with the theme's own stylesheet, preloads, icons and color left out.</summary>
     public static List<string> Seo(IHtmlDocument doc) =>
-        doc.Head!.Children.Where(e => !(e.LocalName == "link" && e.GetAttribute("rel") is "stylesheet" or "preload") && !(e.LocalName == "meta" && e.GetAttribute("name") == "theme-color"))
+        doc.Head!.Children.Where(e => !(e.LocalName == "link" && e.GetAttribute("rel") is "stylesheet" or "preload") && !(e.LocalName == "meta" && e.GetAttribute("name") == "theme-color") && !(e.LocalName == "link" && e.GetAttribute("rel") is "icon" or "apple-touch-icon"))
             .Select(e => e.OuterHtml.Replace("\r\n", "\n").Trim()).ToList();
 
     public static List<string> Outline(IHtmlDocument doc) => doc.QuerySelectorAll("h1,h2,h3,h4,h5,h6").Select(h => h.LocalName + ":" + string.Join(' ', h.TextContent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))).ToList();
@@ -95,6 +95,23 @@ public class ThemeSiteTests(FullSiteFactory factory) : IClassFixture<FullSiteFac
             Assert.Null(login.Body!.GetAttribute("class"));
         }
         finally { await factory.SetThemeAsync(null); }
+    }
+
+    [Fact]
+    public async Task Each_theme_links_its_own_icons_classic_keeps_the_root_files()
+    {
+        await factory.PrepareAsync();
+        await factory.SetThemeAsync(null);
+        var (_, classic, _) = await ThemeDocs.GetAsync(factory.CreateSiteClient(), "/");
+        Assert.Equal("/favicon.ico", classic.QuerySelector("link[rel=icon]")!.GetAttribute("href"));
+        Assert.Equal("/apple-touch-icon.png", classic.QuerySelector("link[rel=apple-touch-icon]")!.GetAttribute("href"));
+        await factory.SetThemeAsync("signature");
+        var (_, sig, _) = await ThemeDocs.GetAsync(factory.CreateSiteClient(), "/");
+        Assert.Equal("/images/themes/signature/favicon.ico", sig.QuerySelector("link[rel=icon]")!.GetAttribute("href"));
+        Assert.Equal("/images/themes/signature/apple-touch-icon.png", sig.QuerySelector("link[rel=apple-touch-icon]")!.GetAttribute("href"));
+        var client = factory.CreateSiteClient();
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/images/themes/signature/favicon.ico")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/images/themes/signature/apple-touch-icon.png")).StatusCode);
     }
 
     [Fact]

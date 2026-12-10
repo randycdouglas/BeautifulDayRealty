@@ -19,6 +19,9 @@ public sealed record ThemeDefinition
     /// <summary>A <see cref="LayoutComponentBase"/>.</summary>
     public required Type Layout { get; init; }
     public required string ThemeColor { get; init; }
+    /// <summary>Site-root paths of the tab icon and the touch icon; Classic keeps the root files.</summary>
+    public string IconPath { get; init; } = "/favicon.ico";
+    public string TouchIconPath { get; init; } = "/apple-touch-icon.png";
     /// <summary>Null: the body has no class attribute.</summary>
     public string? BodyClass { get; init; }
     public IReadOnlyList<ThemeFont> FontPreloads { get; init; } = [];

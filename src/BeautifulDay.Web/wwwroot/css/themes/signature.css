@@ -70,9 +70,9 @@
 
 /* Header */
 .bdr-signature .site-header { border-bottom: 1px solid var(--line); }
-.bdr-signature .nav { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 18px 0; }
+.bdr-signature .nav { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 8px 0; min-height: 96px; }
 .bdr-signature .brand { display: inline-block; line-height: 0; flex: none; text-decoration: none; }
-.bdr-signature .nav img { width: 190px; }
+.bdr-signature .nav img { width: 160px; }
 .bdr-signature .links { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; }
 .bdr-signature .links a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; font-size: 14px; text-decoration: none; }
 .bdr-signature .links a:not(.btn):hover { text-decoration: underline; }

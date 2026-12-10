@@ -23,6 +23,8 @@ public static class SignatureTheme
         Stylesheet = "css/themes/signature.css",
         Layout = typeof(SignatureLayout),
         ThemeColor = "#203e36",
+        IconPath = "/images/themes/signature/favicon.ico",
+        TouchIconPath = "/images/themes/signature/apple-touch-icon.png",
         BodyClass = "bdr-signature",
         FontPreloads = [new("fonts/playfair-display.woff2"), new("fonts/dm-sans.woff2")],
         Overrides = new Dictionary<Type, Type>
