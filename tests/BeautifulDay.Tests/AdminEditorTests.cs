@@ -189,7 +189,8 @@ public class AdminContentTests(SiteFactory factory) : IClassFixture<SiteFactory>
     public async Task The_dashboard_says_not_ready_to_launch_on_a_fresh_database_and_lists_each_open_gate()
     {
         var doc = await (await admin).GetDocAsync("/admin");
-        Assert.Contains("Not ready to launch", doc.QuerySelector(".status")!.TextContent);
+        Assert.Contains(doc.QuerySelectorAll(".status"), s => s.TextContent.Contains("Not ready to launch"));
+        Assert.Null(doc.QuerySelector("details.admin-panel--collapsible[open]"));   // the checklists start collapsed
         var open = doc.QuerySelectorAll(".checklist__item--open").Select(i => i.TextContent).ToList();
         foreach (var gate in new[] { "G1", "G2", "G4", "G5", "G6" })
         {

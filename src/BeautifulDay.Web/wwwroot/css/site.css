@@ -200,6 +200,9 @@ main:focus { outline: none; }
 @media (prefers-reduced-motion: reduce) { .quick-link:hover .quick-link__arrow { transform: none; } .quick-link:hover::before { width: 28px; } }
 @media print { .quick-links { display: none; } }
 /* Quick links (S12b): end. */
+/* Team portraits (S12d): begin. A thin dark frame on every agent portrait so photos with light or dark edges look alike. */
+.tile__media--portrait { box-sizing: border-box; border: 1px solid var(--ink); }
+/* Team portraits (S12d): end. */
 
 /* Section intros, tile grids */
 .section-intro { max-width: 740px; margin: 0 0 32px; }

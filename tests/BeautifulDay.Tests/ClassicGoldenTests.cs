@@ -55,11 +55,11 @@ public class ClassicGoldenTests(FullSiteFactory factory) : IClassFixture<FullSit
     // The S12 file (before the S12b quick links block) and the file as it is now (S12 plus the one owner-approved marked block).
     private const int S12Length = 20317;
     private const string S12Sha256 = "e475cdd0145e97338ce2a62c3a0cc81fd228b0b67d0ff06944674c56ef61d80e";
-    private const int CurrentLength = 23834;
-    private const string CurrentSha256 = "639762bcc6fb4ee8c367cad970c7a7b43a5cabeb9daaf42b76405bbc0f21ecf6";
+    private const int CurrentLength = 24074;
+    private const string CurrentSha256 = "b08c143a409e6d8e432f72d2e6ad12e17ac522ae032231193fbb74b577c8e636";
 
     /// <summary>Every marked block added to site.css since the S12 freeze: begin text, end text. Removing all of them must give back the S12 file.</summary>
-    private static readonly (string Begin, string End)[] MarkedBlocks = [("/* Quick links (S12b): begin.", "/* Quick links (S12b): end. */")];
+    private static readonly (string Begin, string End)[] MarkedBlocks = [("/* Quick links (S12b): begin.", "/* Quick links (S12b): end. */"), ("/* Team portraits (S12d): begin.", "/* Team portraits (S12d): end. */")];
     private const string HomeHeroSelector = ".hero--home:has(+ .quick-links)";
 
     private static string SiteCssPath => RepoRoot.Combine("src", "BeautifulDay.Web", "wwwroot", "css", "site.css");

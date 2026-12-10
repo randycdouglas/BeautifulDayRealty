@@ -15,43 +15,6 @@
 @if (loaded)
 {
     var open = gates.Where(g => !g.Met).ToList();
-    <section aria-labelledby="launch-heading" class="admin-panel">
-        <h2 id="launch-heading">Launch gates</h2>
-        <p>@(Indexing.IsLaunched ? "The site is launched: search engines may index www." : "Search engines are blocked: the site is not launched.")</p>
-        @if (open.Count > 0)
-        {
-            <p class="status status--open"><strong>Not ready to launch.</strong> @open.Count of @gates.Count gates are open.</p>
-        }
-        else
-        {
-            <p class="status status--done"><strong>Every launch gate is met.</strong>@(Indexing.IsLaunched ? " The site is live." : " The site is ready to launch.")</p>
-        }
-        <ul class="checklist">
-            @foreach (var gate in gates)
-            {
-                <li class="@(gate.Met ? "checklist__item checklist__item--done" : "checklist__item checklist__item--open")">
-                    <span class="checklist__state">@(gate.Met ? "Met" : "Open")</span>
-                    <span class="checklist__body">
-                        <a href="@gate.Href">@gate.Id: @gate.Title</a>
-                        <span class="checklist__detail">@gate.Detail</span>
-                    </span>
-                </li>
-            }
-        </ul>
-    </section>
-
-    <section aria-labelledby="recommended-heading" class="admin-panel">
-        <h2 id="recommended-heading">Recommended</h2>
-        <ul class="checklist">
-            @foreach (var item in recommended)
-            {
-                <li class="@(item.Done ? "checklist__item checklist__item--done" : "checklist__item checklist__item--open")">
-                    <span class="checklist__state">@(item.Done ? "Done" : "To do")</span>
-                    <span class="checklist__body"><a href="@item.Href">@item.Title</a></span>
-                </li>
-            }
-        </ul>
-    </section>
 
     @if (unknownSource.Count > 0)
     {
@@ -127,6 +90,44 @@
             </ul>
         }
     </section>
+
+    <details class="admin-panel admin-panel--collapsible">
+        <summary><h2 id="launch-heading">Launch gates</h2> <span class="checklist__detail">@(open.Count == 0 ? "All met" : $"{open.Count} of {gates.Count} open")</span></summary>
+        <p>@(Indexing.IsLaunched ? "The site is launched: search engines may index www." : "Search engines are blocked: the site is not launched.")</p>
+        @if (open.Count > 0)
+        {
+            <p class="status status--open"><strong>Not ready to launch.</strong> @open.Count of @gates.Count gates are open.</p>
+        }
+        else
+        {
+            <p class="status status--done"><strong>Every launch gate is met.</strong>@(Indexing.IsLaunched ? " The site is live." : " The site is ready to launch.")</p>
+        }
+        <ul class="checklist">
+            @foreach (var gate in gates)
+            {
+                <li class="@(gate.Met ? "checklist__item checklist__item--done" : "checklist__item checklist__item--open")">
+                    <span class="checklist__state">@(gate.Met ? "Met" : "Open")</span>
+                    <span class="checklist__body">
+                        <a href="@gate.Href">@gate.Id: @gate.Title</a>
+                        <span class="checklist__detail">@gate.Detail</span>
+                    </span>
+                </li>
+            }
+        </ul>
+    </details>
+
+    <details class="admin-panel admin-panel--collapsible">
+        <summary><h2 id="recommended-heading">Recommended</h2> <span class="checklist__detail">@(recommended.All(r => r.Done) ? "All done" : $"{recommended.Count(r => !r.Done)} to do")</span></summary>
+        <ul class="checklist">
+            @foreach (var item in recommended)
+            {
+                <li class="@(item.Done ? "checklist__item checklist__item--done" : "checklist__item checklist__item--open")">
+                    <span class="checklist__state">@(item.Done ? "Done" : "To do")</span>
+                    <span class="checklist__body"><a href="@item.Href">@item.Title</a></span>
+                </li>
+            }
+        </ul>
+    </details>
 }
 
 @code {
