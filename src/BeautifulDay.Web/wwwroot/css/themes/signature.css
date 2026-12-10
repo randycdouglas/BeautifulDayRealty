@@ -339,3 +339,5 @@
 
 /* Team portraits: thin black frame on all four sides, matching Classic (S12d). */
 .bdr-signature .tile__media--portrait { box-sizing: border-box; border: 1px solid var(--ink); }
+.bdr-signature :is(.photo, .split-feature__media) { box-sizing: border-box; border: 1px solid var(--ink); }
+.bdr-signature :is(.surface-ink, .surface-dark, .dark, .story, footer) :is(.photo, .split-feature__media, .tile__media) { border-color: var(--ivory); }

@@ -203,6 +203,10 @@ main:focus { outline: none; }
 /* Team portraits (S12d): begin. A thin dark frame on every agent portrait so photos with light or dark edges look alike. */
 .tile__media--portrait { box-sizing: border-box; border: 1px solid var(--ink); }
 /* Team portraits (S12d): end. */
+/* Photo frames (S12e): begin. The same thin dark frame on every content photo (tiles and split-feature photos). Off-white on dark sections. Full-bleed hero banners, logos and icons stay unframed. */
+.tile__media, .split-feature__media { box-sizing: border-box; border: 1px solid var(--ink); }
+:is(.surface-ink, .surface-dark) :is(.tile__media, .split-feature__media) { border-color: var(--ivory); }
+/* Photo frames (S12e): end. */
 
 /* Section intros, tile grids */
 .section-intro { max-width: 740px; margin: 0 0 32px; }
