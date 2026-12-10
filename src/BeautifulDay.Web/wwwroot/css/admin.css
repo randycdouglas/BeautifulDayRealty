@@ -112,3 +112,6 @@
 
 /* A form that follows a table (lead email log) needs room above its button. */
 .table-wrap + .admin-form { margin-top: 1.5rem; }
+
+/* Two forms in a row (Rentals search: save, then look up): give the second one room. */
+.admin-form + .admin-form { margin-top: 2.5rem; }
