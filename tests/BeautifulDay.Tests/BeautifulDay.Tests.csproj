@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <Content Include="Fixtures\brokerage.schema.template.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Fixtures\lead-intake-v1.json" CopyToOutputDirectory="PreserveNewest" />
     <Using Include="Xunit" />
   </ItemGroup>
 

@@ -250,6 +250,7 @@ app.MapSitemap();
 app.MapDiagnostics();
 app.MapMedia();
 app.MapOutboxJob();
+app.MapLeadIntake();
 app.MapLeadExport();
 app.MapAccountEndpoints();
 app.MapThemePreview();

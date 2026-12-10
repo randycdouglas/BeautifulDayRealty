@@ -99,7 +99,7 @@ public class LeadValidatorTests
         return values;
     }
 
-    public static IEnumerable<object[]> Kinds() => Enum.GetValues<LeadKind>().Select(k => new object[] { k });
+    public static IEnumerable<object[]> Kinds() => LeadForms.PublicSpecs.Select(s => new object[] { s.Kind });
 
     [Theory, MemberData(nameof(Kinds))]
     public void A_complete_post_has_no_errors(LeadKind kind)

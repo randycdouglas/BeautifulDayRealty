@@ -225,7 +225,7 @@ curl.exe -sI https://admin.beautifuldayrealty.com/admin               # from S3:
 curl.exe -sI https://www.beautifuldayrealty.com/admin                 # from S3: 404 (admin is not served on www)
 curl.exe -s  https://admin.beautifuldayrealty.com/healthz             # Healthy
 curl.exe -sI https://site115684.siteasp.net/                          # 200, not redirected, X-Robots-Tag present
-curl.exe -s -H "X-Internal-Token: <Internal:JobToken>" https://www.beautifuldayrealty.com/internal/diag
+curl.exe -s -H "X-Internal-Token: <Internal:JobToken>" https://www.beautifuldayrealty.com/internal/diag   # includes "lead intake: configured" once Leads:IntakeToken is set (2.6)
 ```
 
 Headers, sitemap and CSP (S10), same style:
@@ -325,3 +325,14 @@ Add `"Site": { "LaunchApproved": false }` to the server's `appsettings.Local.jso
 3. Run `.\scripts\make-server-settings.ps1 -ServerFile <the downloaded file>`. It adds the three keys, keeps every other key, reads the file back and prints key names only (never values).
 4. Upload the merged file, then publish as usual. No schema change.
 5. Sign in, open Listing area. Expect "Showing now: ..." with the current counts. If it says it is not connected, a key is missing or the address is not https.
+
+### 2.6 Listing inquiries from the search site (L8, no schema change)
+
+Contract: `docs/contracts/LEAD_INTAKE_CONTRACT.md`. Design: `docs/S16_LISTING_INQUIRY_INTAKE.md`. Publish this release before the search site's inquiry release; until `Leads:IntakeToken` is set the intake address answers 404 and nothing changes.
+
+1. Publish as usual. No schema change.
+2. In the search repository, run its server-settings script so `.local\server\bdr-search-settings.json` has a `Leads` section (key `Leads:IntakeToken`, the same value the search site keeps as `Leads:beautifulday:Token`).
+3. Download the site's current `appsettings.Local.json` from the server (keep a copy).
+4. Run `.\scripts\make-server-settings.ps1 -ServerFile <the downloaded file>`. It adds the key, checks it is at least 32 characters, keeps every other key and prints key names only.
+5. Upload the merged file. Check `/internal/diag` shows `lead intake: configured`.
+6. After the search site is live, send a test inquiry from a listing page. It appears under Admin, Inquiries, as a "Listing inquiry"; delete the test inquiry.

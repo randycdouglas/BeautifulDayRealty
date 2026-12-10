@@ -159,7 +159,7 @@ public class SeedSet
     public DateTime AppliedUtc { get; set; }
 }
 
-public enum LeadKind { Contact, Valuation, Showing, RelocationGuide }
+public enum LeadKind { Contact, Valuation, Showing, RelocationGuide, Listing }
 public enum LeadStatus { New, Contacted, Closed, Spam }
 public enum LeadInterest { None, Buy, Sell, Relocate, Rentals, Other }
 public enum PreferredContact { None, Email, Call, Text }

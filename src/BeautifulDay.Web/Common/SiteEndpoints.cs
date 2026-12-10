@@ -221,7 +221,8 @@ public static class SiteEndpoints
                 $"media folder: {Folder(SitePaths.MediaPathKey)}",
                 $"applied migrations: {applied}",
                 $"pending: {pending}",
-                $"lead capture: {(await leadSchema.IsReadyAsync() ? "on" : "off (AddLeads pending)")}") + "\n";
+                $"lead capture: {(await leadSchema.IsReadyAsync() ? "on" : "off (AddLeads pending)")}",
+                $"lead intake: {(LeadIntake.IsConfigured(config) ? "configured" : "not configured")}") + "\n";
 
             context.Response.Headers.CacheControl = "no-store";
             return Results.Text(text, "text/plain", Encoding.UTF8);

@@ -16,7 +16,9 @@ public static class LeadMail
         }
 
         var name = OneLine(lead.Name, 80);
-        var subject = $"New website inquiry: {LeadForms.KindLabel(lead.Kind)} from {name}";
+        var subject = lead.Kind == LeadKind.Listing
+            ? $"New listing inquiry from {name}: {ListingSubject(lead)}"
+            : $"New website inquiry: {LeadForms.KindLabel(lead.Kind)} from {name}";
         var lines = new List<string> { "A new inquiry arrived through the website.", "" };
         void Line(string label, string? value)
         {
@@ -44,6 +46,14 @@ public static class LeadMail
 
         var replyTo = lead.Email.Length > 0 && SettingsValidator.IsEmail(lead.Email) && !lead.Email.Any(char.IsControl) ? lead.Email : null;
         return new EmailMessage(to, subject, string.Join("\n", lines) + "\n", replyTo, purpose == OutboxPurpose.Agent ? "agent notification" : "notification");
+    }
+
+    /// <summary>The property address of a listing inquiry, or its MLS number when the address is withheld.</summary>
+    private static string ListingSubject(Lead lead)
+    {
+        var extra = LeadForms.ParseExtra(lead.Extra);
+        var address = extra.GetValueOrDefault("ListingAddress", "");
+        return OneLine(address.Length > 0 ? address : "MLS " + extra.GetValueOrDefault("ListingNumber", ""), 200);
     }
 
     /// <summary>The first <c>Admin:Hosts</c> entry, unless there is none or it is localhost.</summary>

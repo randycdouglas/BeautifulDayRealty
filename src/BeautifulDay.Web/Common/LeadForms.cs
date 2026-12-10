@@ -16,6 +16,9 @@ public sealed record LeadFormSpec(LeadKind Kind, string Slug, string Path, strin
     /// <summary>The page block that heads the form.</summary>
     public string HeadlineKey => Path.TrimStart('/') + ".form.headline";
 
+    /// <summary>True for forms visitors fill in on this site. The listing inquiry arrives from the search site and has no page of its own.</summary>
+    public bool Public => Path.Length > 0;
+
     public LeadField? Field(string id) => Fields.FirstOrDefault(f => f.Id == id);
 }
 
@@ -74,9 +77,26 @@ public static class LeadForms
             new("TargetArea", "Areas you are considering", LeadFieldType.Text, MaxLength: 200),
             new("Message", "Questions for us", LeadFieldType.TextArea, MaxLength: 4000, Core: true, Rows: 6),
         ], "Request the guide"),
+        // Arrives from the search site through /internal/leads/listing (docs/contracts/LEAD_INTAKE_CONTRACT.md). No page, so no path.
+        new(LeadKind.Listing, "listing", "", "lead-listing",
+        [
+            Name, Email, Phone,
+            new("Message", "Message", LeadFieldType.TextArea, MaxLength: 4000, Core: true, Rows: 6),
+            new("Request", "Request", LeadFieldType.Text, MaxLength: 40),
+            new("ListingAddress", "Property address", LeadFieldType.Text, MaxLength: 300),
+            new("ListingNumber", "MLS number", LeadFieldType.Text, MaxLength: 40),
+            new("ListingPrice", "Price", LeadFieldType.Text, MaxLength: 40),
+            new("ListingStatus", "Status", LeadFieldType.Text, MaxLength: 24),
+            new("ListingUrl", "Listing page", LeadFieldType.Text, MaxLength: 500),
+            new("PreferredTime", "Preferred day and time", LeadFieldType.Text, MaxLength: 200),
+        ], ""),
     ];
 
+    /// <summary>Every form, including the intake-only listing inquiry (admin filters and labels use this).</summary>
     public static IReadOnlyList<LeadFormSpec> Specs => All;
+
+    /// <summary>The forms with a page on this site.</summary>
+    public static IReadOnlyList<LeadFormSpec> PublicSpecs { get; } = All.Where(s => s.Public).ToList();
 
     public static LeadFormSpec For(LeadKind kind) => All.First(s => s.Kind == kind);
 
@@ -85,11 +105,11 @@ public static class LeadForms
     {
         if (string.IsNullOrEmpty(path)) return null;
         var trimmed = path.Length > 1 ? path.TrimEnd('/') : path;
-        return All.FirstOrDefault(s => string.Equals(s.Path, trimmed, StringComparison.OrdinalIgnoreCase));
+        return PublicSpecs.FirstOrDefault(s => string.Equals(s.Path, trimmed, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>The form with this thank-you slug (<c>contact</c>, <c>valuation</c>, <c>showing</c>, <c>relocation-guide</c>), or null.</summary>
-    public static LeadFormSpec? ForSlug(string? slug) => All.FirstOrDefault(s => string.Equals(s.Slug, slug, StringComparison.Ordinal));
+    public static LeadFormSpec? ForSlug(string? slug) => PublicSpecs.FirstOrDefault(s => string.Equals(s.Slug, slug, StringComparison.Ordinal));
 
     /// <summary>Human label for a lead type.</summary>
     public static string KindLabel(LeadKind kind) => kind switch
@@ -98,6 +118,7 @@ public static class LeadForms
         LeadKind.Valuation => "Home valuation request",
         LeadKind.Showing => "Showing request",
         LeadKind.RelocationGuide => "Relocation guide request",
+        LeadKind.Listing => "Listing inquiry",
         _ => kind.ToString(),
     };
 
@@ -135,6 +156,23 @@ public static class LeadForms
         foreach (var (id, value) in values)
         {
             if (value.Length > 0) ordered.Add((id, value));
+        }
+        return ordered;
+    }
+
+    /// <summary>Like <see cref="ExtraEntries"/> but with the field id, so a page can treat one field (the listing page link) differently.</summary>
+    public static IReadOnlyList<(string Id, string Label, string Value)> ExtraEntriesWithIds(Lead lead)
+    {
+        var values = ParseExtra(lead.Extra);
+        var spec = For(lead.Kind);
+        var ordered = new List<(string, string, string)>();
+        foreach (var field in spec.Fields.Where(f => !f.Core))
+        {
+            if (values.Remove(field.Id, out var value) && value.Length > 0) ordered.Add((field.Id, field.Label, value));
+        }
+        foreach (var (id, value) in values)
+        {
+            if (value.Length > 0) ordered.Add((id, id, value));
         }
         return ordered;
     }

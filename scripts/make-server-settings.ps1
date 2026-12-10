@@ -42,6 +42,10 @@ foreach ($name in 'ApiBaseUrl', 'SettingsToken') {
     if ($null -eq $search -or [string]::IsNullOrWhiteSpace([string]$search.$name)) { throw "Search:$name is missing after the merge." }
 }
 if (([string]$search.SettingsToken).Length -lt 32) { throw 'Search:SettingsToken is shorter than 32 characters.' }
+$leads = $check.Leads
+if ($null -ne $leads) {
+    if (([string]$leads.IntakeToken).Length -lt 32) { throw "Leads:IntakeToken is shorter than 32 characters." }
+}
 Write-Host 'Merged. Keys now in the file:'
 function Show-Keys($o, $prefix) { foreach ($p in $o.PSObject.Properties) { if ($p.Value -is [pscustomobject]) { Show-Keys $p.Value "$prefix$($p.Name):" } else { Write-Host "  $prefix$($p.Name)" } } }
 Show-Keys $check ''

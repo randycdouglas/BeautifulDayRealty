@@ -6,6 +6,7 @@
 @using BeautifulDay.Web.Common.Email
 @inject MailSettings Mail
 @inject TimeProvider Time
+@inject IConfiguration Config
 
 <PageTitle>Inquiry | Inquiries | Admin</PageTitle>
 
@@ -56,9 +57,10 @@ else if (lead is not null)
             {
                 <dt>Team member requested</dt><dd>@lead.Agent.Name</dd>
             }
-            @foreach (var (label, value) in LeadForms.ExtraEntries(lead))
+            @foreach (var (id, label, value) in LeadForms.ExtraEntriesWithIds(lead))
             {
-                <dt>@label</dt><dd>@value</dd>
+                <dt>@label</dt>
+                <dd>@if (id == "ListingUrl" && LeadIntake.IsSearchLink(value, searchHost)) { <a href="@value" rel="noopener noreferrer">@value</a> } else { @value }</dd>
             }
             @if (lead.Message.Length > 0)
             {
@@ -142,6 +144,7 @@ else if (lead is not null)
     private List<OutboxEmail> outbox = [];
     private bool ready;
     private string? notifyBlocked;
+    private string? searchHost;
 
     private string MessageLabel => lead is null ? "Message" : LeadForms.For(lead.Kind).Field("Message")?.Label ?? "Message";
 
@@ -160,6 +163,7 @@ else if (lead is not null)
         if (lead is null) return;
         outbox = await db.OutboxEmails.AsNoTracking().Where(o => o.LeadId == Id).OrderBy(o => o.Id).ToListAsync();
         var snap = await Content.GetAsync();
+        searchHost = LeadIntake.SearchHost(snap, Config);
         if (!Mail.IsConfigured) notifyBlocked = "Email is not set up on the server.";
         else if (lead.Status == LeadStatus.Spam) notifyBlocked = "This inquiry is marked as spam.";
         else if (LeadMail.Plan(lead, lead.Agent, snap, true, Time.GetUtcNow().UtcDateTime, includeAck: false).Count == 0)

@@ -40,7 +40,7 @@ internal static class LeadSamples
     public static TheoryData<LeadKind> Kinds()
     {
         var data = new TheoryData<LeadKind>();
-        foreach (var kind in Enum.GetValues<LeadKind>()) data.Add(kind);
+        foreach (var kind in LeadForms.PublicSpecs.Select(s => s.Kind)) data.Add(kind);
         return data;
     }
 }

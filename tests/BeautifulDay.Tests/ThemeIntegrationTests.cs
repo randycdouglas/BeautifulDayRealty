@@ -198,7 +198,7 @@ public class ThemeFormTests(LeadSiteFactory factory) : IClassFixture<LeadSiteFac
     public static TheoryData<LeadKind, string> Cases()
     {
         var data = new TheoryData<LeadKind, string>();
-        foreach (var kind in Enum.GetValues<LeadKind>()) foreach (var theme in new[] { "classic", "signature" }) data.Add(kind, theme);
+        foreach (var kind in LeadForms.PublicSpecs.Select(s => s.Kind)) foreach (var theme in new[] { "classic", "signature" }) data.Add(kind, theme);
         return data;
     }
 
