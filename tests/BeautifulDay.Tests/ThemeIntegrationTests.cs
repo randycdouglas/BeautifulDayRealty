@@ -294,7 +294,7 @@ public class ThemeAdminTests(FullSiteFactory factory) : IClassFixture<FullSiteFa
         Assert.Contains("opens in a new tab", cards[1].QuerySelector("form")!.TextContent);
         Assert.Equal("_blank", cards[1].QuerySelector("form")!.GetAttribute("target"));
         Assert.Null(doc.QuerySelectorAll("button").FirstOrDefault(b => b.TextContent.Contains("Switch back to Classic")));
-        Assert.Contains("Visitors see: Classic.", doc.Body!.TextContent);
+        Assert.DoesNotContain("Visitors see:", doc.Body!.TextContent);
     }
 
     [Fact]
