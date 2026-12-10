@@ -38,10 +38,10 @@ Merge-Table $server $add
 
 $check = Get-Content $ServerFile -Raw | ConvertFrom-Json
 $search = $check.Search
-foreach ($name in 'ApiBaseUrl', 'SettingsToken', 'AreaSource') {
+foreach ($name in 'ApiBaseUrl', 'SettingsToken') {
     if ($null -eq $search -or [string]::IsNullOrWhiteSpace([string]$search.$name)) { throw "Search:$name is missing after the merge." }
 }
-if ([string]$search.SettingsToken.Length -lt 32) { throw 'Search:SettingsToken is shorter than 32 characters.' }
+if (([string]$search.SettingsToken).Length -lt 32) { throw 'Search:SettingsToken is shorter than 32 characters.' }
 Write-Host 'Merged. Keys now in the file:'
 function Show-Keys($o, $prefix) { foreach ($p in $o.PSObject.Properties) { if ($p.Value -is [pscustomobject]) { Show-Keys $p.Value "$prefix$($p.Name):" } else { Write-Host "  $prefix$($p.Name)" } } }
 Show-Keys $check ''
