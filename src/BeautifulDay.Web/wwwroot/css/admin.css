@@ -114,4 +114,4 @@
 .table-wrap + .admin-form { margin-top: 1.5rem; }
 
 /* Two forms in a row (Rentals search: save, then look up): give the second one room. */
-.admin-form + .admin-form { margin-top: 2.5rem; }
+.admin-form + .admin-form { margin-top: 2.5rem; padding-top: 2.5rem; border-top: 1px solid currentColor; border-top-color: color-mix(in srgb, currentColor 25%, transparent); }
