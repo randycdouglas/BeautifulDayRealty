@@ -13,7 +13,7 @@ public class AdminAccessibilityTests(Site<SiteFactory> site) : IClassFixture<Sit
 {
     private static readonly string[] Routes =
     [
-        "/admin", "/admin/settings", "/admin/search-area", "/admin/pages", "/admin/pages/buy", "/admin/content", "/admin/content/home",
+        "/admin", "/admin/settings", "/admin/search-area", "/admin/rentals-search", "/admin/pages", "/admin/pages/buy", "/admin/content", "/admin/content/home",
         "/admin/faqs", "/admin/faqs/new", "/admin/media", "/admin/team", "/admin/communities", "/admin/communities/houma", "/admin/guides", "/admin/guides/jobs", "/admin/guides/jobs/preview", "/account/password", "/admin/leads", "/admin/leads/mail", "/admin/notice",
     ];
 

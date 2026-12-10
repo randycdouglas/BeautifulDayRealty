@@ -52,14 +52,14 @@ public class ClassicGoldenTests(FullSiteFactory factory) : IClassFixture<FullSit
 
     private static string FixtureDir => RepoRoot.Combine("tests", "BeautifulDay.Tests", "Fixtures", "classic-golden");
 
-    // The S12 file (before the S12b quick links block) and the file as it is now (S12 plus the owner-approved marked blocks: quick links S12b, team portraits S12d, community grid S13).
+    // The S12 file (before the S12b quick links block) and the file as it is now (S12 plus the owner-approved marked blocks: quick links S12b, team portraits S12d, community grid S13, footer logo S15b).
     private const int S12Length = 20317;
     private const string S12Sha256 = "e475cdd0145e97338ce2a62c3a0cc81fd228b0b67d0ff06944674c56ef61d80e";
-    private const int CurrentLength = 24582;
-    private const string CurrentSha256 = "d2aa452b7385509056906177110f0947d9e1be886e416b4666193b2229a86601";
+    private const int CurrentLength = 24935;
+    private const string CurrentSha256 = "1cbca0b028464db13e9d45469e52fe4de73238a71dc5b2d88558fe3cb530cac8";
 
     /// <summary>Every marked block added to site.css since the S12 freeze: begin text, end text. Removing all of them must give back the S12 file.</summary>
-    private static readonly (string Begin, string End)[] MarkedBlocks = [("/* Quick links (S12b): begin.", "/* Quick links (S12b): end. */"), ("/* Team portraits (S12d): begin.", "/* Team portraits (S12d): end. */"), ("/* Community grid (S13): begin.", "/* Community grid (S13): end. */")];
+    private static readonly (string Begin, string End)[] MarkedBlocks = [("/* Quick links (S12b): begin.", "/* Quick links (S12b): end. */"), ("/* Team portraits (S12d): begin.", "/* Team portraits (S12d): end. */"), ("/* Community grid (S13): begin.", "/* Community grid (S13): end. */"), ("/* Footer logo (S15b): begin.", "/* Footer logo (S15b): end. */")];
     private const string HomeHeroSelector = ".hero--home:has(+ .quick-links)";
 
     private static string SiteCssPath => RepoRoot.Combine("src", "BeautifulDay.Web", "wwwroot", "css", "site.css");

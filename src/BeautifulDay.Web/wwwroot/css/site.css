@@ -331,3 +331,7 @@ fieldset.field > legend { display: block; padding: 0; font-weight: 600; margin-b
  .guide__sources a::after { content: " (" attr(href) ")"; }
  h2, h3 { break-after: avoid; }
 }
+/* Footer logo (S15b): begin. The logo file has empty space on its left (about 15% of its width), so the footer copy looks indented; pull the footer logo left by that space. Footer only. */
+.site-footer .brand-logo { margin-left: -29px; }
+@media (max-width: 40.625rem) { .site-footer .brand-logo { margin-left: -23px; } }
+/* Footer logo (S15b): end. */

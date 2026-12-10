@@ -1,0 +1,163 @@
+@page "/admin/rentals-search"
+@layout AdminLayout
+@attribute [Authorize(Roles = AdminDefaults.Role)]
+@inherits AdminPageBase
+@inject SearchOfficeClient Offices
+@using System.Globalization
+@using BeautifulDay.Web.SearchContract
+
+<PageTitle>Rentals search | Admin</PageTitle>
+
+<h1>Rentals search</h1>
+<p class="lede">Choose which rentals visitors see when they use the rentals button on your Rentals page.</p>
+<SavedNotice Show="JustSaved" Message="Saved. The Rentals page now uses this choice." />
+<ErrorSummary Errors="Errors" />
+
+@if (!hasSearchAddress)
+{
+    <p class="notice">No search address is set, so the Rentals page has no rentals button. Set it under Site settings, Listing search.</p>
+}
+
+@if (!Offices.IsConfigured)
+{
+    <p class="notice">@SearchOfficeClient.NotConfigured</p>
+}
+else
+{
+    @if (status is not null)
+    {
+        @if (status.Configured.Count == 0)
+        {
+            <p class="notice">No office ID is saved yet.</p>
+        }
+        @foreach (var office in status.Configured)
+        {
+            <p class="notice">@OfficeLine(office)</p>
+        }
+    }
+    else if (readProblem is not null)
+    {
+        <p class="notice">@readProblem</p>
+    }
+
+    <form method="post" @onsubmit="SaveAsync" @formname="rentals-search" class="admin-form">
+        <AntiforgeryToken />
+
+        <fieldset aria-describedby="@(Err("Mode") is null ? null : "Mode-error")">
+            <legend>Which rentals should the Rentals page show?</legend>
+            @if (Err("Mode") is { } modeError) { <p class="validation-message" id="Mode-error"><span class="visually-hidden">Error: </span>@modeError</p> }
+            <div class="field field--check">
+                <input type="radio" id="Mode" name="Mode" value="all" checked="@(mode == RentalSearch.All)" />
+                <label for="Mode">All rentals in our area: every rental on the MLS in your listing area, from any brokerage.</label>
+            </div>
+            <div class="field field--check">
+                <input type="radio" id="Mode-ours" name="Mode" value="ours" checked="@(mode == RentalSearch.Ours)" />
+                <label for="Mode-ours">Our rentals only: just the rentals listed by your office.</label>
+            </div>
+        </fieldset>
+
+        <Field Id="OfficeIds" Label="Your office's MLS ID" Value="@officeText" Error="@Err("OfficeIds")" MaxLength="200"
+               Hint="The ID the MLS uses for your office, for example B12345. It is not your license number. Copy it from the table below, or find it in Flexmls under your office profile, or ask ROAM MLS. More than one office: separate the IDs with commas. Needed only for “Our rentals only.”" />
+
+        <button class="button" type="submit">Save rentals search</button>
+    </form>
+
+    <form method="get" action="/admin/rentals-search" class="admin-form">
+        <Field Id="find" Label="Look up an office by name" Value="@find" MaxLength="80" />
+        <button class="button button--secondary" type="submit">Look up</button>
+    </form>
+
+    @if (status is not null)
+    {
+        @if (status.Matches.Count == 0)
+        {
+            <p>No office on the search site has a name containing “@status.MatchedOn”. Try a shorter name.</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="admin-table">
+                    <caption>Offices on the search site matching “@status.MatchedOn”</caption>
+                    <thead>
+                        <tr><th scope="col">Office</th><th scope="col">MLS ID</th><th scope="col">Listings</th><th scope="col">Rentals</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in status.Matches)
+                        {
+                            <tr>
+                                <th scope="row">@row.Name</th>
+                                <td>@row.Id</td>
+                                <td>@row.Listings.ToString("N0", CultureInfo.InvariantCulture)</td>
+                                <td>@row.Rentals.ToString("N0", CultureInfo.InvariantCulture)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    }
+}
+
+@code {
+    private const int MaxIds = 5;
+
+    [SupplyParameterFromQuery(Name = "find")] public string? FindQuery { get; set; }
+
+    private SearchOfficeStatus? status;
+    private string? readProblem;
+    private string mode = RentalSearch.All;
+    private string officeText = "";
+    private string find = "";
+    private bool hasSearchAddress;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var snap = await Content.GetAsync();
+        hasSearchAddress = SearchTarget.From(snap.Settings) is not null;
+        mode = RentalSearch.Mode(snap);
+        if (!Offices.IsConfigured) return;
+        find = (FindQuery ?? "").Trim();
+        var result = await Offices.GetAsync(find.Length == 0 ? null : find);
+        status = result.Status;
+        readProblem = result.Problem;
+        if (status is not null) officeText = string.Join(", ", status.OfficeIds);
+    }
+
+    private async Task SaveAsync()
+    {
+        mode = F("Mode") == RentalSearch.Ours ? RentalSearch.Ours : RentalSearch.All;
+        officeText = F("OfficeIds");
+        var ids = officeText.Split([',', ' ', '\t', '\n', '\r'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (ids.Count > MaxIds) Errors["OfficeIds"] = $"Enter no more than {MaxIds} office IDs.";
+        else if (mode == RentalSearch.Ours && ids.Count == 0) Errors["OfficeIds"] = "Enter your office's MLS ID, or choose All rentals in our area.";
+        if (Errors.Count > 0) return;
+
+        var result = await Offices.SaveAsync(ids);
+        if (result.Problem is not null)
+        {
+            Errors[result.Rejected ? "OfficeIds" : "Mode"] = result.Problem;
+            return;
+        }
+
+        await using var db = await Factory.CreateDbContextAsync();
+        var block = await db.ContentBlocks.FirstOrDefaultAsync(b => b.Key == RentalSearch.ModeKey);
+        if (block is null) db.ContentBlocks.Add(new ContentBlock { Key = RentalSearch.ModeKey, Text = mode });
+        else block.Text = mode;
+        await db.SaveChangesAsync();
+        Content.Invalidate();
+        RedirectSaved("/admin/rentals-search");
+    }
+
+    private static string OfficeLine(SearchOffice o)
+    {
+        var who = string.IsNullOrWhiteSpace(o.Name) ? o.Id : o.Id + ", " + o.Name;
+        if (o.Listings == 0)
+            return $"No listings came back for {o.Id}. Check the ID. An office shows here only while it has an active or pending listing in your listing area.";
+        var listings = o.Listings.ToString("N0", CultureInfo.InvariantCulture) + (o.Listings == 1 ? " listing" : " listings");
+        if (o.Rentals == 0)
+            return "Your office has no rentals on the search site right now. With “Our rentals only,” visitors see a short message and a link to all rentals in the area.";
+        var rentals = o.Rentals == 1 ? "1 is a rental." : o.Rentals.ToString("N0", CultureInfo.InvariantCulture) + " are rentals.";
+        return $"Your office ({who}) has {listings} on the search site right now. {rentals}";
+    }
+}

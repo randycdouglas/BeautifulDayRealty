@@ -105,7 +105,7 @@ public class SearchPagesTests(SearchSiteFactory factory) : IClassFixture<SearchS
     public async Task Other_routes_carry_no_search_link_even_with_the_address_set()
     {
         await SetupAsync(Search);
-        foreach (var route in new[] { "/sell", "/relocate", "/rentals", "/contact", "/communities", "/our-team", "/privacy" })
+        foreach (var route in new[] { "/sell", "/relocate", "/contact", "/communities", "/our-team", "/privacy" })
             Assert.Empty(SearchHrefs(await factory.GetDocAsync(route)));
     }
 

@@ -9,7 +9,7 @@ public class SearchAccessibilityTests(Site<SiteFactory> site) : IClassFixture<Si
 {
     private async Task SetAddressAsync(string address) => await site.Factory.UpdateSettingsAsync(s => s.SearchBaseUrl = address);
 
-    [ChromiumTheory, InlineData("/buy"), InlineData("/communities/houma"), InlineData("/")]
+    [ChromiumTheory, InlineData("/buy"), InlineData("/communities/houma"), InlineData("/"), InlineData("/rentals")]
     public async Task Pages_with_search_buttons_have_zero_axe_violations(string path)
     {
         await SetAddressAsync("https://search.example.com");

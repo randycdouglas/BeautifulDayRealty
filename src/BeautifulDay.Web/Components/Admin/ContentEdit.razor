@@ -55,7 +55,7 @@
     protected override async Task OnInitializedAsync()
     {
         await using var db = await Factory.CreateDbContextAsync();
-        blocks = (await db.ContentBlocks.AsNoTracking().ToListAsync()).Where(b => ContentGroups.GroupOf(b.Key) == Group && !SiteNotice.IsAdminOnlyKey(b.Key) && !ThemeSettings.IsAdminOnlyKey(b.Key)).OrderBy(b => b.Key, StringComparer.Ordinal).ToList();
+        blocks = (await db.ContentBlocks.AsNoTracking().ToListAsync()).Where(b => ContentGroups.GroupOf(b.Key) == Group && !SiteNotice.IsAdminOnlyKey(b.Key) && !ThemeSettings.IsAdminOnlyKey(b.Key) && !BeautifulDay.Web.SearchContract.RentalSearch.IsAdminOnlyKey(b.Key)).OrderBy(b => b.Key, StringComparer.Ordinal).ToList();
         if (blocks.Count == 0) { Nav.NotFound(); return; }
         foreach (var b in blocks) values[b.Key] = b.Text;
     }
@@ -71,7 +71,7 @@
         if (Errors.Count > 0) return;
 
         await using var db = await Factory.CreateDbContextAsync();
-        var rows = (await db.ContentBlocks.ToListAsync()).Where(b => ContentGroups.GroupOf(b.Key) == Group && !SiteNotice.IsAdminOnlyKey(b.Key) && !ThemeSettings.IsAdminOnlyKey(b.Key)).ToList();
+        var rows = (await db.ContentBlocks.ToListAsync()).Where(b => ContentGroups.GroupOf(b.Key) == Group && !SiteNotice.IsAdminOnlyKey(b.Key) && !ThemeSettings.IsAdminOnlyKey(b.Key) && !BeautifulDay.Web.SearchContract.RentalSearch.IsAdminOnlyKey(b.Key)).ToList();
         foreach (var row in rows)
         {
             if (values.TryGetValue(row.Key, out var text) && NormalizeText(row.Text) != text) row.Text = text;

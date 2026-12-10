@@ -1,5 +1,6 @@
 @page "/rentals"
 @inherits LivePageBase
+@using BeautifulDay.Web.SearchContract
 
 <PageHead PageKey="rentals" />
 
@@ -7,7 +8,10 @@
 {
     <Breadcrumbs Items="Crumbs" />
     <Hero Image="HeroImage" Headline="@B("rentals.1.headline")" Body="@B("rentals.1.body")">
-        <Actions><Cta Href="/contact?interest=rentals">Ask About Rentals</Cta></Actions>
+        <Actions>
+            <SearchLink Class="button" Query="@RentalSearch.Query(Snap)">@(RentalSearch.Mode(Snap) == RentalSearch.Ours ? "See Our Rentals" : "Search Rentals")</SearchLink>
+            <Cta Href="/contact?interest=rentals" Secondary="@hasSearch">Ask About Rentals</Cta>
+        </Actions>
     </Hero>
 
     <ContentSection Surface="linen" Headline="@B("rentals.2.headline")" Body="@B("rentals.2.body")">
@@ -27,10 +31,12 @@
 @code {
     protected override string PageKey => "rentals";
     private IReadOnlyList<Faq> faqs = [];
+    private bool hasSearch;
 
     protected override Task OnLoadedAsync()
     {
         faqs = Snap.FaqsFor("rentals");
+        hasSearch = SearchTarget.From(Snap.Settings) is not null;
         return Task.CompletedTask;
     }
 
