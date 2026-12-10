@@ -1,0 +1,149 @@
+@page "/admin/search-area"
+@layout AdminLayout
+@attribute [Authorize(Roles = AdminDefaults.Role)]
+@inherits AdminPageBase
+@inject SearchAreaClient Area
+@using System.Globalization
+
+<PageTitle>Listing area | Admin</PageTitle>
+
+<h1>Listing area</h1>
+<p class="lede">Choose which parishes the home search shows. A smaller area keeps the search fast and focused on your market.</p>
+<SavedNotice Show="JustSaved" Message="Saved. The search site is loading the new area. Check back in a few minutes." />
+<ErrorSummary Errors="Errors" />
+
+@if (!Area.IsConfigured)
+{
+    <p class="notice">@SearchAreaClient.NotConfigured</p>
+}
+else
+{
+    @if (status is not null)
+    {
+        <p class="notice">@StatusLine()</p>
+        @if (status.Pending)
+        {
+            <p class="notice">Your change is saved. The search site is loading the new area. A few parishes take a few minutes; everything the MLS covers takes about 20 minutes. Reload this page to check.</p>
+        }
+        else if (status.LastPassFailed)
+        {
+            <p class="notice">The last update from the MLS did not finish. The search site tries again every 15 minutes. If this message is still here tomorrow, tell your web developer.</p>
+        }
+    }
+    else if (readProblem is not null)
+    {
+        <p class="notice">@readProblem</p>
+    }
+
+    <form method="post" @onsubmit="SaveAsync" @formname="search-area" class="admin-form">
+        <AntiforgeryToken />
+
+        <fieldset aria-describedby="@(Err("Mode") is null ? null : "Mode-error")">
+            <legend>Which listings should the search show?</legend>
+            @if (Err("Mode") is { } modeError) { <p class="validation-message" id="Mode-error"><span class="visually-hidden">Error: </span>@modeError</p> }
+            <div class="field field--check">
+                <input type="radio" id="Mode" name="Mode" value="local" checked="@(mode == "local")" />
+                <label for="Mode">Local parishes: @string.Join(", ", SearchAreaClient.LocalParishes) (recommended)</label>
+            </div>
+            <div class="field field--check">
+                <input type="radio" id="Mode-all" name="Mode" value="all" checked="@(mode == "all")" />
+                <label for="Mode-all">Everything the MLS covers: all of Louisiana, tens of thousands of listings. The first load takes about 20 minutes.</label>
+            </div>
+            <div class="field field--check">
+                <input type="radio" id="Mode-list" name="Mode" value="list" checked="@(mode == "list")" />
+                <label for="Mode-list">Only the parishes I list below</label>
+            </div>
+        </fieldset>
+
+        <Field Id="Parishes" Label="Parishes" Value="@parishText" Error="@Err("Parishes")" Rows="6" MaxLength="2000"
+               Hint="One parish per line, spelled the way the MLS spells it, without the word Parish. Examples: St. Mary, East Baton Rouge. Up to 20. Used only with the third choice." />
+
+        <button class="button" type="submit">Save listing area</button>
+    </form>
+
+    @if (status is not null && !status.Everywhere)
+    {
+        <div class="table-wrap">
+            <table class="admin-table">
+                <caption>Listings by parish</caption>
+                <thead>
+                    <tr><th scope="col">Parish</th><th scope="col">Listings</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in status.ByParish)
+                    {
+                        <tr>
+                            <th scope="row">@row.Name</th>
+                            <td>@row.Listings.ToString("N0", CultureInfo.InvariantCulture)@if (row.Listings == 0 && !status.Pending) { <text>. No listings came back for this name. Check the spelling.</text> }</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+}
+
+@code {
+    private const int MaxParishes = 20;
+
+    private SearchAreaStatus? status;
+    private string? readProblem;
+    private string mode = "local";
+    private string parishText = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Area.IsConfigured) return;
+        var result = await Area.GetAsync();
+        status = result.Status;
+        readProblem = result.Problem;
+        if (status is null) return;
+        if (status.Everywhere) mode = "all";
+        else if (SameSet(status.Parishes, SearchAreaClient.LocalParishes)) mode = "local";
+        else { mode = "list"; parishText = string.Join("\n", status.Parishes); }
+    }
+
+    private async Task SaveAsync()
+    {
+        mode = F("Mode") is "all" or "list" ? F("Mode") : "local";
+        parishText = FText("Parishes");
+        IReadOnlyList<string> chosen;
+        if (mode == "local") chosen = SearchAreaClient.LocalParishes;
+        else if (mode == "all") chosen = [];
+        else
+        {
+            chosen = parishText.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            if (chosen.Count == 0) Errors["Parishes"] = "Enter at least one parish, or pick one of the other choices.";
+            else if (chosen.Count > MaxParishes) Errors["Parishes"] = $"Enter no more than {MaxParishes} parishes.";
+        }
+        if (Errors.Count > 0) return;
+
+        var result = await Area.SaveAsync(chosen);
+        if (result.Problem is not null)
+        {
+            Errors[result.Rejected ? "Parishes" : "Mode"] = result.Problem;
+            return;
+        }
+        RedirectSaved("/admin/search-area");
+    }
+
+    private static bool SameSet(IEnumerable<string> a, IEnumerable<string> b) =>
+        a.ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(b);
+
+    private string StatusLine()
+    {
+        var s = status!;
+        var count = s.Listings.ToString("N0", CultureInfo.InvariantCulture);
+        var text = s.Everywhere
+            ? $"Showing now: everything the MLS covers. {count} listings."
+            : $"Showing now: {Join(s.Parishes)}. {count} listings.";
+        if (!s.Everywhere && s.LastSuccessUtc is { } at)
+        {
+            text += " Last updated " + SiteTime.ToLocal(at).ToString("MMMM d 'at' h:mm tt", CultureInfo.InvariantCulture) + ".";
+        }
+        return text;
+    }
+
+    private static string Join(IReadOnlyList<string> names) =>
+        names.Count <= 1 ? string.Join("", names) : string.Join(", ", names.Take(names.Count - 1)) + " and " + names[^1];
+}

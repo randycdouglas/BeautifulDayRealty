@@ -49,6 +49,11 @@ builder.Services.AddSingleton<OutboxDrainer>();
 builder.Services.AddHostedService<OutboxWorker>();
 builder.Services.AddSingleton<SiteTime>();
 
+// Listing area (L10-A): the admin page reads and sets the search service's parish filter. No redirects are followed.
+builder.Services.AddHttpClient(SearchAreaClient.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(10))
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
+builder.Services.AddSingleton<SearchAreaClient>();
+
 // Identity (S3): admin users only, role Admin, cookie sign-in, lockout on, no public registration.
 builder.Services.AddScoped(sp => sp.GetRequiredService<IDbContextFactory<SiteDbContext>>().CreateDbContext());
 builder.Services.AddIdentity<IdentityUser, IdentityRole>(o =>

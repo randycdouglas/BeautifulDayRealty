@@ -317,3 +317,11 @@ Add `"Site": { "LaunchApproved": false }` to the server's `appsettings.Local.jso
 - Database: MSSQL `db86170` on `db86170.databaseasp.net` (USA, S202), login `db86170`, SQL Server 2025 compatibility, local access only (reachable from the hosted site, not from a PC).
 - Connection string shape (password lives only in the server's `appsettings.Local.json`, never in git):
   `Server=db86170.databaseasp.net; Database=db86170; User Id=db86170; Password=…; Encrypt=False; MultipleActiveResultSets=True;`
+
+### 2.5 The listing area release (L10-A, after the search service has the new endpoints)
+
+1. In the search repository, run its server-settings script so `.local\server\bdr-search-settings.json` exists (keys `Search:ApiBaseUrl`, `Search:SettingsToken`, `Search:AreaSource`).
+2. Download the site's current `appsettings.Local.json` from the server (keep a copy).
+3. Run `.\scripts\make-server-settings.ps1 -ServerFile <the downloaded file>`. It adds the three keys, keeps every other key, reads the file back and prints key names only (never values).
+4. Upload the merged file, then publish as usual. No schema change.
+5. Sign in, open Listing area. Expect "Showing now: ..." with the current counts. If it says it is not connected, a key is missing or the address is not https.

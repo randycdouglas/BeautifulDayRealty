@@ -27,6 +27,9 @@ The listing search is a separate service in another repository. **Do not modify,
 | S-7 | Search links open in the same tab, are ordinary anchors through `ExternalLink` (hidden text "property search, external site"), and carry no `target` | Spec section 7 |
 | S-8 | Only `/search` queries can be stored for a community; preset (`/homes/{slug}`) and listing links are built by the builder (the vectors need them) but nothing in the UI uses them yet | BD section 6 |
 
+
+L10-A note on S-3: the Listing area admin page (`/admin/search-area`) calls the search service from the server, using only server configuration (`Search:ApiBaseUrl`, `Search:SettingsToken`). Public pages still never call it; a guard test enforces that.
+
 ## 3. Data (no migration)
 
 - Existing settings, unchanged: `SiteSettings.SearchBaseUrl`, `SearchAccountKey`, `SearchSendReturnUrl`.
