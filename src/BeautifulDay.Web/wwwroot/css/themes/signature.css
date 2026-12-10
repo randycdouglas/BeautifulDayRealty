@@ -336,3 +336,6 @@
  .bdr-signature .guide__sources a::after { content: " (" attr(href) ")"; }
  .bdr-signature h2, .bdr-signature h3 { break-after: avoid; }
 }
+
+/* Team portraits: thin black frame on all four sides, matching Classic (S12d). */
+.bdr-signature .tile__media--portrait { box-sizing: border-box; border: 1px solid var(--ink); }
