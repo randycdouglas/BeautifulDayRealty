@@ -5,6 +5,7 @@
 @inject ThemeRegistry Registry
 @inject IConfiguration Config
 @inject ILogger<Appearance> Log
+@inject BeautifulDay.Web.Themes.SearchAppearanceSync SearchSync
 
 <PageTitle>Appearance | Admin</PageTitle>
 
@@ -21,6 +22,26 @@
 }
 
 <p class="status">Visitors see: @active.DisplayName.</p>
+
+<ErrorSummary Errors="Errors" />
+
+@if (syncConfigured)
+{
+    @if (syncPending)
+    {
+        <p class="notice">The listing search has not switched to @active.DisplayName yet. This is retried every few minutes.</p>
+    }
+    else
+    {
+        <p class="status">The listing search uses the same look.</p>
+    }
+    <form method="post" @onsubmit="SyncNowAsync" @formname="appearance-sync" class="admin-form">
+        <AntiforgeryToken />
+        <div class="actions">
+            <button class="button button--secondary" type="submit" id="Sync">Update the listing search now</button>
+        </div>
+    </form>
+}
 
 @if (active.Key != ThemeRegistry.DefaultKey)
 {
@@ -61,10 +82,23 @@
 
 @code {
     private ThemeDefinition active = default!;
+    private bool syncConfigured;
+    private bool syncPending;
 
     protected override async Task OnInitializedAsync()
     {
-        active = Registry.Resolve(ThemeSettings.Stored(await Content.GetAsync()));
+        var snap = await Content.GetAsync();
+        active = Registry.Resolve(ThemeSettings.Stored(snap));
+        syncConfigured = SearchSync.IsConfigured;
+        syncPending = syncConfigured && SearchSync.IsPending(snap);
+    }
+
+    private async Task SyncNowAsync()
+    {
+        var outcome = await SearchSync.PushAsync();
+        if (outcome.Kind == BeautifulDay.Web.Themes.SearchSyncKind.Synced) { RedirectSaved("/admin/appearance"); return; }
+        Errors["Sync"] = outcome.Message ?? BeautifulDay.Web.Common.SearchAppearanceClient.DidNotAnswer;
+        syncPending = SearchSync.IsPending(await Content.GetAsync());
     }
 
     private async Task SwitchBackAsync()
@@ -73,6 +107,7 @@
         await ThemeSettings.SaveAsync(Factory, Content, Registry, ThemeRegistry.DefaultKey);
         Http?.Response.Cookies.Delete(ThemePreview.CookieName, new CookieOptions { Path = "/" });
         Log.LogInformation("Theme changed from {Old} to {New} by {User}", old, ThemeRegistry.DefaultKey, Http?.User.Identity?.Name);
+        await SearchSync.PushAfterSaveAsync();
         RedirectSaved("/admin/appearance");
     }
 }

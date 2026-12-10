@@ -4,6 +4,7 @@
 @inherits AdminPageBase
 @inject ThemeRegistry Registry
 @inject ILogger<AppearanceUse> Log
+@inject BeautifulDay.Web.Themes.SearchAppearanceSync SearchSync
 
 <PageTitle>Use @(theme?.DisplayName) | Appearance | Admin</PageTitle>
 
@@ -42,6 +43,7 @@
         await ThemeSettings.SaveAsync(Factory, Content, Registry, chosen.Key);
         Http?.Response.Cookies.Delete(ThemePreview.CookieName, new CookieOptions { Path = "/" });
         Log.LogInformation("Theme changed from {Old} to {New} by {User}", old, chosen.Key, Http?.User.Identity?.Name);
+        await SearchSync.PushAfterSaveAsync();
         RedirectSaved("/admin/appearance");
     }
 }

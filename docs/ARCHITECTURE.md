@@ -178,3 +178,5 @@ In scope and not to be confused with the above: the **home valuation request** i
 ### Listing area (L10-A)
 
 The admin page `/admin/search-area` reads and sets the parish filter of the separate search service through `Common/SearchAreaClient.cs` (two token-protected endpoints, header `X-Internal-Token`). BDR stores nothing. `Search:ApiBaseUrl` (an https origin, deliberately not the owner-editable `SiteSettings.SearchBaseUrl`), `Search:SettingsToken` (32 characters or more) and `Search:AreaSource` (default `roam`) live only in the server's `appsettings.Local.json`; without them the page says it is not connected and shows no form. Public pages never call the search service (S8 decision S-3 still holds; a guard enforces it). Design: `docs/S14_LISTING_AREA_DESIGN.md`.
+
+The Appearance page also tells the search service which look the site uses (S17): `Common/SearchAppearanceClient.cs` posts `{ "theme": key }` to `/internal/tenants/{tenant}/appearance` on save, `Themes/SearchAppearanceWorker.cs` retries until acknowledged, and the acknowledgement is the admin-only content block `site.theme.search`. Design: `docs/S17_SEARCH_APPEARANCE_SYNC.md`.

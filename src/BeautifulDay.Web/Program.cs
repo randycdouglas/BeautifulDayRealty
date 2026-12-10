@@ -59,6 +59,13 @@ builder.Services.AddHttpClient(SearchOfficeClient.HttpClientName, c => c.Timeout
     .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
 builder.Services.AddSingleton<SearchOfficeClient>();
 
+// Appearance sync (S17): the search site follows the Appearance choice. Pushed on save and retried by a worker. No redirects are followed.
+builder.Services.AddHttpClient(SearchAppearanceClient.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(10))
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
+builder.Services.AddSingleton<SearchAppearanceClient>();
+builder.Services.AddSingleton<BeautifulDay.Web.Themes.SearchAppearanceSync>();
+builder.Services.AddHostedService<BeautifulDay.Web.Themes.SearchAppearanceWorker>();
+
 // Identity (S3): admin users only, role Admin, cookie sign-in, lockout on, no public registration.
 builder.Services.AddScoped(sp => sp.GetRequiredService<IDbContextFactory<SiteDbContext>>().CreateDbContext());
 builder.Services.AddIdentity<IdentityUser, IdentityRole>(o =>
