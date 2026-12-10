@@ -276,3 +276,7 @@ Save rules:
 - **Photographs:** upload under Photos with the source recorded, then choose them under Communities. Use only photographs actually taken in that place; the editor asks you to confirm it. When Houma and Thibodaux have photographs and a regional bayou photograph is chosen on the Communities screen, the home band switches to photo tiles by itself.
 - **Copy:** the texts are the handoff's short introductions. Longer, locally written descriptions can be added per community under "More about this place".
 - Decision made on your behalf (C-2): three communities are public at first deploy. Say so if you would rather they start hidden.
+
+## S13 amendment
+
+The slug is now the internal id only (page key, block prefix, admin URL). The public URL segment is an editable web address (S13 A-1 to A-5) and old addresses redirect. C-5 now follows the editor's card style (S13 L-1): the default, "featured", is the behavior described above.

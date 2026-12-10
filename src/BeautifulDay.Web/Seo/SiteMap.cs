@@ -55,7 +55,7 @@ public static class SiteMap
         }
         foreach (var community in publicCommunities)
         {
-            if (await routes.IsLiveAsync("communities/" + community.Slug)) Add(community.Path, community.Page.UpdatedUtc);
+            if (await routes.IsLiveAsync("communities/" + community.Address)) Add(community.Path, community.Page.UpdatedUtc);
         }
         foreach (var guide in publicGuides)
         {

@@ -17,7 +17,12 @@
     <form method="post" @onsubmit="SaveAsync" @formname="community-edit" class="admin-form">
         <AntiforgeryToken />
         <Field Id="Name" Label="Name" Value="@name" Error="@Err("Name")" Required="true" MaxLength="100" />
-        <p><strong>Web address:</strong> /communities/@Slug (it never changes, even if the name does)</p>
+        <Field Id="Address" Label="Web address" Value="@address" Error="@Err("Address")" MaxLength="60"
+               Hint="@($"The last part of the page's address: beautifuldayrealty.com/communities/{(address.Length > 0 ? address : "your-address")}. Use lowercase letters, numbers and hyphens. Leave blank to make it from the name. If you change it, the old address keeps working and sends visitors to the new one.")" />
+        @if (oldAddresses.Count > 0)
+        {
+            <p class="field__hint">Old addresses that still lead here: @string.Join(", ", oldAddresses.Select(a => "/communities/" + a))</p>
+        }
         <Field Id="Title" Label="Browser title" Value="@title" Error="@Err("Title")" Required="true" MaxLength="200" Hint="Shown in the browser tab and in search results." />
         <Field Id="MetaDescription" Label="Search description" Value="@description" Error="@Err("MetaDescription")" Rows="3" MaxLength="500" />
         <Field Id="Headline" Label="Heading" Value="@headline" Error="@Err("Headline")" MaxLength="200" Hint="The main heading of the page. Required to publish." />
@@ -70,6 +75,8 @@
 
     private SitePage? page;
     private List<Media> media = [];
+    private string address = "";
+    private List<string> oldAddresses = [];
     private string name = "", title = "", description = "", headline = "", heroLine = "", body = "", searchQuery = "";
     private string? testLink;
     private int? heroId, cardId;
@@ -90,8 +97,17 @@
         (name, headline, heroLine, body) = (Block(".name"), Block(".1.headline"), Block(".1.body"), Block(".2.body"));
         (title, description, heroId, cardId, published) = (page.Title, page.MetaDescription, page.HeroMediaId, page.CardMediaId, page.Published);
         searchQuery = Block(".search");
+        var resolved = (await ResolveAsync(db))[Slug];
+        (address, oldAddresses) = (resolved.Address, resolved.Old.ToList());
         if (SearchTarget.From((await Content.GetAsync()).Settings) is { } target && searchQuery.Length > 0 && SearchQueryWriter.Canonicalize(searchQuery) is { Error: null, Query.Length: > 0 } stored)
             testLink = SearchLinkBuilder.Results(target, stored.Query, null);
+    }
+
+    /// <summary>Every community's resolved addresses from the stored blocks (S13), read from the database so a save never works from a stale snapshot.</summary>
+    private static async Task<IReadOnlyDictionary<string, (string Address, IReadOnlyList<string> Old)>> ResolveAsync(SiteDbContext db)
+    {
+        var all = await db.ContentBlocks.AsNoTracking().Where(b => b.Key.StartsWith(CommunityCatalog.KeyPrefix)).ToDictionaryAsync(b => b.Key, b => b.Text);
+        return CommunityAddresses.Resolve(CommunityCatalog.Slugs, k => all.TryGetValue(k, out var v) && !string.IsNullOrWhiteSpace(v) ? v.Trim() : null);
     }
 
     private string? CheckPhoto(string field, int? id)
@@ -118,6 +134,16 @@
         else if (name.Length > 100) Errors["Name"] = "The name must be 100 characters or fewer.";
         if (title.Length == 0) Errors["Title"] = "Enter the browser title.";
         else if (title.Length > 200) Errors["Title"] = "The title must be 200 characters or fewer.";
+        // S13: the web address. Typed, or made from the name when blank; never one another community uses, used or has as its id.
+        address = F("Address");
+        var resolved = await ResolveAsync(db);
+        var current = resolved[Slug];
+        oldAddresses = current.Old.ToList();
+        var wanted = CommunityAddresses.Slugify(address.Length > 0 ? address : name);
+        if (address.Length > CommunityAddresses.MaxLength) Errors["Address"] = "The web address must be 60 characters or fewer.";
+        else if (wanted.Length == 0) Errors["Address"] = "Enter a web address using letters or numbers, for example terrebonne-parish.";
+        else if (resolved.Any(o => o.Key != Slug && (o.Value.Address == wanted || o.Value.Old.Contains(wanted) || o.Key == wanted)))
+            Errors["Address"] = $"Another community uses or used the address /communities/{wanted}. Choose a different one.";
         if (description.Length > 500) Errors["MetaDescription"] = "The search description must be 500 characters or fewer.";
         if (headline.Length > 200) Errors["Headline"] = "The heading must be 200 characters or fewer.";
         if (heroLine.Length > 1000) Errors["HeroLine"] = "The introduction must be 1000 characters or fewer.";
@@ -139,8 +165,16 @@
 
         var row = await db.SitePages.FirstAsync(p => p.Key == Key);
         row.Title = title; row.MetaDescription = description; row.HeroMediaId = heroId; row.CardMediaId = cardId; row.Published = published;
+        var newOld = current.Old.ToList();
+        if (wanted != current.Address)
+        {
+            newOld.Add(current.Address);
+            // The page row is touched so the sitemap's last-modified date moves with its address.
+            db.Entry(row).State = EntityState.Modified;
+        }
+        newOld = newOld.Where(a => a != wanted).Distinct().ToList();
         var existing = await db.ContentBlocks.Where(b => b.Key.StartsWith(Key + ".")).ToDictionaryAsync(b => b.Key);
-        foreach (var (suffix, text) in new[] { (".name", name), (".1.headline", headline), (".1.body", heroLine), (".2.body", body), (".search", canonical.Query ?? "") })
+        foreach (var (suffix, text) in new[] { (".name", name), (".1.headline", headline), (".1.body", heroLine), (".2.body", body), (".search", canonical.Query ?? ""), (CommunityAddresses.AddressSuffix, wanted), (CommunityAddresses.OldAddressesSuffix, string.Join("\n", newOld)) })
         {
             if (existing.TryGetValue(Key + suffix, out var block)) block.Text = text;
             else if (text.Length > 0) db.ContentBlocks.Add(new ContentBlock { Key = Key + suffix, Text = text });

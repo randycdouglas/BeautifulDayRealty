@@ -31,18 +31,26 @@ public sealed class SiteSnapshot(SiteSettings settings, IReadOnlyDictionary<stri
     public Agent? Broker => PublicAgents.FirstOrDefault(a => a.IsBroker);
 
     /// <summary>One entry per catalog slug whose page row exists, in catalog order (S5). Public pages use <see cref="PublicCommunities"/>.</summary>
-    public IReadOnlyList<Community> Communities { get; } = CommunityCatalog.Slugs
-        .Where(slug => pages.ContainsKey(CommunityCatalog.PageKey(slug)))
-        .Select(slug =>
+    public IReadOnlyList<Community> Communities { get; } = BuildCommunities(pages, blocks);
+
+    private static IReadOnlyList<Community> BuildCommunities(IReadOnlyDictionary<string, SitePage> pages, IReadOnlyDictionary<string, string> blocks)
+    {
+        var slugs = CommunityCatalog.Slugs.Where(slug => pages.ContainsKey(CommunityCatalog.PageKey(slug))).ToList();
+        // S13: current and old web addresses are resolved together so no two communities ever collide.
+        var addresses = CommunityAddresses.Resolve(slugs, k => blocks.TryGetValue(k, out var v) && !string.IsNullOrWhiteSpace(v) ? v.Trim() : null);
+        return slugs.Select(slug =>
         {
             var key = CommunityCatalog.PageKey(slug);
             string? Text(string suffix) => blocks.TryGetValue(key + suffix, out var v) && !string.IsNullOrWhiteSpace(v) ? v.Trim() : null;
             return new Community(slug, Text(".name") ?? "", Text(".1.headline"), Text(".1.body"), Text(".2.body"), pages[key])
             {
+                Address = addresses[slug].Address,
+                OldAddresses = addresses[slug].Old,
                 // S8 S-5: re-validated on every read; an invalid stored value behaves as blank.
                 SearchQuery = Text(".search") is { } stored && SearchQueryWriter.Canonicalize(stored) is { Error: null, Query.Length: > 0 } ok ? ok.Query : null,
             };
         }).ToList();
+    }
 
     private IReadOnlyList<Community>? publicCommunities;
 
@@ -50,6 +58,12 @@ public sealed class SiteSnapshot(SiteSettings settings, IReadOnlyDictionary<stri
     public IReadOnlyList<Community> PublicCommunities => publicCommunities ??= Communities.Where(c => c.IsPublic).ToList();
 
     public Community? PublicCommunity(string slug) => PublicCommunities.FirstOrDefault(c => string.Equals(c.Slug, slug, StringComparison.Ordinal));
+
+    /// <summary>The public community whose current web address is <paramref name="address"/> (S13).</summary>
+    public Community? PublicCommunityAt(string address) => PublicCommunities.FirstOrDefault(c => string.Equals(c.Address, address, StringComparison.Ordinal));
+
+    /// <summary>The public community that an old web address now leads to (S13), or null.</summary>
+    public Community? MovedCommunity(string segment) => PublicCommunities.FirstOrDefault(c => c.OldAddresses.Contains(segment, StringComparer.Ordinal));
 
     /// <summary>One entry per catalog slug whose page row exists, in catalog order (S7). Public pages use <see cref="PublicGuides"/>.</summary>
     public IReadOnlyList<Guide> Guides { get; } = GuideCatalog.Slugs

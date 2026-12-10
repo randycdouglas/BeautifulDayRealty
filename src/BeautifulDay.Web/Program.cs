@@ -174,7 +174,7 @@ else
 }
 
 // Order: forwarded headers, security headers, indexing header, canonical redirect, HTTPS redirection, HSTS, admin-only host gate,
-// exception handler and status pages, antiforgery, endpoints (D1.3). The indexing header sits before the redirects so
+// exception handler and status pages, admin path rules, community address redirects (S13), antiforgery, endpoints (D1.3). The indexing header sits before the redirects so
 // that the apex 301 and the HTTPS redirect carry it too (D1 acceptance, Indexing).
 if (!app.Services.GetRequiredService<TrustedProxies>().IsEmpty)
 {
@@ -196,6 +196,7 @@ if (!development)
 }
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseAdminPathRules(config);
+app.UseCommunityRedirects();
 
 // Body-size cap for the four lead forms (S6 5.4). Admin uploads are unaffected.
 app.Use(async (context, next) =>

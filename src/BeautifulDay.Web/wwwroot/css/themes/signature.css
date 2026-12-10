@@ -153,17 +153,17 @@
 /* Cards */
 .bdr-signature .tile-grid, .bdr-signature .cards { list-style: none; margin: 36px 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
 .bdr-signature .section-intro + .tile-grid { margin-top: 0; }
-.bdr-signature .tile { position: relative; display: block; list-style: none; background: var(--white); color: var(--ink); text-decoration: none; }
+.bdr-signature .tile { position: relative; display: flex; flex-direction: column; list-style: none; background: var(--white); color: var(--ink); text-decoration: none; }
 .bdr-signature .section:has(.tile.person) .tile, .bdr-signature .surface-linen .tile { border: 1px solid var(--line); }
 .bdr-signature .tile:hover { box-shadow: var(--shadow-hover); }
-.bdr-signature .photo { display: block; width: 100%; height: auto; aspect-ratio: 4/3; object-fit: cover; background: var(--photo-bg); }
+.bdr-signature .photo { flex: none; display: block; width: 100%; height: auto; aspect-ratio: 4/3; object-fit: cover; background: var(--photo-bg); }
 .bdr-signature .person .photo { aspect-ratio: 4/5; }
-.bdr-signature .tile .body { padding: 26px; }
+.bdr-signature .tile .body { padding: 26px; display: flex; flex-direction: column; flex: 1 1 auto; }
 .bdr-signature .tile h3 { margin: 0 0 10px; }
 .bdr-signature .tile-grid--services .tile h3 { font-size: 1.5rem; }
 .bdr-signature .tile__text { font-size: 15px; margin: 0 0 12px; }
 .bdr-signature .tile__role { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; margin: 0 0 12px; }
-.bdr-signature .tile__link { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 600; text-decoration: none; }
+.bdr-signature .tile__link { display: inline-flex; margin-top: auto; align-self: flex-start; align-items: center; min-height: 44px; font-size: 14px; font-weight: 600; text-decoration: none; }
 .bdr-signature .tile .tile__link::after { content: ""; position: absolute; inset: 0; }
 .bdr-signature .tile .tile__link:focus-visible { outline: none; }
 .bdr-signature .tile:has(.tile__link:focus-visible) { outline: 3px solid var(--focus); outline-offset: 4px; }
@@ -285,11 +285,13 @@
 }
 @media (min-width: 761px) {
  .bdr-signature .tile-grid, .bdr-signature .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+ .bdr-signature .tile-grid--2, .bdr-signature .tile-grid--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
  .bdr-signature .tile-grid--services { grid-template-columns: repeat(2, minmax(0, 1fr)); }
  .bdr-signature .agent-profile__areas { column-count: 2; }
 }
 @media (min-width: 1024px) {
  .bdr-signature .tile-grid--services { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+ .bdr-signature .tile-grid--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (max-width: 900px) {
  .bdr-signature .nav { flex-direction: column; align-items: flex-start; gap: 12px; }

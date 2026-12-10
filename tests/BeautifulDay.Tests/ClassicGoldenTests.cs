@@ -52,14 +52,14 @@ public class ClassicGoldenTests(FullSiteFactory factory) : IClassFixture<FullSit
 
     private static string FixtureDir => RepoRoot.Combine("tests", "BeautifulDay.Tests", "Fixtures", "classic-golden");
 
-    // The S12 file (before the S12b quick links block) and the file as it is now (S12 plus the one owner-approved marked block).
+    // The S12 file (before the S12b quick links block) and the file as it is now (S12 plus the owner-approved marked blocks: quick links S12b, team portraits S12d, community grid S13).
     private const int S12Length = 20317;
     private const string S12Sha256 = "e475cdd0145e97338ce2a62c3a0cc81fd228b0b67d0ff06944674c56ef61d80e";
-    private const int CurrentLength = 24074;
-    private const string CurrentSha256 = "b08c143a409e6d8e432f72d2e6ad12e17ac522ae032231193fbb74b577c8e636";
+    private const int CurrentLength = 24582;
+    private const string CurrentSha256 = "d2aa452b7385509056906177110f0947d9e1be886e416b4666193b2229a86601";
 
     /// <summary>Every marked block added to site.css since the S12 freeze: begin text, end text. Removing all of them must give back the S12 file.</summary>
-    private static readonly (string Begin, string End)[] MarkedBlocks = [("/* Quick links (S12b): begin.", "/* Quick links (S12b): end. */"), ("/* Team portraits (S12d): begin.", "/* Team portraits (S12d): end. */")];
+    private static readonly (string Begin, string End)[] MarkedBlocks = [("/* Quick links (S12b): begin.", "/* Quick links (S12b): end. */"), ("/* Team portraits (S12d): begin.", "/* Team portraits (S12d): end. */"), ("/* Community grid (S13): begin.", "/* Community grid (S13): end. */")];
     private const string HomeHeroSelector = ".hero--home:has(+ .quick-links)";
 
     private static string SiteCssPath => RepoRoot.Combine("src", "BeautifulDay.Web", "wwwroot", "css", "site.css");
@@ -79,7 +79,9 @@ public class ClassicGoldenTests(FullSiteFactory factory) : IClassFixture<FullSit
         return (text[..begin] + text[end..], text[begin..end]);
     }
 
-    private static string QuickLinksBlock() => RemoveBlock(File.ReadAllText(SiteCssPath, System.Text.Encoding.UTF8), MarkedBlocks[0].Begin, MarkedBlocks[0].End).Block;
+    private static string BlockText(int index) => RemoveBlock(File.ReadAllText(SiteCssPath, System.Text.Encoding.UTF8), MarkedBlocks[index].Begin, MarkedBlocks[index].End).Block;
+
+    private static string QuickLinksBlock() => BlockText(0);
 
     [Fact]
     public async Task Site_css_is_frozen()
@@ -143,6 +145,21 @@ public class ClassicGoldenTests(FullSiteFactory factory) : IClassFixture<FullSit
         }
         Assert.NotEmpty(selectors);
         Assert.All(selectors, s => Assert.True(s.StartsWith(".quick-link", StringComparison.Ordinal) || s == HomeHeroSelector || s.StartsWith(HomeHeroSelector + " .hero__text", StringComparison.Ordinal), s));
+    }
+
+    [Fact]
+    public void Every_selector_in_the_community_grid_block_starts_with_tile()
+    {
+        var css = Regex.Replace(BlockText(2), @"/\*.*?\*/", "", RegexOptions.Singleline);
+        var selectors = new List<string>();
+        foreach (Match rule in Regex.Matches(css, @"([^{}]+)\{"))
+        {
+            var prelude = rule.Groups[1].Value.Trim();
+            if (prelude.StartsWith('@')) continue; // @media: its inner rules are matched on their own
+            selectors.AddRange(prelude.Split(',').Select(s => s.Trim()));
+        }
+        Assert.NotEmpty(selectors);
+        Assert.All(selectors, s => Assert.True(s.StartsWith(".tile", StringComparison.Ordinal), s));
     }
 
     [Fact]

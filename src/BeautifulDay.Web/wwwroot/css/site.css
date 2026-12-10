@@ -223,6 +223,13 @@ main:focus { outline: none; }
 /* Home services: four cards (Buy, Sell, Relocate, Rentals), two by two on tablets, one row from 64rem. */
 @media (min-width: 40.6875rem) { .tile-grid--services { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 64rem) { .tile-grid--services { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* Community grid (S13): begin. Owner-approved: cards per row, and each card's link sits on the bottom edge of its row. */
+.tile { display: flex; flex-direction: column; }
+.tile__media { flex: none; }
+.tile__link { margin-top: auto; align-self: flex-start; }
+@media (min-width: 40.6875rem) { .tile-grid--2, .tile-grid--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 64rem) { .tile-grid--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* Community grid (S13): end. */
 .rental-line { margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--rule); }
 .rental-line a { display: inline-flex; align-items: center; min-height: 44px; font-size: .875rem; font-weight: 600; }
 .link-rule-list { list-style: none; padding: 0; }

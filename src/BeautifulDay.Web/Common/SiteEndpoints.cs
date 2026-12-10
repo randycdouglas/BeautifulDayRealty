@@ -33,6 +33,33 @@ public static class SiteEndpoints
         });
 
     /// <summary>
+    /// 301 from an old community address to the current one (S13 A-4): GET and HEAD, <c>/communities/{segment}</c> only, query kept, one hop.
+    /// A current address, an unknown segment and a hidden community's addresses fall through (the last two answer 404).
+    /// </summary>
+    public static IApplicationBuilder UseCommunityRedirects(this IApplicationBuilder app) =>
+        app.Use(async (context, next) =>
+        {
+            var request = context.Request;
+            if ((HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method))
+                && request.Path.StartsWithSegments("/communities", StringComparison.OrdinalIgnoreCase, out var remainder) && remainder.HasValue)
+            {
+                var segment = remainder.Value!.TrimStart('/');
+                if (segment.EndsWith('/')) segment = segment[..^1];
+                if (segment.Length > 0 && !segment.Contains('/'))
+                {
+                    var snap = await context.RequestServices.GetRequiredService<SiteContent>().GetAsync(context.RequestAborted);
+                    if (snap.PublicCommunityAt(segment) is null && snap.MovedCommunity(segment) is { } target)
+                    {
+                        context.Response.StatusCode = StatusCodes.Status301MovedPermanently;
+                        context.Response.Headers.Location = request.PathBase.ToUriComponent() + target.Path + request.QueryString.ToUriComponent();
+                        return;
+                    }
+                }
+            }
+            await next(context);
+        });
+
+    /// <summary>
     /// The content security policy (S10 H-1): the site ships no script, so <c>script-src 'none'</c>. JSON-LD blocks are data, not executed script.
     /// The same policy applies to admin. Any change must be deliberate.
     /// </summary>

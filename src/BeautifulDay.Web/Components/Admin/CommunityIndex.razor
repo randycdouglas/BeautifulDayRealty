@@ -6,7 +6,7 @@
 <PageTitle>Communities | Admin</PageTitle>
 
 <h1>Communities</h1>
-<p class="lede">The four communities are fixed. Each can be shown or hidden, and each can have photographs. Without a photograph a community is shown as text.</p>
+<p class="lede">There are four communities. Each can be renamed, shown or hidden, and each can have photographs. Without a photograph a community is shown as text.</p>
 <SavedNotice Show="JustSaved" Message="Saved." />
 <ErrorSummary Errors="Errors" />
 
@@ -14,7 +14,7 @@
     <table class="admin-table">
         <caption class="visually-hidden">Communities</caption>
         <thead>
-            <tr><th scope="col">Name</th><th scope="col">Address</th><th scope="col">Status</th><th scope="col">Photographs</th></tr>
+            <tr><th scope="col">Name</th><th scope="col">Web address</th><th scope="col">Status</th><th scope="col">Photographs</th></tr>
         </thead>
         <tbody>
             @foreach (var community in communities)
@@ -30,12 +30,37 @@
     </table>
 </div>
 
-<h2>Home page: region photograph</h2>
+<h2>Home page: communities section</h2>
 <form method="post" @onsubmit="SaveAsync" @formname="community-region" class="admin-form">
     <AntiforgeryToken />
     <div class="field">
+        <label for="Columns">Cards in a row</label>
+        <p class="field__hint" id="Columns-hint">On a wide screen. Phones always show one card per row. Also used on the Communities page.</p>
+        @if (Err("Columns") is { } columnsError) { <p class="validation-message" id="Columns-error"><span class="visually-hidden">Error: </span>@columnsError</p> }
+        <select id="Columns" name="Columns" aria-describedby="@(Err("Columns") is null ? "Columns-hint" : "Columns-hint Columns-error")">
+            @foreach (var choice in CommunityLayout.ColumnChoices)
+            {
+                <option value="@choice" selected="@(columns == choice)">@choice</option>
+            }
+        </select>
+    </div>
+    <div class="field">
+        <label for="Cards">Card style</label>
+        <p class="field__hint" id="Cards-hint">Photo cards are used only when every community shown has a card photograph; until then the cards are text. The third style shows @NameOf("houma") and @NameOf("thibodaux") and the region photograph below, three in a row.</p>
+        @if (Err("Cards") is { } cardsError) { <p class="validation-message" id="Cards-error"><span class="visually-hidden">Error: </span>@cardsError</p> }
+        <select id="Cards" name="Cards" aria-describedby="@(Err("Cards") is null ? "Cards-hint" : "Cards-hint Cards-error")">
+            <option value="@CommunityLayout.Text" selected="@(cards == CommunityLayout.Text)">Text cards: name, introduction and link</option>
+            <option value="@CommunityLayout.Photos" selected="@(cards == CommunityLayout.Photos)">Photo cards: each community's card photograph above its name</option>
+            <option value="@CommunityLayout.Featured" selected="@(cards == CommunityLayout.Featured)">Two photo cards and the region photograph</option>
+        </select>
+    </div>
+    @if (cards == CommunityLayout.Photos && missingPhotos.Length > 0)
+    {
+        <p class="notice">No card photograph yet: @missingPhotos. The home page shows text cards until each has one.</p>
+    }
+    <div class="field">
         <label for="RegionMediaId">Region photograph</label>
-        <p class="field__hint" id="RegionMediaId-hint">Shown on the home page tile "Bayou living" when Houma and Thibodaux also have photographs. Use a regional bayou scene whose source is recorded; do not use a photograph that is already on the home page.</p>
+        <p class="field__hint" id="RegionMediaId-hint">Used only by the style "Two photo cards and the region photograph". Use a regional scene whose source is recorded; do not use a photograph that is already on the home page.</p>
         @if (Err("RegionMediaId") is { } regionError) { <p class="validation-message" id="RegionMediaId-error"><span class="visually-hidden">Error: </span>@regionError</p> }
         <select id="RegionMediaId" name="RegionMediaId" aria-describedby="@(Err("RegionMediaId") is null ? "RegionMediaId-hint" : "RegionMediaId-hint RegionMediaId-error")">
             <option value="" selected="@(regionId is null)">None</option>
@@ -45,25 +70,48 @@
             }
         </select>
     </div>
-    <button class="button" type="submit">Save region photograph</button>
+    <button class="button" type="submit">Save home page section</button>
 </form>
 
 @code {
     private IReadOnlyList<Community> communities = [];
     private List<Media> media = [];
     private int? regionId;
+    private int columns = 3;
+    private string cards = CommunityLayout.Featured;
+    private string missingPhotos = "";
+
+    private string NameOf(string id) => communities.FirstOrDefault(c => c.Slug == id) is { Name.Length: > 0 } c ? c.Name : id;
 
     protected override async Task OnInitializedAsync()
     {
-        communities = (await Content.GetAsync()).Communities;
+        var snap = await Content.GetAsync();
+        communities = snap.Communities;
+        missingPhotos = CommunityAdmin.HomeCardsNote(snap);
         await using var db = await Factory.CreateDbContextAsync();
         media = await db.Media.AsNoTracking().OrderByDescending(m => m.Id).ToListAsync();
         regionId = (await db.SitePages.AsNoTracking().FirstOrDefaultAsync(p => p.Key == "communities"))?.CardMediaId;
+        columns = CommunityLayout.Read(snap).Columns;
+        // Never saved: preselect the style the site is showing today (featured when a region photograph is set, otherwise text).
+        cards = snap.Block(CommunityLayout.CardsKey) is not null ? CommunityLayout.Read(snap).Cards : regionId is not null ? CommunityLayout.Featured : CommunityLayout.Text;
     }
 
     private async Task SaveAsync()
     {
         regionId = int.TryParse(F("RegionMediaId"), out var id) ? id : null;
+        var postedColumns = F("Columns");
+        var postedCards = F("Cards");
+        // A post without a value keeps the stored one.
+        if (postedColumns.Length > 0)
+        {
+            if (int.TryParse(postedColumns, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var n) && CommunityLayout.ColumnChoices.Contains(n)) columns = n;
+            else Errors["Columns"] = "Choose 2, 3 or 4.";
+        }
+        if (postedCards.Length > 0)
+        {
+            if (postedCards is CommunityLayout.Text or CommunityLayout.Photos or CommunityLayout.Featured) cards = postedCards;
+            else Errors["Cards"] = "Choose one of the card styles.";
+        }
         await using var db = await Factory.CreateDbContextAsync();
         media = await db.Media.AsNoTracking().OrderByDescending(m => m.Id).ToListAsync();
         if (regionId is not null)
@@ -77,6 +125,12 @@
         var page = await db.SitePages.FirstOrDefaultAsync(p => p.Key == "communities");
         if (page is null) { Errors["RegionMediaId"] = "The Communities page does not exist."; return; }
         page.CardMediaId = regionId;
+        var existing = await db.ContentBlocks.Where(b => b.Key == CommunityLayout.ColumnsKey || b.Key == CommunityLayout.CardsKey).ToDictionaryAsync(b => b.Key);
+        foreach (var (key, text, posted) in new[] { (CommunityLayout.ColumnsKey, columns.ToString(System.Globalization.CultureInfo.InvariantCulture), postedColumns.Length > 0), (CommunityLayout.CardsKey, cards, postedCards.Length > 0) })
+        {
+            if (existing.TryGetValue(key, out var block)) { if (posted) block.Text = text; }
+            else if (posted) db.ContentBlocks.Add(new ContentBlock { Key = key, Text = text });
+        }
         await db.SaveChangesAsync();
         Content.Invalidate();
         RedirectSaved("/admin/communities");

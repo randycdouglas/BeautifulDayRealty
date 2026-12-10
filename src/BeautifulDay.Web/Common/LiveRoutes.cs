@@ -130,7 +130,7 @@ public sealed class LiveRoutes(SiteContent content) : ILiveRoutes
         if (pageKey.StartsWith(communityPrefix, StringComparison.Ordinal))
         {
             // A community page (S5): live while it is public.
-            return (await content.GetAsync()).PublicCommunity(pageKey[communityPrefix.Length..]) is not null;
+            return (await content.GetAsync()).PublicCommunityAt(pageKey[communityPrefix.Length..]) is not null;
         }
         const string guidePrefix = "guides/";
         if (pageKey.StartsWith(guidePrefix, StringComparison.Ordinal))

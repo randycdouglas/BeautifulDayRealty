@@ -100,7 +100,7 @@
         <section class="section surface-ink">
             <div class="container">
                 <SectionIntro Eyebrow="@B("home.6.eyebrow")" Headline="@B("home.6.headline")" />
-                <TileGrid>
+                <TileGrid Class="@communityGridClass">
                     @if (regionPhoto is not null)
                     {
                         @foreach (var community in featured)
@@ -113,7 +113,7 @@
                     {
                         @foreach (var community in Snap.PublicCommunities)
                         {
-                            <CommunityTile Community="community" Photos="false" />
+                            <CommunityTile Community="community" Photos="communityPhotos" />
                         }
                     }
                 </TileGrid>
@@ -177,6 +177,8 @@
     private (string Text, string Link)? stormPointer;
     private MediaImage? regionPhoto;
     private List<Community> featured = [];
+    private bool communityPhotos;
+    private string? communityGridClass;
 
     /// <summary>Buy, Sell, Relocate, Rentals in that order; a card shows only when its page is live and has a photograph (V-6).</summary>
     protected override async Task OnLoadedAsync()
@@ -198,10 +200,13 @@
             if (await Routes.IsLiveAsync(LiveRoutes.KeyForHref(href)) && B($"home.quick.{key}.title") is { } quickTitle)
                 quickLinks.Add(new(quickTitle, B($"home.quick.{key}.text"), href));
         }
-        // Communities band (S5 C-5): photo tiles only when Houma, Thibodaux and the region photograph all have an acceptable photograph; otherwise text, never a mix.
-        featured = CommunityCatalog.HomeFeatured.Select(Snap.PublicCommunity).Where(c => c?.CardPhoto is not null).Select(c => c!).ToList();
+        // Communities band (S5 C-5, S13 L-1): the editor's layout. Absent means "featured": photo tiles only when Houma, Thibodaux and the region photograph all have an acceptable photograph; otherwise text, never a mix.
+        var layout = CommunityLayout.Read(Snap);
+        featured = layout.Cards == CommunityLayout.Featured ? CommunityCatalog.HomeFeatured.Select(Snap.PublicCommunity).Where(c => c?.CardPhoto is not null).Select(c => c!).ToList() : [];
         var region = Snap.Page("communities")?.CardMedia;
-        regionPhoto = featured.Count == CommunityCatalog.HomeFeatured.Count && Community.PlacePhotoOk(region) && B("home.6.region.title") is not null && B("home.6.region.link") is not null ? MediaImage.From(region!) : null;
+        regionPhoto = layout.Cards == CommunityLayout.Featured && featured.Count == CommunityCatalog.HomeFeatured.Count && Community.PlacePhotoOk(region) && B("home.6.region.title") is not null && B("home.6.region.link") is not null ? MediaImage.From(region!) : null;
+        communityPhotos = layout.Cards == CommunityLayout.Photos && Snap.PublicCommunities.All(c => c.CardPhoto is not null);
+        communityGridClass = regionPhoto is not null ? null : layout.GridClass;
         brokerPortrait = Snap.Broker?.FeaturePortrait() is { } feature ? MediaImage.From(feature) : null;
         foreach (var (key, href) in new[] { ("buy", "/buy"), ("sell", "/sell"), ("relocate", "/relocate"), ("rentals", "/rentals") })
         {

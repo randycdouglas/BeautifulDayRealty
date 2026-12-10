@@ -707,3 +707,7 @@ Nothing is committed, pushed or deployed unless the owner asks. Signature is pub
 - Agents, search links, forms, email, canonical, JSON-LD, sitemap, robots, sign-in and privacy behave identically in both themes (10.3).
 - Zero warnings; unit, integration and accessibility tests pass for both themes at 390, 768 and 1440 px; manual pass recorded.
 - The slice report lists changed files, missing imagery and the deviations of 13.7.
+
+## S13 amendment to T-3
+
+`site.css` now has three owner-approved marked blocks (quick links S12b, team portraits S12d, community grid S13). Removing all three gives back the S12 file; `ClassicGoldenTests.MarkedBlocks` lists them and the hash is recomputed from the LF bytes on disk.

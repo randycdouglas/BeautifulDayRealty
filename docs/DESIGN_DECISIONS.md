@@ -157,3 +157,18 @@ Source: `docs/BDR-v3/` (reference, brief) and `docs/V3_IMPLEMENTATION_PLAN.md`. 
 | V3-S1 | Mobile hero scrim (deviation from the reference) | Reference mobile scrim is 94% at the bottom to 33% at the top. Over the provisional photograph the eyebrow failed the measured 4.5:1 check at 33% | Mobile scrim runs 80% (bottom) to 68% (top) (`--scrim-m1`, `--scrim-m2`); the house stays visible in the lower right at 390 px. Desktop and tablet use the reference scrim unchanged. Tablet (900 px and below) anchors the photograph to its left edge and caps the lede at 420 px so text clears the house. Re-measure (`hero-contrast.txt`) whenever the hero photograph changes |
 | V3-F1 | Footer grid | Reference footer is a logo and an address | Brand column plus only the link columns that have content (Services, Company, optional Follow), so no empty column |
 | V3-R1 | Rentals card in the services grid | Owner asked for a fourth service card, Rentals (first titled Short-term rentals; renamed by the owner, set content-6), replacing the rental line under the tiles. The services grid is 4-up from 64rem (2 columns on tablet), via 	ile-grid--services. Copy: home.3.rentals.title/text/link (set content-5); photograph S4 (set photos-3) |
+
+## S13: community grid and addresses
+
+| # | Decision |
+|---|---|
+| A-1 | Editable web address per community. The internal id (`houma`, ...) stays the page key, block prefix and admin URL; only the public segment changes. No migration. |
+| A-2 | Until saved, the address is made from the name. Seeded names slugify to today's slugs. |
+| A-3 | Once saved, the address is stored and does not follow later name edits. |
+| A-4 | Old addresses 301 forever, one hop, query kept. The internal id is always an old address. A hidden community's addresses answer 404. |
+| A-5 | An address, old address or id of one community can never be taken by another. |
+| A-6 | The count stays fixed at four. |
+| L-1 | Layout options: cards in a row (2, 3 or 4) and card style (text, photos, featured). |
+| L-2 | Layout is two unseeded content blocks (`community-home.columns`, `community-home.cards`); absent means today's behavior exactly. |
+| L-3 | "Cards in a row" also applies to the `/communities` grid. |
+| C-1 | Each card's link sits on the bottom edge of its row, on every `.tile`, CSS only (marked block in `site.css`, edits in `signature.css`). |

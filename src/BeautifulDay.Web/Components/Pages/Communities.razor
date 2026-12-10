@@ -14,7 +14,7 @@
             {
                 <h2>@heading</h2>
             }
-            <TileGrid>
+            <TileGrid Class="@CommunityLayout.Read(Snap).GridClass">
                 @foreach (var community in Snap.PublicCommunities)
                 {
                     <CommunityTile Community="community" Photos="photos" />
