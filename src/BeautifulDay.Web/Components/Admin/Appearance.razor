@@ -17,7 +17,7 @@
     <SavedNotice Show="true" Message="@($"Saved. The website now uses {active.DisplayName}.")" />
     @if (!string.IsNullOrWhiteSpace(Config["Site:CanonicalOrigin"]))
     {
-        <p><a href="@Config["Site:CanonicalOrigin"]">View the website</a></p>
+        <p><a href="@Config["Site:CanonicalOrigin"]" target="_blank" rel="noopener">View the website<span class="visually-hidden"> (opens in a new tab)</span></a></p>
     }
 }
 
@@ -25,16 +25,9 @@
 
 <ErrorSummary Errors="Errors" />
 
-@if (syncConfigured)
+@if (syncConfigured && syncPending)
 {
-    @if (syncPending)
-    {
-        <p class="notice">The listing search has not switched to @active.DisplayName yet. This is retried every few minutes.</p>
-    }
-    else
-    {
-        <p class="status">The listing search uses the same look.</p>
-    }
+    <p class="notice">The listing search has not switched to @active.DisplayName yet. This is retried every few minutes.</p>
     <form method="post" @onsubmit="SyncNowAsync" @formname="appearance-sync" class="admin-form">
         <AntiforgeryToken />
         <div class="actions">

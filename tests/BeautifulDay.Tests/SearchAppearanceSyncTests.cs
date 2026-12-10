@@ -74,7 +74,7 @@ public class SearchAppearanceSyncTests(SearchAppearanceFactory factory) : IClass
         Assert.Equal("""{"theme":"signature"}""", request.Body);
         Assert.Equal("signature", await AckAsync());
         var doc = await PageAsync();
-        Assert.Contains("The listing search uses the same look.", Text(doc));
+        Assert.DoesNotContain("appearance-sync", doc.DocumentElement.OuterHtml);
         Assert.Null(doc.QuerySelector("p.notice"));
         Assert.Single(Fake.Requests); // viewing the page makes no request
     }
@@ -143,7 +143,7 @@ public class SearchAppearanceSyncTests(SearchAppearanceFactory factory) : IClass
         var ok = await session.SubmitAsync("/admin/appearance", "appearance-sync", new());
         Assert.Equal("/admin/appearance?saved=1", AdminSession.Location(ok));
         Assert.Equal("signature", await AckAsync());
-        Assert.Contains("The listing search uses the same look.", Text(await PageAsync()));
+        Assert.Null((await PageAsync()).QuerySelector("p.notice"));
     }
 
     [Fact]
